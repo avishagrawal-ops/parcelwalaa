@@ -2,55 +2,129 @@
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parcelwalaa Rider Panel</title>
 <style>
-*{box-sizing:border-box;font-family:system-ui,sans-serif}body{margin:0;background:#fff8f2;color:#232323}
-header{background:#232323;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center}
-header b{color:#ff6a00}main{max-width:760px;margin:auto;padding:16px}
-.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #0001}
-input{width:100%;padding:12px;border:1.5px solid #eee;border-radius:12px;margin:6px 0;font-size:15px}
-button{background:#ff6a00;color:#fff;border:0;padding:11px 16px;border-radius:12px;font-weight:800;cursor:pointer;margin:4px 4px 4px 0}
-button.ghost{background:#fff;color:#232323;border:1.5px solid #eee}button.green{background:#1b8a3c}
-.badge{display:inline-block;padding:3px 10px;border-radius:20px;background:#fff3e8;color:#e65100;font-weight:800;font-size:12px}
-.muted{color:#777;font-size:14px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
-h2{margin:18px 0 6px}.demo{background:#fff3cd;padding:10px;border-radius:10px;font-size:14px}
-.stats{display:flex;gap:10px}.stat{flex:1;background:#fff;border-radius:16px;padding:14px;text-align:center;box-shadow:0 2px 10px #0001}
-.stat b{font-size:22px;color:#ff6a00;display:block}
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+:root{--orange:#ff6a00;--orange2:#ff8a2a;--bg:#141414;--card:#1e1e1e;--card2:#262626;--line:#2e2e2e;--text:#f5f5f5;--muted:#a8a8a8;--green:#22c55e}
+body{background:#000;color:var(--text)}
+.phone{max-width:430px;margin:0 auto;background:var(--bg);min-height:100vh;position:relative;padding-bottom:36px;box-shadow:0 0 40px #000}
+@media(min-width:500px){.phone{border-left:1px solid #222;border-right:1px solid #222}}
+header{position:sticky;top:0;z-index:8;background:rgba(20,20,20,.96);backdrop-filter:blur(8px);padding:14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:10px;align-items:center}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--orange),#c2410c);display:grid;place-items:center;font-size:21px;box-shadow:0 4px 14px #ff6a0055}
+.brand b{color:#fff;font-size:17px;display:block;line-height:1.1}.brand b span{color:var(--orange2)}
+.brand small{color:var(--muted);font-size:12px;font-weight:700}
+main{padding:14px}
+.hero{position:relative;border-radius:20px;overflow:hidden;height:128px;background:linear-gradient(135deg,#7c2d12,#431407);margin-bottom:14px}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero .shade{position:absolute;inset:0;background:linear-gradient(90deg,#000d 25%,#0003)}
+.hero .htext{position:absolute;left:16px;right:16px;bottom:14px;color:#fff}
+.hero .tag{color:#ffb26b;font-weight:900;font-size:11px;letter-spacing:1.2px}
+.hero h1{font-size:22px;line-height:1.15;margin-top:2px}.hero h1 span{color:var(--orange2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{color:#fff;font-size:19px;margin-bottom:4px}
+label{display:block;color:var(--muted);font-size:13px;font-weight:800;margin-top:12px}
+input{width:100%;padding:14px;border:1px solid #383838;border-radius:13px;margin:6px 0;font-size:16px;background:#262626;color:#fff;outline:0}
+input:focus{border-color:var(--orange)}
+button{cursor:pointer}
+.cta{width:100%;background:linear-gradient(90deg,var(--orange),var(--orange2));color:#fff;border:0;padding:15px;border-radius:14px;font-weight:900;font-size:16px;margin-top:12px;box-shadow:0 6px 18px #ff6a0044}
+.btn{width:100%;background:linear-gradient(90deg,var(--orange),var(--orange2));color:#fff;border:0;padding:15px;border-radius:14px;font-weight:900;font-size:15.5px}
+.btn.green{background:linear-gradient(90deg,#16a34a,#22c55e)}
+.btn:active,.cta:active{transform:scale(.98)}
+.logout{background:var(--card2);border:1px solid #383838;color:#fff;padding:9px 15px;border-radius:20px;font-weight:800;font-size:13px}
+.demo{background:#2a2107;border:1px solid #6b5510;color:#fde68a;padding:11px 13px;border-radius:12px;font-size:13px;margin:10px 0;line-height:1.6}
+.err{color:#fca5a5;font-weight:700;margin-top:10px;font-size:14px}
+.muted{color:var(--muted);font-size:13.5px;line-height:1.55}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:22px 0 12px}
+.sec h2{color:#fff;font-size:19px}
+.refresh{background:var(--card2);border:1px solid #383838;color:var(--orange2);padding:8px 14px;border-radius:18px;font-weight:900;font-size:13px}
+.riderhead{display:flex;gap:13px;align-items:center}
+.avatar{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--orange),#c2410c);display:grid;place-items:center;font-size:28px;flex:0 0 auto}
+.riderhead h2{font-size:20px;color:#fff}
+.earncard{position:relative;border-radius:20px;overflow:hidden;padding:18px;margin-bottom:14px;background:linear-gradient(120deg,#9a3412,#ff6a00 70%,#ff8a2a);color:#fff;box-shadow:0 10px 26px #ff6a0040}
+.earncard .tag{font-size:11px;font-weight:900;letter-spacing:1.2px;color:#ffe4cc}
+.earncard .amt{font-size:38px;font-weight:900;line-height:1.1;margin:2px 0}
+.earnrow{display:flex;gap:10px;margin-top:12px}
+.earnrow div{flex:1;background:#0003;border:1px solid #fff3;border-radius:14px;padding:10px;text-align:center}
+.earnrow b{display:block;font-size:19px}
+.earnrow span{font-size:11.5px;font-weight:800;color:#ffe4cc}
+.badge{display:inline-block;padding:4px 11px;border-radius:20px;font-weight:900;font-size:12px;white-space:nowrap}
+.st-ready{background:#052e16;color:#86efac;border:1px solid #15803d}
+.st-picked_up{background:#083344;color:#67e8f9;border:1px solid #0e7490}
+.st-delivered{background:#14532d;color:#bbf7d0;border:1px solid #22c55e}
+.ordercard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:13px}
+.ordercard.hot{border-color:var(--orange);box-shadow:0 0 0 1px #ff6a0055,0 8px 22px #0008}
+.ordercard h3{color:#fff;font-size:16px}
+.pickup{color:#fff;font-weight:800;font-size:15px;margin-top:9px}
+.items{color:#eee;font-size:14px;font-weight:700;margin:5px 0;line-height:1.5}
+.cod{display:inline-block;margin-top:8px;padding:5px 11px;border-radius:10px;font-weight:900;font-size:13px;background:#2a2107;color:#fde68a;border:1px solid #6b5510}
+.paid{background:#052e16;color:#86efac;border-color:#15803d}
+.total{font-weight:900;color:#fff;font-size:17px}
+.actions{margin-top:13px}
+.empty{text-align:center;color:var(--muted);padding:36px 14px;background:var(--card);border:1px dashed #383838;border-radius:18px;line-height:1.6;font-size:14.5px}
+.empty .big{font-size:38px;display:block;margin-bottom:8px}
+.foot{text-align:center;color:#666;font-size:12px;margin-top:24px;font-weight:700}
+.foot span{color:var(--orange2)}
 </style></head><body>
-<header><div><b>Parcelwalaa</b> Rider Panel 🛵</div><button class="ghost" id="logout" style="display:none" onclick="logout()">Logout</button></header>
+<div class="phone">
+<header><div class="brand"><div class="logo">🛵</div><div><b>Parcel<span>walaa</span></b><small>RIDER PANEL</small></div></div>
+<button class="logout" id="logout" style="display:none" onclick="logout()">Logout</button></header>
 <main>
-<div id="login" class="card"><h2>Rider Login</h2>
-<div class="demo"><b>Demo riders:</b> ID 1 Ramesh Kumar PIN 1111 · ID 2 Suresh Yadav PIN 2222 · ID 3 Amit Singh PIN 3333</div>
+<div id="login">
+<div class="hero"><img src="https://images.unsplash.com/photo-1526367790999-0150786686a2?w=800&q=80&auto=format&fit=crop" onerror="this.remove()" alt="">
+<div class="shade"></div><div class="htext"><div class="tag">DELIVERY PARTNER</div><h1>Chalo bhai, delivery <span>shuru karein!</span></h1></div></div>
+<div class="card"><h2>Rider Login</h2>
+<div class="demo"><b>Demo riders:</b><br>🛵 ID 1 Ramesh Kumar · PIN 1111<br>🛵 ID 2 Suresh Yadav · PIN 2222<br>🛵 ID 3 Amit Singh · PIN 3333</div>
 <label>Rider ID</label><input id="rid" type="number" min="1" max="3" value="1">
-<label>PIN</label><input id="pin" type="password" inputmode="numeric" placeholder="1111">
-<button onclick="login()">Login Karo</button><p id="err" style="color:#c62828"></p></div>
+<label>PIN</label><input id="pin" type="password" inputmode="numeric" placeholder="••••">
+<button class="cta" onclick="login()">Login Karo →</button><p id="err" class="err"></p></div></div>
+
 <div id="panel" style="display:none">
-<div class="card"><h2 id="rname" style="margin:0"></h2><div class="muted" id="rmeta"></div></div>
-<div class="stats"><div class="stat"><b id="earn">₹0</b>Kamai</div><div class="stat"><b id="deliv">0</b>Deliveries</div><div class="stat"><b>₹30</b>Per order</div></div>
-<h2>📦 Pickup ke liye ready orders <button class="ghost" onclick="loadAll()">Refresh</button></h2><div id="avail"></div>
-<h2>🛵 Meri deliveries</h2><div id="mine"></div>
-</div></main>
+<div class="card"><div class="riderhead"><div class="avatar">🛵</div>
+<div><h2 id="rname"></h2><div class="muted" id="rmeta"></div></div></div></div>
+
+<div class="earncard"><div class="tag">💰 TUMHARI KAMAI</div>
+<div class="amt" id="earn">₹0</div>
+<div class="earnrow">
+<div><b id="deliv">0</b><span>🎉 Deliveries</span></div>
+<div><b>₹30</b><span>Per order</span></div>
+<div><b id="active">0</b><span>🛵 Chal rahi</span></div>
+</div></div>
+
+<div class="sec"><h2>📦 Pickup ke liye ready</h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
+<div id="avail"></div>
+
+<div class="sec"><h2>🛵 Meri deliveries</h2></div>
+<div id="mine"></div>
+</div>
+<div class="foot">Parcel<span>walaa</span> · Smart Food. Fast Delivery.</div>
+</main></div>
 <script>
 let token=localStorage.getItem('pw_rider_token')||'';
 const $=id=>document.getElementById(id);
 async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json','x-rider-token':token},...o});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error');return j}
-const LABEL={ready:'📦 Ready',picked_up:'🛵 Pickup ho gaya',delivered:'🎉 Delivered'};
+const LABEL={ready:'📦 Ready hai',picked_up:'🛵 Pickup ho gaya',delivered:'🎉 Delivered'};
 async function login(){try{const j=await api('/api/rider/login',{method:'POST',body:JSON.stringify({riderId:+$('rid').value,pin:$('pin').value})});token=j.token;localStorage.setItem('pw_rider_token',token);show(j.rider)}catch(e){$('err').textContent=e.message}}
 function logout(){token='';localStorage.removeItem('pw_rider_token');location.reload()}
-function orderCard(o,btn){return `<div class="card"><div class="row"><b>Order #${o.id}</b><span class="badge">${LABEL[o.status]||o.status}</span></div>
-<div><b>${o.restaurant_name}</b> se pickup</div><div class="muted">${o.items.map(i=>i.name+' × '+i.quantity).join(', ')}</div>
-<div class="muted">Customer: ${o.phone} · ${o.address||'Address nahi'} · ${o.payment==='cod'?'COD — ₹'+o.total+' lene hain':'Paid online'}</div>
-<div class="row"><b>₹${o.total}</b><span>${btn}</span></div></div>`}
+function orderCard(o,btn,hot){return `<div class="ordercard${hot?' hot':''}"><div class="row"><h3>Order #${o.id}</h3><span class="badge st-${o.status}">${LABEL[o.status]||o.status}</span></div>
+<div class="pickup">🍽️ ${o.restaurant_name} <span class="muted">se pickup</span></div>
+<div class="items">${o.items.map(i=>i.name+' × '+i.quantity).join(', ')}</div>
+<div class="muted">👤 ${o.phone}<br>📍 ${o.address||'Address nahi'}</div>
+<span class="cod${o.payment==='cod'?'':' paid'}">${o.payment==='cod'?'💵 COD — ₹'+o.total+' customer se lene hain':'✓ Paid online'}</span>
+<div class="row" style="margin-top:11px"><span class="total">₹${o.total}</span><span class="muted">Kamai ₹30</span></div>
+${btn?`<div class="actions">${btn}</div>`:''}</div>`}
 async function show(r){$('login').style.display='none';$('panel').style.display='block';$('logout').style.display='block';
- $('rname').textContent='🛵 '+r.name;$('rmeta').textContent=r.vehicle+' · '+r.phone;loadAll()}
+ $('rname').textContent=r.name;$('rmeta').textContent=r.vehicle+' · '+r.phone;loadAll()}
 async function loadAll(){try{
  const a=await api('/api/rider/available');
- $('avail').innerHTML=a.orders.length?a.orders.map(o=>orderCard(o,`<button class="green" onclick="accept(${o.id})">Delivery Accept Karo</button>`)).join('')
-  :'<div class="card muted">Abhi koi ready order nahi. Restaurant ready karega to yaha dikhega.</div>';
+ $('avail').innerHTML=a.orders.length?a.orders.map(o=>orderCard(o,`<button class="btn green" onclick="accept(${o.id})">✓ Delivery Accept Karo</button>`,true)).join('')
+  :'<div class="empty"><span class="big">📦</span>Abhi koi ready order nahi.<br>Restaurant ready karega to yaha dikhega.</div>';
  const m=await api('/api/rider/orders');
  $('earn').textContent='₹'+m.earnings;$('deliv').textContent=m.delivered_count;
+ $('active').textContent=m.orders.filter(o=>o.status!=='delivered').length;
  $('mine').innerHTML=m.orders.length?m.orders.map(o=>orderCard(o,
-   o.status==='ready'?`<button onclick="setStatus(${o.id},'picked_up')">Pickup Kar Liya 🛵</button>`:
-   o.status==='picked_up'?`<button class="green" onclick="setStatus(${o.id},'delivered')">Delivered 🎉</button>`:'')).join('')
-  :'<div class="card muted">Abhi koi delivery nahi li.</div>'}catch(e){}}
+   o.status==='ready'?`<button class="btn" onclick="setStatus(${o.id},'picked_up')">🛵 Pickup Kar Liya</button>`:
+   o.status==='picked_up'?`<button class="btn green" onclick="setStatus(${o.id},'delivered')">🎉 Delivered Kar Diya</button>`:'')).join('')
+  :'<div class="empty"><span class="big">🛵</span>Abhi koi delivery nahi li.<br>Upar se ready order accept karo.</div>'}catch(e){}}
 async function accept(id){try{await api('/api/rider/orders/'+id+'/accept',{method:'POST'});loadAll()}catch(e){alert(e.message);loadAll()}}
 async function setStatus(id,s){try{await api('/api/rider/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadAll()}catch(e){alert(e.message)}}
 if(token)api('/api/rider/me').then(j=>show(j.rider)).catch(()=>{token=''});

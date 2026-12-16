@@ -2,36 +2,121 @@
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parcelwalaa Restaurant Panel</title>
 <style>
-*{box-sizing:border-box;font-family:system-ui,sans-serif}body{margin:0;background:#fff8f2;color:#232323}
-header{background:#232323;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center}
-header b{color:#ff6a00}main{max-width:760px;margin:auto;padding:16px}
-.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #0001}
-input,select{width:100%;padding:12px;border:1.5px solid #eee;border-radius:12px;margin:6px 0;font-size:15px}
-button{background:#ff6a00;color:#fff;border:0;padding:11px 16px;border-radius:12px;font-weight:800;cursor:pointer;margin:4px 4px 4px 0}
-button.ghost{background:#fff;color:#232323;border:1.5px solid #eee}button.green{background:#1b8a3c}button.red{background:#c62828}
-.badge{display:inline-block;padding:3px 10px;border-radius:20px;background:#fff3e8;color:#e65100;font-weight:800;font-size:12px}
-.muted{color:#777;font-size:14px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
-h2{margin:18px 0 6px}.demo{background:#fff3cd;padding:10px;border-radius:10px;font-size:14px}
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+:root{--orange:#ff6a00;--orange2:#ff8a2a;--bg:#141414;--card:#1e1e1e;--card2:#262626;--line:#2e2e2e;--text:#f5f5f5;--muted:#a8a8a8;--green:#22c55e;--red:#ef4444}
+body{background:#000;color:var(--text)}
+.phone{max-width:430px;margin:0 auto;background:var(--bg);min-height:100vh;position:relative;padding-bottom:36px;box-shadow:0 0 40px #000}
+@media(min-width:500px){.phone{border-left:1px solid #222;border-right:1px solid #222}}
+header{position:sticky;top:0;z-index:8;background:rgba(20,20,20,.96);backdrop-filter:blur(8px);padding:14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:10px;align-items:center}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--orange),#c2410c);display:grid;place-items:center;font-size:21px;box-shadow:0 4px 14px #ff6a0055}
+.brand b{color:#fff;font-size:17px;display:block;line-height:1.1}.brand b span{color:var(--orange2)}
+.brand small{color:var(--muted);font-size:12px;font-weight:700}
+main{padding:14px}
+.hero{position:relative;border-radius:20px;overflow:hidden;height:128px;background:linear-gradient(135deg,#7c2d12,#431407);margin-bottom:14px}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero .shade{position:absolute;inset:0;background:linear-gradient(90deg,#000d 25%,#0003)}
+.hero .htext{position:absolute;left:16px;right:16px;bottom:14px;color:#fff}
+.hero .tag{color:#ffb26b;font-weight:900;font-size:11px;letter-spacing:1.2px}
+.hero h1{font-size:22px;line-height:1.15;margin-top:2px}.hero h1 span{color:var(--orange2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{color:#fff;font-size:19px;margin-bottom:4px}
+label{display:block;color:var(--muted);font-size:13px;font-weight:800;margin-top:12px}
+input,select{width:100%;padding:14px;border:1px solid #383838;border-radius:13px;margin:6px 0;font-size:16px;background:#262626;color:#fff;outline:0}
+input:focus,select:focus{border-color:var(--orange)}
+button{cursor:pointer}
+.cta{width:100%;background:linear-gradient(90deg,var(--orange),var(--orange2));color:#fff;border:0;padding:15px;border-radius:14px;font-weight:900;font-size:16px;margin-top:12px;box-shadow:0 6px 18px #ff6a0044}
+.btn{background:linear-gradient(90deg,var(--orange),var(--orange2));color:#fff;border:0;padding:13px 18px;border-radius:13px;font-weight:900;font-size:15px;flex:1}
+.btn.green{background:linear-gradient(90deg,#16a34a,#22c55e)}
+.btn.red{background:#2a1215;color:#fca5a5;border:1px solid #7f1d1d}
+.btn.ghost{background:var(--card2);color:#fff;border:1px solid #383838;flex:0 0 auto;padding:11px 15px;font-size:14px}
+.btn:active,.cta:active{transform:scale(.98)}
+.logout{background:var(--card2);border:1px solid #383838;color:#fff;padding:9px 15px;border-radius:20px;font-weight:800;font-size:13px}
+.demo{background:#2a2107;border:1px solid #6b5510;color:#fde68a;padding:11px 13px;border-radius:12px;font-size:13px;margin:10px 0;line-height:1.5}
+.err{color:#fca5a5;font-weight:700;margin-top:10px;font-size:14px}
+.muted{color:var(--muted);font-size:13.5px;line-height:1.5}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:22px 0 12px}
+.sec h2{color:#fff;font-size:19px}
+.refresh{background:var(--card2);border:1px solid #383838;color:var(--orange2);padding:8px 14px;border-radius:18px;font-weight:900;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 8px;text-align:center}
+.stat b{display:block;font-size:23px;color:var(--orange2)}
+.stat span{color:var(--muted);font-size:11.5px;font-weight:800}
+.resthead{display:flex;gap:13px;align-items:center}
+.avatar{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--orange),#c2410c);display:grid;place-items:center;font-size:28px;flex:0 0 auto}
+.resthead h2{font-size:20px;color:#fff}
+.rating{background:#15803d;color:#fff;padding:2px 7px;border-radius:7px;font-weight:800;font-size:12px}
+.openbtn{width:100%;margin-top:14px;padding:14px;border-radius:14px;border:0;font-weight:900;font-size:15px;color:#fff}
+.openbtn.on{background:linear-gradient(90deg,#16a34a,#22c55e)}
+.openbtn.off{background:linear-gradient(90deg,#b91c1c,#ef4444)}
+.badge{display:inline-block;padding:4px 11px;border-radius:20px;font-weight:900;font-size:12px;white-space:nowrap}
+.st-placed{background:#2a1a0d;color:#ffb26b;border:1px solid #7c2d12}
+.st-accepted{background:#0c2a4d;color:#7dd3fc;border:1px solid #075985}
+.st-preparing{background:#2e1065;color:#c4b5fd;border:1px solid #5b21b6}
+.st-ready{background:#052e16;color:#86efac;border:1px solid #15803d}
+.st-picked_up{background:#083344;color:#67e8f9;border:1px solid #0e7490}
+.st-delivered{background:#14532d;color:#bbf7d0;border:1px solid #22c55e}
+.st-rejected,.st-cancelled{background:#2a1215;color:#fca5a5;border:1px solid #7f1d1d}
+.ordercard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:13px}
+.ordercard.new{border-color:var(--orange);box-shadow:0 0 0 1px #ff6a0055,0 8px 22px #0008}
+.ordercard h3{color:#fff;font-size:16px}
+.items{color:#eee;font-size:14.5px;font-weight:700;margin:9px 0 5px;line-height:1.5}
+.total{font-weight:900;color:#fff;font-size:17px}
+.actions{display:flex;gap:9px;margin-top:13px}
+.empty{text-align:center;color:var(--muted);padding:36px 14px;background:var(--card);border:1px dashed #383838;border-radius:18px;line-height:1.6;font-size:14.5px}
+.empty .big{font-size:38px;display:block;margin-bottom:8px}
+.dishcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:11px}
+.dishcard.off{opacity:.55}
+.dishcard h3{color:#fff;font-size:15.5px}
+.veg{color:var(--green);font-size:11px;font-weight:900}.nonveg{color:#ef4444;font-size:11px;font-weight:900}
+.price{font-weight:900;color:#fff;font-size:16px}
+.dishactions{display:flex;gap:9px;margin-top:12px}
+.dishactions .btn{padding:11px 12px;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.foot{text-align:center;color:#666;font-size:12px;margin-top:24px;font-weight:700}
+.foot span{color:var(--orange2)}
 </style></head><body>
-<header><div><b>Parcelwalaa</b> Restaurant Panel</div><button class="ghost" id="logout" style="display:none" onclick="logout()">Logout</button></header>
+<div class="phone">
+<header><div class="brand"><div class="logo">🍽️</div><div><b>Parcel<span>walaa</span></b><small>RESTAURANT PANEL</small></div></div>
+<button class="logout" id="logout" style="display:none" onclick="logout()">Logout</button></header>
 <main>
-<div id="login" class="card"><h2>Restaurant Login</h2>
+<div id="login">
+<div class="hero"><img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=80&auto=format&fit=crop" onerror="this.remove()" alt="">
+<div class="shade"></div><div class="htext"><div class="tag">RESTAURANT PARTNER</div><h1>Namaste! Orders yaha <span>aayenge.</span></h1></div></div>
+<div class="card"><h2>Restaurant Login</h2>
 <div class="demo"><b>Demo mode:</b> Restaurant ID 1–10, sabka demo PIN <b>1234</b> hai. Real launch par har restaurant ka alag password hoga.</div>
 <label>Restaurant ID</label><input id="rid" type="number" min="1" max="10" value="1">
-<label>PIN</label><input id="pin" type="password" inputmode="numeric" placeholder="1234">
-<button onclick="login()">Login Karo</button><p id="err" style="color:#c62828"></p></div>
+<label>PIN</label><input id="pin" type="password" inputmode="numeric" placeholder="••••">
+<button class="cta" onclick="login()">Login Karo →</button><p id="err" class="err"></p></div></div>
+
 <div id="panel" style="display:none">
-<div class="card"><div class="row"><div><h2 id="rname" style="margin:0"></h2><div class="muted" id="rmeta"></div></div>
-<button id="openBtn" onclick="toggleOpen()"></button></div></div>
-<h2>🧾 Orders <button class="ghost" onclick="loadOrders()">Refresh</button></h2><div id="orders"></div>
-<h2>🍽️ Menu</h2><div id="menu"></div>
-<div class="card"><h3>Nayi Dish Add Karo</h3>
-<input id="dname" placeholder="Dish naam"><input id="ddesc" placeholder="Description">
-<input id="dcat" placeholder="Category (Pizza/Biryani…)" value="Special">
-<input id="dprice" type="number" placeholder="Price ₹">
-<select id="dveg"><option value="1">🟢 Veg</option><option value="0">🔴 Non-veg</option></select>
-<button onclick="addDish()">Dish Add Karo</button></div>
-</div></main>
+<div class="card"><div class="resthead"><div class="avatar" id="remoji">🍽️</div>
+<div><h2 id="rname"></h2><div class="muted" id="rmeta"></div></div></div>
+<button id="openBtn" class="openbtn" onclick="toggleOpen()"></button></div>
+
+<div class="stats">
+<div class="stat"><b id="stNew">0</b><span>🆕 Naye orders</span></div>
+<div class="stat"><b id="stPrep">0</b><span>🍳 Ban rahe</span></div>
+<div class="stat"><b id="stReady">0</b><span>📦 Ready</span></div>
+</div>
+
+<div class="sec"><h2>🧾 Orders</h2><button class="refresh" onclick="loadOrders()">↻ Refresh</button></div>
+<div id="orders"></div>
+
+<div class="sec"><h2>🍽️ Menu</h2><button class="refresh" onclick="loadMenu()">↻ Refresh</button></div>
+<div id="menu"></div>
+
+<div class="card"><h2>➕ Nayi Dish Add Karo</h2>
+<label>Dish naam</label><input id="dname" placeholder="Jaise Paneer Butter Masala">
+<label>Description</label><input id="ddesc" placeholder="Thoda sa description">
+<div class="grid2"><div><label>Category</label><input id="dcat" placeholder="Pizza/Biryani…" value="Special"></div>
+<div><label>Price ₹</label><input id="dprice" type="number" placeholder="199"></div></div>
+<label>Type</label><select id="dveg"><option value="1">🟢 Veg</option><option value="0">🔴 Non-veg</option></select>
+<button class="cta" onclick="addDish()">Dish Add Karo</button></div>
+</div>
+<div class="foot">Parcel<span>walaa</span> · Smart Food. Fast Delivery.</div>
+</main></div>
 <script>
 let token=localStorage.getItem('pw_rest_token')||'';
 const $=id=>document.getElementById(id);
@@ -40,23 +125,28 @@ const LABEL={placed:'🆕 Naya order',accepted:'✅ Accepted',preparing:'🍳 Ba
 async function login(){try{const j=await api('/api/restaurant/login',{method:'POST',body:JSON.stringify({restaurantId:+$('rid').value,pin:$('pin').value})});token=j.token;localStorage.setItem('pw_rest_token',token);show(j.restaurant)}catch(e){$('err').textContent=e.message}}
 function logout(){token='';localStorage.removeItem('pw_rest_token');location.reload()}
 async function show(r){$('login').style.display='none';$('panel').style.display='block';$('logout').style.display='block';
- $('rname').textContent=r.emoji+' '+r.name;$('rmeta').textContent=r.cuisines+' · ★ '+r.rating;
- $('openBtn').textContent=r.is_open?'🟢 Open hai — Band karo':'🔴 Band hai — Kholo';$('openBtn').className=r.is_open?'red':'green';
+ $('remoji').textContent=r.emoji||'🍽️';$('rname').textContent=r.name;
+ $('rmeta').innerHTML=r.cuisines+' · <span class="rating">★ '+r.rating+'</span>';
+ $('openBtn').textContent=r.is_open?'🟢 Restaurant Open hai — Band karne ke liye dabao':'🔴 Restaurant Band hai — Kholne ke liye dabao';
+ $('openBtn').className='openbtn '+(r.is_open?'on':'off');
  loadOrders();loadMenu()}
 async function loadOrders(){try{const{orders}=await api('/api/restaurant/orders');
- $('orders').innerHTML=orders.length?orders.map(o=>`<div class="card"><div class="row"><b>Order #${o.id}</b><span class="badge">${LABEL[o.status]||o.status}</span></div>
- <div class="muted">${o.items.map(i=>i.name+' × '+i.quantity).join(', ')}</div>
- <div class="muted">Customer: ${o.phone} · ${o.address||'Address nahi'} · ${o.payment.toUpperCase()}${o.rider_name?' · Rider: '+o.rider_name:''}</div>
- <div class="row"><b>Total ₹${o.total}</b><span>
- ${o.status==='placed'?`<button class="green" onclick="setStatus(${o.id},'accepted')">Accept</button><button class="red" onclick="setStatus(${o.id},'rejected')">Reject</button>`:''}
- ${o.status==='accepted'?`<button onclick="setStatus(${o.id},'preparing')">Banana Shuru Karo 🍳</button>`:''}
- ${o.status==='preparing'?`<button class="green" onclick="setStatus(${o.id},'ready')">Ready Hai 📦</button>`:''}
- </span></div></div>`).join(''):'<div class="card muted">Abhi koi order nahi. Customer order karega to yaha dikhega.</div>'}catch(e){}}
+ $('stNew').textContent=orders.filter(o=>o.status==='placed').length;
+ $('stPrep').textContent=orders.filter(o=>o.status==='accepted'||o.status==='preparing').length;
+ $('stReady').textContent=orders.filter(o=>o.status==='ready').length;
+ $('orders').innerHTML=orders.length?orders.map(o=>`<div class="ordercard${o.status==='placed'?' new':''}"><div class="row"><h3>Order #${o.id}</h3><span class="badge st-${o.status}">${LABEL[o.status]||o.status}</span></div>
+ <div class="items">${o.items.map(i=>i.name+' × '+i.quantity).join(', ')}</div>
+ <div class="muted">👤 ${o.phone} · 📍 ${o.address||'Address nahi'}<br>💳 ${o.payment.toUpperCase()}${o.rider_name?' · 🛵 Rider: '+o.rider_name:''}</div>
+ <div class="row" style="margin-top:10px"><span class="total">Total ₹${o.total}</span></div>
+ ${o.status==='placed'?`<div class="actions"><button class="btn green" onclick="setStatus(${o.id},'accepted')">✓ Accept Karo</button><button class="btn red" onclick="setStatus(${o.id},'rejected')">✕ Reject</button></div>`:''}
+ ${o.status==='accepted'?`<div class="actions"><button class="btn" onclick="setStatus(${o.id},'preparing')">🍳 Banana Shuru Karo</button></div>`:''}
+ ${o.status==='preparing'?`<div class="actions"><button class="btn green" onclick="setStatus(${o.id},'ready')">📦 Ready Hai — Rider Bulao</button></div>`:''}
+ </div>`).join(''):'<div class="empty"><span class="big">🧾</span>Abhi koi order nahi.<br>Customer order karega to yaha dikhega.</div>'}catch(e){}}
 async function setStatus(id,s){try{await api('/api/restaurant/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadOrders()}catch(e){alert(e.message)}}
 async function loadMenu(){const{dishes}=await api('/api/restaurant/menu');
- $('menu').innerHTML=dishes.map(d=>`<div class="card"><div class="row"><div><b>${d.is_veg?'🟢':'🔴'} ${d.name}</b><div class="muted">${d.category} · ${d.description||''}</div></div><b>₹${d.price}</b></div>
- <button class="${d.available?'red':'green'}" onclick="toggleDish(${d.id},${!d.available})">${d.available?'Unavailable Karo':'Available Karo'}</button>
- <button class="ghost" onclick="editPrice(${d.id},${d.price})">Price Badlo</button></div>`).join('')}
+ $('menu').innerHTML=dishes.map(d=>`<div class="dishcard${d.available?'':' off'}"><div class="row"><div><h3><span class="${d.is_veg?'veg':'nonveg'}">${d.is_veg?'🟢 VEG':'🔴 NON-VEG'}</span><br>${d.name}</h3><div class="muted">${d.category} · ${d.description||''}</div></div><span class="price">₹${d.price}</span></div>
+ <div class="dishactions"><button class="btn ${d.available?'red':'green'}" onclick="toggleDish(${d.id},${!d.available})">${d.available?'Unavailable Karo':'✓ Available Karo'}</button>
+ <button class="btn ghost" onclick="editPrice(${d.id},${d.price})">Price Badlo</button></div></div>`).join('')}
 async function toggleDish(id,av){await api('/api/restaurant/dishes/'+id,{method:'PATCH',body:JSON.stringify({available:av})});loadMenu()}
 async function editPrice(id,old){const p=prompt('Nayi price ₹',old);if(!p)return;await api('/api/restaurant/dishes/'+id,{method:'PATCH',body:JSON.stringify({price:+p})});loadMenu()}
 async function addDish(){try{await api('/api/restaurant/dishes',{method:'POST',body:JSON.stringify({name:$('dname').value,description:$('ddesc').value,category:$('dcat').value,price:+$('dprice').value,is_veg:$('dveg').value==='1'})});$('dname').value='';loadMenu();alert('Dish add ho gayi ✅')}catch(e){alert(e.message)}}
