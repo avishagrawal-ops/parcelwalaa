@@ -1,0 +1,227 @@
+// Parcelwalaa Launch — single deployable app (frontend + API)
+// DATABASE_URL diya to PostgreSQL me users/orders save honge.
+// DATABASE_URL nahi diya to seeded in-memory data par pura app chalega (free demo, zero setup).
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const crypto = require('crypto');
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+const PORT = process.env.PORT || 3100;
+
+// ---------- Seed data (existing lab seed se expand kiya) ----------
+const RESTAURANTS = [
+  { id: 1, name: 'Pizza Junction', cuisines: 'Pizza, Italian, Fast Food', rating: 4.6, delivery_mins: 25, distance_km: 2.1, cost_for_two: 299, offer_text: '50% OFF up to ₹120', emoji: '🍕', color: '#ff7a1a' },
+  { id: 2, name: 'Biryani House', cuisines: 'Biryani, North Indian, Mughlai', rating: 4.8, delivery_mins: 22, distance_km: 1.8, cost_for_two: 349, offer_text: '40% OFF + Free Delivery', emoji: '🍛', color: '#e65100' },
+  { id: 3, name: 'Burger Walaa', cuisines: 'Burger, Shakes, Fries', rating: 4.4, delivery_mins: 18, distance_km: 1.2, cost_for_two: 249, offer_text: 'Buy 1 Get 1 Free', emoji: '🍔', color: '#f9a825' },
+  { id: 4, name: 'Dragon Wok', cuisines: 'Chinese, Momos, Noodles', rating: 4.5, delivery_mins: 28, distance_km: 3.0, cost_for_two: 399, offer_text: '₹100 OFF above ₹399', emoji: '🥡', color: '#c62828' },
+  { id: 5, name: 'Dosa Plaza', cuisines: 'South Indian, Dosa, Idli', rating: 4.7, delivery_mins: 20, distance_km: 1.5, cost_for_two: 199, offer_text: 'Free Delivery', emoji: '🫓', color: '#2e7d32' },
+  { id: 6, name: 'Thali Darbar', cuisines: 'North Indian, Thali, Roti', rating: 4.5, delivery_mins: 30, distance_km: 2.6, cost_for_two: 279, offer_text: '30% OFF up to ₹90', emoji: '🍱', color: '#6a1b9a' },
+  { id: 7, name: 'Rolls & Wraps Co.', cuisines: 'Rolls, Kathi, Snacks', rating: 4.3, delivery_mins: 16, distance_km: 0.9, cost_for_two: 179, offer_text: '₹60 OFF above ₹199', emoji: '🌯', color: '#00838f' },
+  { id: 8, name: 'Sweet Tooth Bakery', cuisines: 'Desserts, Cake, Ice Cream', rating: 4.9, delivery_mins: 24, distance_km: 2.3, cost_for_two: 329, offer_text: 'Free Delivery above ₹249', emoji: '🍰', color: '#ad1457' },
+  { id: 9, name: 'Healthy Bowl', cuisines: 'Healthy, Salads, Juices', rating: 4.6, delivery_mins: 21, distance_km: 1.9, cost_for_two: 359, offer_text: '20% OFF up to ₹80', emoji: '🥗', color: '#33691e' },
+  { id: 10, name: 'Chai Sutta Point', cuisines: 'Chai, Maggi, Snacks', rating: 4.2, delivery_mins: 14, distance_km: 0.7, cost_for_two: 129, offer_text: 'Buy 2 Get 1 Free', emoji: '☕', color: '#4e342e' },
+];
+const DISHES = [
+  [1,1,'Margherita Pizza','Cheesy classic pizza, fresh basil','Pizza',199,1,1],[2,1,'Paneer Tikka Pizza','Smoky paneer, capsicum, onion','Pizza',299,1,1],
+  [3,1,'Garlic Breadsticks','Buttery, herbed, cheesy dip','Pizza',149,1,0],[4,1,'Farmhouse Pizza','Loaded veggies, mozzarella','Pizza',349,1,0],
+  [5,2,'Chicken Biryani','Dum biryani with raita','Biryani',249,0,1],[6,2,'Veg Biryani','Subz dum biryani, mirchi salan','Biryani',179,1,0],
+  [7,2,'Mutton Biryani','Slow-cooked mutton, saffron rice','Biryani',349,0,1],[8,2,'Paneer Butter Masala','Creamy tomato gravy','North Indian',229,1,0],
+  [9,3,'Cheese Burger','Crispy patty, cheese, secret sauce','Burger',129,1,1],[10,3,'Chicken Burger','Grilled chicken, garlic mayo','Burger',159,0,0],
+  [11,3,'Peri Peri Fries','Spicy fries, cheese dip','Burger',99,1,0],[12,3,'KitKat Shake','Thick chocolate shake','Burger',149,1,1],
+  [13,4,'Hakka Noodles','Wok tossed noodles, veggies','Chinese',169,1,0],[14,4,'Steamed Momos','8 pc, spicy chutney','Chinese',119,1,1],
+  [15,4,'Chilli Chicken','Dry, spicy, capsicum','Chinese',259,0,1],[16,4,'Fried Rice','Smoky wok rice','Chinese',159,1,0],
+  [17,5,'Masala Dosa','Crispy dosa, sambar, chutney','South Indian',109,1,1],[18,5,'Idli Sambar','Soft idli, hot sambar','South Indian',79,1,0],
+  [19,5,'Onion Uttapam','Thick, crispy edges','South Indian',129,1,0],[20,5,'Filter Coffee','Strong, frothy','South Indian',49,1,1],
+  [21,6,'Special Thali','Dal, 2 sabzi, roti, rice, sweet','North Indian',249,1,1],[22,6,'Dal Tadka + Jeera Rice','Ghee tadka','North Indian',179,1,0],
+  [23,6,'Butter Chicken','Old Delhi style','North Indian',299,0,1],[24,6,'Tandoori Roti (2)','Clay oven fresh','North Indian',49,1,0],
+  [25,7,'Paneer Kathi Roll','Mint chutney, onion','Rolls',139,1,1],[26,7,'Chicken Tikka Roll','Smoky, juicy','Rolls',169,0,1],
+  [27,7,'Egg Roll','Double egg, tangy sauce','Rolls',99,0,0],
+  [28,8,'Choco Truffle Cake','500g, eggless option','Desserts',449,1,1],[29,8,'Gulab Jamun (4)','Warm, soft','Desserts',99,1,0],
+  [30,8,'Brownie + Ice Cream','Sizzling style','Desserts',179,1,1],
+  [31,9,'Quinoa Buddha Bowl','Veggies, tahini','Healthy',279,1,1],[32,9,'Grilled Chicken Salad','Protein loaded','Healthy',249,0,0],
+  [33,9,'ABC Juice','Apple beetroot carrot','Healthy',119,1,0],
+  [34,10,'Masala Chai','Kadak, adrak wali','Chai',39,1,1],[35,10,'Cheese Maggi','Cheesy, masaledar','Snacks',89,1,1],
+  [36,10,'Veg Sandwich','Grilled, mint mayo','Snacks',79,1,0],
+].map(([id, restaurant_id, name, description, category, price, is_veg, is_bestseller]) =>
+  ({ id, restaurant_id, name, description, category, price, is_veg: !!is_veg, is_bestseller: !!is_bestseller }));
+
+const COUPONS = {
+  PARCEL50: { code: 'PARCEL50', description: '50% OFF up to ₹120', type: 'percent', value: 50, max: 120, min: 149 },
+  FREEDEL: { code: 'FREEDEL', description: 'Free delivery', type: 'free_delivery', value: 0, max: null, min: 199 },
+  FIRSTORDER: { code: 'FIRSTORDER', description: '₹100 OFF on first order', type: 'flat', value: 100, max: 100, min: 299 },
+  WELCOME60: { code: 'WELCOME60', description: '60% OFF up to ₹150', type: 'percent', value: 60, max: 150, min: 199 },
+};
+
+// ---------- Optional PostgreSQL persistence ----------
+let pool = null, dbMode = 'in-memory (demo)';
+if (process.env.DATABASE_URL) {
+  try {
+    const { Pool } = require('pg');
+    pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false } });
+    pool.query(`CREATE TABLE IF NOT EXISTS pw_users(phone TEXT PRIMARY KEY, name TEXT, created_at TIMESTAMPTZ DEFAULT now());
+      CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now());`)
+      .then(() => { dbMode = 'PostgreSQL'; console.log('PostgreSQL connected'); })
+      .catch(e => { console.error('PG init failed, in-memory fallback:', e.message); pool = null; });
+  } catch (e) { console.error('pg load failed:', e.message); pool = null; }
+}
+
+// ---------- In-memory state ----------
+const otps = new Map();       // phone -> {code, expires, attempts}
+const sessions = new Map();   // token -> phone
+const users = new Map();      // phone -> {phone, name, favourites:Set}
+let orders = []; let orderSeq = 0;
+
+function auth(req, res, next) {
+  const t = (req.headers.authorization || '').replace('Bearer ', '');
+  req.phone = sessions.get(t) || null;
+  next();
+}
+function needAuth(req, res, next) { if (!req.phone) return res.status(401).json({ ok: false, error: 'Pehle OTP login karo' }); next(); }
+app.use(auth);
+
+function bill(items, couponCode) {
+  let subtotal = 0; const lines = [];
+  for (const it of items || []) {
+    const d = DISHES.find(x => x.id === Number(it.dishId));
+    if (!d) throw new Error('Dish nahi mili: ' + it.dishId);
+    const qty = Math.max(1, Math.min(20, Number(it.quantity) || 1));
+    subtotal += d.price * qty;
+    lines.push({ dishId: d.id, name: d.name, price: d.price, quantity: qty, restaurant_id: d.restaurant_id });
+  }
+  if (!lines.length) throw new Error('Cart khali hai');
+  let delivery = subtotal >= 499 ? 0 : 25, discount = 0, coupon = null;
+  if (couponCode) {
+    const c = COUPONS[String(couponCode).toUpperCase()];
+    if (!c) throw new Error('Coupon galat hai');
+    if (subtotal < c.min) throw new Error(`${c.code} ke liye min order ₹${c.min} hai`);
+    coupon = c.code;
+    if (c.type === 'percent') discount = Math.min(Math.round(subtotal * c.value / 100), c.max);
+    else if (c.type === 'flat') discount = c.value;
+    else if (c.type === 'free_delivery') delivery = 0;
+  }
+  const taxes = Math.round(subtotal * 0.05);
+  return { lines, subtotal, delivery_fee: delivery, taxes, discount, total: subtotal + delivery + taxes - discount, coupon };
+}
+
+// ---------- API ----------
+app.get('/health', (req, res) => res.json({ ok: true, app: 'Parcelwalaa', database: dbMode, restaurants: RESTAURANTS.length, dishes: DISHES.length }));
+app.get('/api/restaurants', (req, res) => res.json({ ok: true, restaurants: RESTAURANTS }));
+app.get('/api/restaurants/:id', (req, res) => {
+  const r = RESTAURANTS.find(x => x.id === Number(req.params.id));
+  if (!r) return res.status(404).json({ ok: false, error: 'Restaurant nahi mila' });
+  res.json({ ok: true, restaurant: r, dishes: DISHES.filter(d => d.restaurant_id === r.id) });
+});
+app.get('/api/search', (req, res) => {
+  const q = String(req.query.q || '').toLowerCase();
+  res.json({ ok: true,
+    restaurants: RESTAURANTS.filter(r => (r.name + r.cuisines).toLowerCase().includes(q)),
+    dishes: DISHES.filter(d => (d.name + d.category + d.description).toLowerCase().includes(q)).map(d => ({ ...d, restaurant_name: RESTAURANTS.find(r => r.id === d.restaurant_id).name })) });
+});
+app.get('/api/coupons', (req, res) => res.json({ ok: true, coupons: Object.values(COUPONS) }));
+app.post('/api/coupons/apply', (req, res) => { try { res.json({ ok: true, bill: bill(req.body.items, req.body.couponCode) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } });
+
+app.post('/api/auth/request-otp', (req, res) => {
+  const phone = String(req.body.phone || '').replace(/\D/g, '').slice(-10);
+  if (phone.length !== 10) return res.status(400).json({ ok: false, error: '10 digit mobile number daalo' });
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  otps.set(phone, { code, expires: Date.now() + 10 * 60 * 1000, attempts: 0 });
+  // DEMO MODE: SMS provider connected nahi hai, isliye OTP response me dikh raha hai.
+  // Real launch par MSG91/Twilio jodkar ye demoOtp hatana hoga.
+  res.json({ ok: true, demo: true, demoOtp: code, message: 'Demo mode: OTP yahi dikh raha hai (SMS provider abhi connected nahi)' });
+});
+app.post('/api/auth/verify-otp', async (req, res) => {
+  const phone = String(req.body.phone || '').replace(/\D/g, '').slice(-10);
+  const rec = otps.get(phone);
+  if (!rec || rec.expires < Date.now()) return res.status(400).json({ ok: false, error: 'OTP expire ho gaya, dobara maango' });
+  if (++rec.attempts > 5) { otps.delete(phone); return res.status(429).json({ ok: false, error: 'Bahut galat try, naya OTP maango' }); }
+  if (String(req.body.otp) !== rec.code) return res.status(400).json({ ok: false, error: 'OTP galat hai' });
+  otps.delete(phone);
+  if (!users.has(phone)) users.set(phone, { phone, name: req.body.name || 'Parcelwalaa User', favourites: new Set() });
+  if (pool) pool.query('INSERT INTO pw_users(phone,name) VALUES($1,$2) ON CONFLICT(phone) DO NOTHING', [phone, users.get(phone).name]).catch(() => {});
+  const token = crypto.randomBytes(24).toString('hex');
+  sessions.set(token, phone);
+  res.json({ ok: true, token, user: { phone, name: users.get(phone).name } });
+});
+app.get('/api/account', needAuth, (req, res) => {
+  const u = users.get(req.phone) || { phone: req.phone, name: 'User', favourites: new Set() };
+  res.json({ ok: true, user: { phone: u.phone, name: u.name }, favourites: [...u.favourites] });
+});
+app.post('/api/favourites/toggle', needAuth, (req, res) => {
+  const u = users.get(req.phone); const id = Number(req.body.restaurantId);
+  u.favourites.has(id) ? u.favourites.delete(id) : u.favourites.add(id);
+  res.json({ ok: true, favourites: [...u.favourites] });
+});
+
+app.post('/api/orders', needAuth, async (req, res) => {
+  try {
+    const b = bill(req.body.items, req.body.couponCode);
+    const restaurant_id = b.lines[0].restaurant_id;
+    const order = { id: ++orderSeq, phone: req.phone, restaurant_id,
+      restaurant_name: RESTAURANTS.find(r => r.id === restaurant_id).name,
+      items: b.lines, subtotal: b.subtotal, delivery_fee: b.delivery_fee, taxes: b.taxes,
+      discount: b.discount, total: b.total, coupon: b.coupon,
+      payment: req.body.paymentMethod || 'cod', address: req.body.address || '',
+      status: 'placed', eta_mins: RESTAURANTS.find(r => r.id === restaurant_id).delivery_mins,
+      created_at: new Date().toISOString() };
+    if (pool) {
+      const r = await pool.query('INSERT INTO pw_orders(phone,restaurant_id,items,subtotal,delivery_fee,taxes,discount,total,coupon,payment,address,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
+        [order.phone, restaurant_id, JSON.stringify(b.lines), b.subtotal, b.delivery_fee, b.taxes, b.discount, b.total, b.coupon, order.payment, order.address, 'placed']);
+      order.id = r.rows[0].id;
+    }
+    orders.unshift(order);
+    res.json({ ok: true, order });
+  } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+app.get('/api/orders', needAuth, (req, res) => res.json({ ok: true, orders: orders.filter(o => o.phone === req.phone) }));
+app.post('/api/orders/:id/cancel', needAuth, (req, res) => {
+  const o = orders.find(x => x.id === Number(req.params.id) && x.phone === req.phone);
+  if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
+  o.status = 'cancelled'; res.json({ ok: true, order: o });
+});
+
+// Admin — saare orders dekhne ke liye (owner only). ADMIN_KEY env var se password badlo.
+function needAdmin(req, res, next) {
+  const key = process.env.ADMIN_KEY || 'parcel-admin-change-me';
+  if ((req.headers['x-admin-key'] || req.query.key) !== key) return res.status(401).json({ ok: false, error: 'Admin key galat hai' });
+  next();
+}
+app.get('/api/admin/orders', needAdmin, async (req, res) => {
+  try {
+    if (pool) {
+      const r = await pool.query('SELECT * FROM pw_orders ORDER BY id DESC LIMIT 200');
+      return res.json({ ok: true, database: dbMode, count: r.rows.length, orders: r.rows });
+    }
+    res.json({ ok: true, database: dbMode, count: orders.length, orders });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+app.get('/admin', (req, res) => res.type('html').send(`<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Parcelwalaa Admin — Orders</title>
+<style>body{font-family:system-ui;margin:0;background:#fff7ed;color:#1f2937}header{background:#ea580c;color:#fff;padding:16px}main{max-width:900px;margin:auto;padding:16px}.card{background:#fff;border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 2px 10px #0001}input,button{padding:12px;border-radius:10px;border:1px solid #ddd;font-size:16px}button{background:#ea580c;color:#fff;border:0;font-weight:700}.muted{color:#6b7280;font-size:14px}</style></head>
+<body><header><h2 style="margin:0">Parcelwalaa Admin</h2><div>Saare orders yaha dikhenge</div></header><main>
+<p><input id="k" type="password" placeholder="Admin key" style="width:65%"> <button onclick="load()">Orders Dekho</button></p><div id="out" class="muted">Admin key daalkar button dabao.</div></main>
+<script>async function load(){const r=await fetch('/api/admin/orders',{headers:{'x-admin-key':document.getElementById('k').value}});const d=await r.json();const o=document.getElementById('out');if(!d.ok){o.textContent=d.error;return}o.innerHTML='<p><b>'+d.count+' orders</b> · Database: '+d.database+'</p>'+d.orders.map(x=>'<div class="card"><b>Order #'+x.id+'</b> · ₹'+x.total+' · '+x.status+'<br>'+(x.restaurant_name||('Restaurant '+x.restaurant_id))+'<br><span class="muted">'+x.phone+' · '+x.payment+' · '+(x.address||'')+'<br>'+(Array.isArray(x.items)?x.items.map(i=>i.name+' x'+i.quantity).join(', '):'')+'<br>'+new Date(x.created_at).toLocaleString('en-IN')+'</span></div>').join('')||'Abhi koi order nahi hai.'}</script></body></html>`));
+
+// Parcel AI — Hinglish rule-based recommendations (real dishes from menu)
+app.post('/api/parcel-ai', (req, res) => {
+  const msg = String(req.body.message || '').toLowerCase();
+  const budget = (msg.match(/(\d{2,4})/) || [])[1] ? Number(msg.match(/(\d{2,4})/)[1]) : null;
+  let poolD = DISHES.slice();
+  if (/veg|shakahari/.test(msg) && !/non/.test(msg)) poolD = poolD.filter(d => d.is_veg);
+  if (/non.?veg|chicken|mutton|egg/.test(msg)) poolD = poolD.filter(d => !d.is_veg);
+  for (const cat of ['pizza','biryani','burger','chinese','momos','dosa','south','thali','roll','dessert','cake','healthy','salad','chai','maggi'])
+    if (msg.includes(cat)) { const f = poolD.filter(d => (d.category + d.name).toLowerCase().includes(cat === 'south' ? 'south' : cat)); if (f.length) poolD = f; }
+  if (budget) { const f = poolD.filter(d => d.price <= budget); if (f.length) poolD = f; }
+  poolD.sort((a, b) => (b.is_bestseller - a.is_bestseller) || (budget ? b.price - a.price : a.price - b.price));
+  const picks = poolD.slice(0, 3).map(d => ({ ...d, restaurant_name: RESTAURANTS.find(r => r.id === d.restaurant_id).name }));
+  const reply = picks.length
+    ? `Bilkul! ${budget ? '₹' + budget + ' ke andar ' : ''}ye best options hain 👇 ${picks.map(p => `${p.name} ₹${p.price} (${p.restaurant_name})`).join(', ')}. Neeche ADD dabakar cart me daal lo, PARCEL50 coupon se extra bachat hogi!`
+    : 'Sorry, iske liye kuch nahi mila. Pizza, biryani, burger ya dosa try karo?';
+  res.json({ ok: true, reply, dishes: picks });
+});
+
+app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.listen(PORT, () => console.log(`Parcelwalaa live on port ${PORT} | DB: ${dbMode}`));

@@ -1,0 +1,22 @@
+# Parcelwalaa — Render Blueprint (free tier)
+# Render dashboard: New + -> Blueprint -> connect this repo -> Apply.
+# Ya manual: New + -> Web Service -> repo select -> settings neeche wale.
+services:
+  - type: web
+    name: parcelwalaa
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # PORT Render khud deta hai, set karne ki zaroorat nahi.
+      # DATABASE_URL optional hai: khali chhodo to app seeded in-memory data par chalega.
+      # Permanent data chahiye to Render Postgres (free) bana kar uska Internal Database URL yahan daalo.
+      - key: DATABASE_URL
+        sync: false
+      # ADMIN_KEY: /admin page par saare orders dekhne ka password. Apna strong password daalo.
+      - key: ADMIN_KEY
+        sync: false
