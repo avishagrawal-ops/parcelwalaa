@@ -113,3 +113,19 @@ main{padding:0 14px}
 .avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--orange),#c2410c);display:grid;place-items:center;font-size:26px;flex:0 0 auto}
 .menurow{width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);color:#fff;border-radius:15px;padding:16px;margin-top:11px;font-weight:800;font-size:15px;text-align:left}
 .menurow span:last-child{color:var(--orange2)}
+
+/* ---- Maps + location ---- */
+.locbar{display:flex;gap:9px;margin-top:14px}
+.locbtn{flex:1;background:#2a1a0d;border:1px solid #7c2d12;color:#ffb26b;padding:12px 8px;border-radius:14px;font-weight:900;font-size:13.5px}
+.locbtn.map{background:linear-gradient(90deg,var(--orange),var(--orange2));color:#fff;border-color:var(--orange)}
+.locbtn:active{transform:scale(.98)}
+#pwMap{height:56vh;min-height:340px;border-radius:16px;overflow:hidden;border:1px solid #383838;background:#262626;z-index:1}
+.leaflet-container{font-family:inherit;background:#262626}
+.mapfallback{padding:16px;color:var(--muted);line-height:1.6;font-size:14px}
+.mappop{color:#111;font-size:13px;line-height:1.5;min-width:150px}
+.mappop b{font-size:14px}
+.mappop button{margin-top:7px;background:var(--orange);color:#fff;border:0;padding:8px 14px;border-radius:10px;font-weight:900;width:100%}
+.pinmarker{background:linear-gradient(135deg,var(--orange),#c2410c);border:2px solid #fff;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);width:34px;height:34px;display:grid;place-items:center;box-shadow:0 4px 12px #0009}
+.pinmarker span{transform:rotate(45deg);font-size:16px}
+.custmarker{background:#2563eb;border:3px solid #fff;border-radius:50%;width:20px;height:20px;box-shadow:0 0 0 6px #2563eb44,0 4px 10px #0009}
+.dirbtn{display:inline-block;margin-top:9px;background:#262626;border:1px solid #383838;color:#7dd3fc;padding:10px 15px;border-radius:12px;font-weight:900;font-size:13.5px;text-decoration:none}

@@ -1,6 +1,80 @@
 const $ = s => document.querySelector(s);
 let restaurants = [], cart = new Map(), favourites = new Set(), token = localStorage.getItem('pw_token') || '', phone = localStorage.getItem('pw_phone') || '';
 let currentRest = null, coupon = '', payment = 'cod', activeCat = 'All', searchQ = '';
+// ---- Location (customer ki GPS location, localStorage me yaad rehti hai) ----
+let userLoc = null; try { userLoc = JSON.parse(localStorage.getItem('pw_loc') || 'null'); } catch {}
+const VIJAY_NAGAR = { lat: 22.7533, lng: 75.8937, label: 'Vijay Nagar, Indore' };
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371, rad = x => x * Math.PI / 180;
+  const dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function distKm(r) {
+  if (userLoc && r.lat && r.lng) return haversineKm(userLoc.lat, userLoc.lng, r.lat, r.lng);
+  return r.distance_km;
+}
+const fmtDist = r => { const d = distKm(r); return d == null ? '' : (d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'); };
+const byNearest = list => [...list].sort((x, y) => (distKm(x) ?? 99) - (distKm(y) ?? 99));
+function updateLocHeader() {
+  const el = document.querySelector('#locSmall'); if (!el) return;
+  el.textContent = userLoc ? (userLoc.label || 'Meri Location') + ' · paas wale pehle' : 'Vijay Nagar, Indore · 10-35 min';
+}
+window.detectLocation = () => {
+  if (!navigator.geolocation) return toast('Is browser me location support nahi hai 📍 Vijay Nagar se dikha rahe hain');
+  toast('Location dhoondh rahe hain… 📍');
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const lat = pos.coords.latitude, lng = pos.coords.longitude;
+    let label = 'Meri Location';
+    try { // OpenStreetMap se area ka naam (free, bina API key) — fail ho to label wahi rahega
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=14`);
+      const j = await r.json(); const ad = j.address || {};
+      const area = ad.suburb || ad.neighbourhood || ad.village || ad.town || ad.city_district || ad.city;
+      if (area) label = area + (ad.city && area !== ad.city ? ', ' + ad.city : '');
+    } catch {}
+    userLoc = { lat, lng, label };
+    localStorage.setItem('pw_loc', JSON.stringify(userLoc));
+    updateLocHeader(); toast('Location mil gayi 📍 ' + label + ' — paas wale restaurant pehle dikhenge');
+    if (!currentRest) showHome();
+  }, err => {
+    toast(err.code === 1
+      ? 'Location permission nahi mili 🙏 Browser settings me location allow karo — abhi Vijay Nagar se dikha rahe hain'
+      : 'Location nahi mil payi 📍 Vijay Nagar se dikha rahe hain, dobara try karo');
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+};
+window.showMap = () => {
+  const list = byNearest(restaurants);
+  sheet(`<h2>🗺️ Map par Restaurants</h2>
+    <p class="meta" style="margin-bottom:10px">${userLoc ? '📍 Tumhari location: <b>' + (userLoc.label || 'Meri Location') + '</b> (neela dot)' : '📍 Location on karo to tumhara dot bhi dikhega — abhi Vijay Nagar center hai'}</p>
+    <div id="pwMap"></div>
+    ${userLoc ? '' : '<button class="cta" onclick="detectLocation()">📍 Meri Location On Karo</button>'}
+    <h3 style="margin:14px 0 8px;color:#fff">Paas se door tak</h3>
+    ${list.map(r => `<div class="row"><span>${r.emoji} ${r.name} <span class="meta">· ${r.area || ''}</span></span><b>${fmtDist(r)}</b></div>`).join('')}`);
+  setTimeout(() => {
+    const el = document.querySelector('#pwMap'); if (!el) return;
+    if (!window.L) { el.innerHTML = '<div class="mapfallback">Map load nahi ho paya (internet/CDN issue) 😅<br>Neeche list me paas wale restaurant distance ke saath diye hain — wahi se chun lo.</div>'; return; }
+    const center = userLoc || VIJAY_NAGAR;
+    const map = L.map(el, { attributionControl: true }).setView([center.lat, center.lng], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    const bounds = [];
+    if (userLoc) {
+      L.marker([userLoc.lat, userLoc.lng], { icon: L.divIcon({ className: '', html: '<div class="custmarker"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }) })
+        .addTo(map).bindPopup('<div class="mappop"><b>📍 Tum yaha ho</b></div>');
+      bounds.push([userLoc.lat, userLoc.lng]);
+    }
+    list.forEach(r => {
+      if (!r.lat || !r.lng) return;
+      L.marker([r.lat, r.lng], { icon: L.divIcon({ className: '', html: `<div class="pinmarker"><span>${r.emoji}</span></div>`, iconSize: [34, 34], iconAnchor: [17, 32] }) })
+        .addTo(map)
+        .bindPopup(`<div class="mappop"><b>${r.emoji} ${r.name}</b><br>★ ${r.rating} · ${fmtDist(r)} door · ${r.delivery_mins} mins<br>${r.area || ''} · ${r.is_open === false ? '🔴 Band hai' : '🟢 Open hai'}<br><button onclick="closeSheet();showRestaurant(${r.id})">Menu Dekho →</button></div>`);
+      bounds.push([r.lat, r.lng]);
+    });
+    if (bounds.length > 1) map.fitBounds(bounds, { padding: [34, 34] });
+    setTimeout(() => map.invalidateSize(), 250);
+  }, 60);
+};
+const directionsUrl = r => 'https://www.google.com/maps/dir/?api=1' +
+  (userLoc ? `&origin=${userLoc.lat},${userLoc.lng}` : '') + `&destination=${r.lat},${r.lng}`;
 
 // ---- Food photography (verified Unsplash URLs, onerror = gradient+emoji fallback) ----
 const U = id => `https://images.unsplash.com/${id}?w=800&q=80&auto=format&fit=crop`;
@@ -82,14 +156,16 @@ function restCard(r) {
       <button class="heart" onclick="event.stopPropagation();toggleFav(${r.id})">${favourites.has(r.id) ? '❤️' : '🤍'}</button>
     </div>
     <div class="cardbody"><h3>${r.name}</h3>
-    <div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins} mins · ${r.distance_km} km · ₹${r.cost_for_two} for two</div>
-    <div class="meta">${r.cuisines}</div></div></div>`;
+    <div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins} mins · 📍 ${fmtDist(r)}${userLoc ? ' tumse' : ''} · ₹${r.cost_for_two} for two</div>
+    <div class="meta">${r.cuisines}${r.area ? ' · ' + r.area : ''}</div></div></div>`;
 }
 function homeTop() {
   return `<section class="hero">🍛${imgTag(IMG.hero, 'Indian thali')}<div class="shade"></div>
     <div class="htext"><div class="namaste">Namaste</div>
     <h1>Aaj kya khaoge? <span class="org">Parcelwalaa</span> laayega.</h1></div></section>
   <div class="search"><span>⌕</span><input id="search" placeholder='Search for "momos"' value="${searchQ.replace(/"/g, '&quot;')}"></div>
+  <div class="locbar"><button class="locbtn" onclick="detectLocation()">📍 Meri Location</button>
+  <button class="locbtn map" onclick="showMap()">🗺️ Map par dekho</button></div>
   <div class="offer-card" onclick="showOffers()">${imgTag(IMG.offer, 'Biryani offer')}<div class="shade"></div>
     <div class="otext"><div class="tag">🎟️ PARCELWALAA OFFER</div><h3>50% OFF up to ₹120</h3>
     <p>Use code <b>PARCEL50</b> · min ₹199</p></div></div>
@@ -127,10 +203,12 @@ function dishRow(d) {
 }
 function showHome(list) {
   currentRest = null;
-  const fast = [...restaurants].filter(r => r.is_open !== false).sort((a, b) => a.delivery_mins - b.delivery_mins).slice(0, 4);
-  const main = list || restaurants;
+  const fast = userLoc
+    ? byNearest(restaurants.filter(r => r.is_open !== false)).slice(0, 4)
+    : [...restaurants].filter(r => r.is_open !== false).sort((a, b) => a.delivery_mins - b.delivery_mins).slice(0, 4);
+  const main = list ? byNearest(list) : (userLoc ? byNearest(restaurants) : restaurants);
   $('#view').innerHTML = homeTop() +
-    (list ? '' : `<h2 class="sec">⚡ Lightning fast near Vijay Nagar</h2>` + fast.map(restCard).join('')) +
+    (list ? '' : `<h2 class="sec">${userLoc ? '📍 Tumhare sabse paas wale' : '⚡ Lightning fast near Vijay Nagar'}</h2>` + fast.map(restCard).join('')) +
     `<h2 class="sec">${list ? activeCat + ' ke restaurants' : 'Indore ke best restaurants 🍽️'}</h2>` +
     (main.length ? main.map(restCard).join('') : '<div class="empty">Kuch nahi mila 😅<br>Doosri category try karo</div>');
   bindSearch();
@@ -144,8 +222,8 @@ window.showRestaurant = async (id, keepScroll) => {
   $('#view').innerHTML = `<div class="resthead">${r.emoji}${imgTag(REST_IMG[r.id] || IMG.north, r.name)}<div class="shade"></div>
       <button class="backbtn" onclick="showHome()">←</button></div>
     <h2 class="sec" style="margin-top:14px">${r.name} ${r.is_open === false ? '🔴 Band hai' : '🟢 Open hai'}</h2>
-    <div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins} mins · ${r.distance_km} km · ₹${r.cost_for_two} for two</div>
-    <div class="meta">${r.cuisines}</div><div class="offer">🏷️ ${r.offer_text}</div>
+    <div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins} mins · 📍 ${fmtDist(r)}${userLoc ? ' tumse' : ''} · ₹${r.cost_for_two} for two</div>
+    <div class="meta">${r.cuisines}${r.area ? ' · ' + r.area : ''}</div><div class="offer">🏷️ ${r.offer_text}</div>
     <h2 class="sec">Menu</h2>` + dishes.map(dishRow).join('');
   if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);
 };
@@ -179,7 +257,8 @@ async function showCart() {
     ${bill.discount ? `<div class="row" style="color:#4ade80"><span>Discount (${bill.coupon})</span><span>−₹${bill.discount}</span></div>` : ''}
     <div class="row total"><span>Total</span><span>₹${bill.total}</span></div>
     <h3 style="margin-top:14px">Delivery address</h3>
-    <textarea id="addr" rows="2" placeholder="Ghar ka address, Indore"></textarea>
+    <textarea id="addr" rows="2" placeholder="Ghar ka address, Indore">${userLoc && userLoc.label ? userLoc.label.replace(/</g, '') : ''}</textarea>
+    ${userLoc ? '<div class="demo">📍 Tumhari GPS location order ke saath jayegi — rider ko ghar dhoondhne me asani hogi.</div>' : '<button class="ghost" onclick="detectLocation()">📍 Meri Location Add Karo (rider ke liye asaan)</button>'}
     <h3 style="margin-top:10px">Payment</h3>
     <div class="pay">${[['cod','💵 COD'],['upi','📱 UPI'],['card','💳 Card']].map(([v, l]) =>
       `<button class="${payment === v ? 'active' : ''}" onclick="setPay('${v}')">${l}</button>`).join('')}</div>
@@ -193,7 +272,7 @@ window.placeOrder = async () => {
   if (!token) { closeSheet(); return showLogin(); }
   try {
     const items = [...cart.values()].map(x => ({ dishId: x.dish.id, quantity: x.qty }));
-    const { order } = await api('/api/orders', { method: 'POST', body: JSON.stringify({ items, couponCode: coupon || undefined, paymentMethod: payment, address: $('#addr').value }) });
+    const { order } = await api('/api/orders', { method: 'POST', body: JSON.stringify({ items, couponCode: coupon || undefined, paymentMethod: payment, address: $('#addr').value, customerLat: userLoc ? userLoc.lat : undefined, customerLng: userLoc ? userLoc.lng : undefined }) });
     cart.clear(); coupon = ''; renderCartBar();
     showTracking(order);
   } catch (e) { toast(e.message); }
@@ -212,7 +291,8 @@ function showTracking(o) {
     ${['rejected','cancelled'].includes(cur.status)
       ? '<div class="demo">Ye order aage nahi badhega. Doosra restaurant try karo.</div>'
       : `<div class="timeline">${steps.map((x, i) => `<div class="${i <= stage ? 'done' : ''}">${x}</div>`).join('')}</div>
-         <p class="meta">Status restaurant/rider panel se live update hota hai.</p>`}
+         <p class="meta">Status restaurant/rider panel se live update hota hai.</p>
+         ${(() => { const r = restaurants.find(x => x.id === cur.restaurant_id); return r && r.lat ? `<a class="dirbtn" target="_blank" rel="noopener" href="${directionsUrl(r)}">🗺️ Restaurant tak ka raasta (Map)</a>` : ''; })()}`}
     <button class="cta" onclick="closeSheet();showOrders()">Orders Dekho</button>`);
   };
   draw(o);
@@ -255,7 +335,7 @@ window.showProfile = () => {
   if (!token) return showLogin();
   $('#view').innerHTML = `<div class="profilehead"><div class="avatar">👤</div>
     <div><h3 style="color:#fff">Namaste!</h3><div class="meta">Mobile: ${phone}</div>
-    <div class="meta">Vijay Nagar, Indore</div></div></div>
+    <div class="meta">📍 ${userLoc ? (userLoc.label || 'Meri Location') : 'Vijay Nagar, Indore'}</div></div></div>
     <button class="menurow" onclick="showOrders()"><span>🧾 Mere Orders</span><span>›</span></button>
     <button class="menurow" onclick="showFav()"><span>❤️ Favourites</span><span>›</span></button>
     <button class="menurow" onclick="showOffers()"><span>🎁 Offers & Coupons</span><span>›</span></button>
@@ -322,5 +402,5 @@ document.querySelectorAll('.bottom button').forEach(b => b.onclick = () => {
 
 (async () => {
   restaurants = (await api('/api/restaurants')).restaurants;
-  await loadAccount(); updateLoginBtn(); showHome(); renderCartBar();
+  await loadAccount(); updateLoginBtn(); updateLocHeader(); showHome(); renderCartBar();
 })();

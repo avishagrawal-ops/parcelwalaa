@@ -2,13 +2,14 @@
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Parcelwalaa — Smart Food. Fast Delivery.</title>
-<link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head>
 <body>
 <div class="phone">
 <header class="topbar">
-  <button class="locbox" onclick="toast('Abhi Vijay Nagar, Indore me delivery hai 📍')">
+  <button class="locbox" onclick="detectLocation()" title="Meri location use karo">
     <span class="pin">📍</span>
-    <span class="loctext"><b>Deliver to <span class="chev">⌄</span></b><small>Vijay Nagar, Indore · 10-35 min</small></span>
+    <span class="loctext"><b>Deliver to <span class="chev">⌄</span></b><small id="locSmall">Vijay Nagar, Indore · 10-35 min</small></span>
   </button>
   <div class="topactions">
     <button class="iconbtn" title="Offers" onclick="showOffers()">🎯</button>
@@ -28,5 +29,6 @@
 <div id="sheet" class="sheet hidden"><div class="sheet-card" id="sheetCard"></div></div>
 <div id="toast" class="toast hidden"></div>
 </div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="app.js"></script>
 </body></html>
