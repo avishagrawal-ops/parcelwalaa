@@ -212,7 +212,7 @@ if (process.env.DATABASE_URL) {
     const { Pool } = require('pg');
     pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false } });
     pool.query(`CREATE TABLE IF NOT EXISTS pw_users(phone TEXT PRIMARY KEY, name TEXT, created_at TIMESTAMPTZ DEFAULT now());
-      CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_id INT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_name TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lng DOUBLE PRECISION;`)
+      CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_id INT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_name TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_loc_at TIMESTAMPTZ;`)
       .then(() => { dbMode = 'PostgreSQL'; console.log('PostgreSQL connected'); })
       .catch(e => { console.error('PG init failed, in-memory fallback:', e.message); pool = null; });
   } catch (e) { console.error('pg load failed:', e.message); pool = null; }
@@ -225,6 +225,7 @@ const users = new Map();      // phone -> {phone, name, favourites:Set}
 let orders = []; let orderSeq = 0;
 const restSessions = new Map();   // token -> restaurantId
 const riderSessions = new Map();  // token -> riderId
+const riderLocations = new Map(); // riderId -> {lat, lng, at} latest GPS (live tracking)
 let dishSeq = Math.max(...DISHES.map(d => d.id));
 
 // Order lifecycle: placed -> accepted -> preparing -> ready -> picked_up -> delivered
@@ -243,6 +244,19 @@ function setStatus(order, status) {
 }
 const pubRest = r => { const { pin, ...rest } = r; return rest; };
 const pubRider = r => { const { pin, ...rest } = r; return rest; };
+// Order response me restaurant + rider live location jodo (customer/rider/admin tracking map ke liye)
+function pubOrder(o) {
+  if (!o) return o;
+  const r = RESTAURANTS.find(x => x.id === Number(o.restaurant_id));
+  const loc = o.rider_id ? riderLocations.get(Number(o.rider_id)) : null;
+  return { ...o,
+    restaurant_lat: r ? r.lat : null, restaurant_lng: r ? r.lng : null,
+    restaurant_area: r ? r.area : null, restaurant_emoji: r ? r.emoji : '🍽️',
+    rider_lat: loc ? loc.lat : (o.rider_lat != null ? Number(o.rider_lat) : null),
+    rider_lng: loc ? loc.lng : (o.rider_lng != null ? Number(o.rider_lng) : null),
+    rider_loc_at: loc ? loc.at : (o.rider_loc_at || null) };
+}
+const pubOrders = list => list.map(pubOrder);
 
 function auth(req, res, next) {
   const t = (req.headers.authorization || '').replace('Bearer ', '');
@@ -353,11 +367,11 @@ app.post('/api/orders', needAuth, async (req, res) => {
     res.json({ ok: true, order });
   } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
-app.get('/api/orders', needAuth, (req, res) => res.json({ ok: true, orders: orders.filter(o => o.phone === req.phone) }));
+app.get('/api/orders', needAuth, (req, res) => res.json({ ok: true, orders: pubOrders(orders.filter(o => o.phone === req.phone)) }));
 app.get('/api/orders/:id', needAuth, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id) && x.phone === req.phone);
   if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
-  res.json({ ok: true, order: o });
+  res.json({ ok: true, order: pubOrder(o) });
 });
 app.post('/api/orders/:id/cancel', needAuth, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id) && x.phone === req.phone);
@@ -384,7 +398,7 @@ app.post('/api/restaurant/login', (req, res) => {
 app.get('/api/restaurant/me', needRestaurant, (req, res) =>
   res.json({ ok: true, restaurant: pubRest(RESTAURANTS.find(r => r.id === req.restaurantId)) }));
 app.get('/api/restaurant/orders', needRestaurant, (req, res) =>
-  res.json({ ok: true, orders: orders.filter(o => o.restaurant_id === req.restaurantId) }));
+  res.json({ ok: true, orders: pubOrders(orders.filter(o => o.restaurant_id === req.restaurantId)) }));
 app.post('/api/restaurant/orders/:id/status', needRestaurant, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id) && x.restaurant_id === req.restaurantId);
   if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
@@ -433,9 +447,25 @@ app.post('/api/rider/login', (req, res) => {
   res.json({ ok: true, token, rider: pubRider(r) });
 });
 app.get('/api/rider/me', needRider, (req, res) =>
-  res.json({ ok: true, rider: pubRider(RIDERS.find(r => r.id === req.riderId)) }));
+  res.json({ ok: true, rider: pubRider(RIDERS.find(r => r.id === req.riderId)), location: riderLocations.get(req.riderId) || null }));
+// Rider live GPS: panel watchPosition se har ~10s yaha bhejta hai. GPS band/deny ho to
+// delivery flow par koi asar nahi — customer ko bas rider dot nahi dikhega.
+app.post('/api/rider/location', needRider, (req, res) => {
+  const lat = Number(req.body.lat), lng = Number(req.body.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+    return res.status(400).json({ ok: false, error: 'Location sahi nahi hai' });
+  const loc = { lat, lng, at: new Date().toISOString() };
+  riderLocations.set(req.riderId, loc);
+  // Chal rahe orders par bhi save karo (restart ke baad admin/customer ko last location mile)
+  for (const o of orders) if (o.rider_id === req.riderId && ['ready','picked_up'].includes(o.status)) {
+    o.rider_lat = lat; o.rider_lng = lng; o.rider_loc_at = loc.at;
+  }
+  if (pool) pool.query("UPDATE pw_orders SET rider_lat=$1, rider_lng=$2, rider_loc_at=now() WHERE rider_id=$3 AND status IN ('ready','picked_up')",
+    [lat, lng, req.riderId]).catch(() => {});
+  res.json({ ok: true, location: loc });
+});
 app.get('/api/rider/available', needRider, (req, res) =>
-  res.json({ ok: true, orders: orders.filter(o => o.status === 'ready' && !o.rider_id) }));
+  res.json({ ok: true, orders: pubOrders(orders.filter(o => o.status === 'ready' && !o.rider_id)) }));
 app.post('/api/rider/orders/:id/accept', needRider, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id));
   if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
@@ -449,7 +479,7 @@ app.post('/api/rider/orders/:id/accept', needRider, (req, res) => {
 app.get('/api/rider/orders', needRider, (req, res) => {
   const mine = orders.filter(o => o.rider_id === req.riderId);
   const delivered = mine.filter(o => o.status === 'delivered').length;
-  res.json({ ok: true, orders: mine, delivered_count: delivered, earnings: delivered * RIDER_PAY_PER_ORDER, pay_per_order: RIDER_PAY_PER_ORDER });
+  res.json({ ok: true, orders: pubOrders(mine), delivered_count: delivered, earnings: delivered * RIDER_PAY_PER_ORDER, pay_per_order: RIDER_PAY_PER_ORDER });
 });
 app.post('/api/rider/orders/:id/status', needRider, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id) && x.rider_id === req.riderId);
@@ -481,7 +511,7 @@ app.get('/api/admin/orders', needAdmin, async (req, res) => {
     }
     const byId = new Map(dbOrders.map(o => [Number(o.id), o]));
     for (const o of orders) byId.set(Number(o.id), o); // memory wala latest status jeetega
-    const all = [...byId.values()].sort((a, b) => Number(b.id) - Number(a.id));
+    const all = pubOrders([...byId.values()].sort((a, b) => Number(b.id) - Number(a.id)));
     res.json({ ok: true, database: dbMode, count: all.length, orders: all });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
@@ -513,7 +543,7 @@ app.post('/api/admin/restaurants/:id/toggle-open', needAdmin, (req, res) => {
 });
 app.get('/api/admin/riders', needAdmin, (req, res) => res.json({ ok: true, riders: RIDERS.map(r => {
   const delivered = orders.filter(o => o.rider_id === r.id && o.status === 'delivered').length;
-  return { ...pubRider(r), delivered_count: delivered, earnings: delivered * RIDER_PAY_PER_ORDER };
+  const loc = riderLocations.get(r.id); return { ...pubRider(r), delivered_count: delivered, earnings: delivered * RIDER_PAY_PER_ORDER, lat: loc ? loc.lat : null, lng: loc ? loc.lng : null, loc_at: loc ? loc.at : null };
 }) }));
 
 // Parcel AI — Hinglish rule-based recommendations (real dishes from menu)
