@@ -20,3 +20,24 @@ services:
       # ADMIN_KEY: /admin page par saare orders dekhne ka password. Apna strong password daalo.
       - key: ADMIN_KEY
         sync: false
+      # ---- Order email notifications ----
+      # Har order ka mail is inbox me jayega.
+      - key: ORDER_NOTIFY_EMAIL
+        value: parcelwalaa@gmail.com
+      - key: APP_BASE_URL
+        value: https://parcelwalaa.onrender.com
+      # Mail bhejne ke options (priority order me): Resend API key ho to wahi chalega,
+      # warna SMTP, warna bina setup wala FormSubmit fallback.
+      # Khali chhodo to FormSubmit chalega — pehle mail par inbox me activation click lagega.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false

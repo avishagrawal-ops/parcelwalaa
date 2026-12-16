@@ -32,6 +32,37 @@ Har status customer ki live tracking me apne aap dikhta hai, rider assign hote h
 
 ---
 
+## 📧 Order email notifications (har order ka mail)
+Har **naya order**, **delivered**, **cancelled** aur **rejected** par
+**parcelwalaa@gmail.com** par mail aayega — order number, restaurant, items, total,
+payment, customer phone, address aur restaurant/admin panel ke link ke saath.
+Mail fail ho jaye to bhi order kabhi nahi rukta, sirf server log me dikhta hai.
+
+Mail bhejne ka tareeka (jo pehle mile, wahi chalega):
+1. **Resend** — Render Environment me `RESEND_API_KEY` daal do (resend.com par free account).
+   `MAIL_FROM` optional hai (default `onboarding@resend.dev`; apna domain verify karne ke baad
+   `orders@parcelwalaa.in` jaisa set kar sakte ho).
+2. **SMTP** — `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` (aur chaaho to `SMTP_PORT`) daal do.
+   Gmail ke liye App Password lagega, normal password nahi chalega.
+3. **FormSubmit (bina setup wala fallback)** — kuch set nahi kiya to ye apne aap chalega.
+   ⚠️ **Ek baar ka activation step:** pehle order/test mail par parcelwalaa@gmail.com ke inbox me
+   FormSubmit ki taraf se ek activation mail aayega — usme diye link par **ek baar click** karna hai.
+   Uske baad hi aage ke order mail aayenge. Spam folder bhi check kar lena.
+
+Kis inbox me mail jayega ye badalna ho to `ORDER_NOTIFY_EMAIL` env var badal do.
+
+**Mail test karna ho to** (admin key ke saath):
+```
+curl -X POST https://parcelwalaa.onrender.com/api/admin/test-mail -H "x-admin-key: TUMHARA_ADMIN_KEY"
+```
+Jawab me `transport` (resend/smtp/formsubmit) aur result dikhega.
+`https://parcelwalaa.onrender.com/health` me bhi `mail_transport` dikhta hai.
+
+> Lambe time ke liye Resend ya SMTP best hai — FormSubmit free fallback hai, kabhi-kabhi
+> mail spam me ja sakta hai ya der se aa sakta hai.
+
+---
+
 ## Render par LIVE karne ke steps (free)
 
 ### Step 1 — GitHub par code daalo (5 minute)

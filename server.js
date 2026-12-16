@@ -13,6 +13,116 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const PORT = process.env.PORT || 3100;
 
+// ---------- Email notifications (har order ka mail) ----------
+// Har naya order / delivered / cancelled / rejected par ORDER_NOTIFY_EMAIL par mail jayega.
+// Transport priority: 1) Resend (RESEND_API_KEY)  2) SMTP (SMTP_HOST/USER/PASS)
+// 3) FormSubmit zero-setup fallback (pehle mail par inbox me one-time activation click lagega).
+// Mail fail ho jaye to bhi order kabhi nahi rukega — sirf log hoga.
+const ORDER_NOTIFY_EMAIL = process.env.ORDER_NOTIFY_EMAIL || 'parcelwalaa@gmail.com';
+const APP_BASE_URL = (process.env.APP_BASE_URL || 'https://parcelwalaa.onrender.com').replace(/\/+$/, '');
+const MAIL_FROM = process.env.MAIL_FROM || 'Parcelwalaa <onboarding@resend.dev>';
+
+function mailTransportName() {
+  if (process.env.RESEND_API_KEY) return 'resend';
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) return 'smtp';
+  return 'formsubmit';
+}
+async function fetchWithTimeout(url, options, ms = 10000) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, { ...options, signal: ctrl.signal }); }
+  finally { clearTimeout(t); }
+}
+// Kabhi throw nahi karta — hamesha {ok, transport, to, detail} return karta hai.
+async function sendMail(subject, text) {
+  const transport = mailTransportName();
+  const to = ORDER_NOTIFY_EMAIL;
+  try {
+    if (transport === 'resend') {
+      const r = await fetchWithTimeout('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: MAIL_FROM, to: [to], subject, text }),
+      });
+      const body = await r.text();
+      if (!r.ok) throw new Error('Resend HTTP ' + r.status + ': ' + body.slice(0, 200));
+      console.log(`[mail] transport=resend to=${to} subject="${subject}" ok`);
+      return { ok: true, transport, to, detail: body.slice(0, 200) };
+    }
+    if (transport === 'smtp') {
+      const nodemailer = require('nodemailer');
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT) || 587,
+        secure: String(process.env.SMTP_SECURE || '').toLowerCase() === 'true' || Number(process.env.SMTP_PORT) === 465,
+        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      });
+      const info = await transporter.sendMail({
+        from: process.env.SMTP_FROM || MAIL_FROM, to, subject, text,
+      });
+      console.log(`[mail] transport=smtp to=${to} subject="${subject}" ok id=${info.messageId || ''}`);
+      return { ok: true, transport, to, detail: 'messageId: ' + (info.messageId || '') };
+    }
+    // FormSubmit zero-setup fallback — pehle mail par inbox me activation link aayega,
+    // use ek baar click karne ke baad hi aage ke mail aayenge.
+    const r = await fetchWithTimeout('https://formsubmit.co/ajax/' + encodeURIComponent(to), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ _subject: subject, _template: 'table', message: text }),
+    });
+    const body = await r.text();
+    if (!r.ok) throw new Error('FormSubmit HTTP ' + r.status + ': ' + body.slice(0, 200));
+    console.log(`[mail] transport=formsubmit to=${to} subject="${subject}" ok response=${body.slice(0, 200)}`);
+    return { ok: true, transport, to, detail: body.slice(0, 200) };
+  } catch (e) {
+    const detail = e.name === 'AbortError' ? 'Mail server ne 10 second me jawab nahi diya (timeout)' : e.message;
+    console.error(`[mail] transport=${transport} to=${to} subject="${subject}" FAILED: ${detail}`);
+    return { ok: false, transport, to, detail };
+  }
+}
+function orderMailText(order) {
+  let items = order.items;
+  if (typeof items === 'string') { try { items = JSON.parse(items); } catch { items = []; } }
+  const lines = (items || []).map(i => `  - ${i.name} x${i.quantity} @ ₹${i.price} = ₹${i.price * i.quantity}`);
+  const when = new Date(order.updated_at || order.created_at || Date.now())
+    .toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+  return [
+    `Order #${order.id} — ${order.restaurant_name || ('Restaurant ' + order.restaurant_id)}`,
+    `Status: ${order.status}`,
+    `Time: ${when} (IST)`,
+    '',
+    'Items:',
+    ...(lines.length ? lines : ['  - (items nahi mile)']),
+    '',
+    `Subtotal: ₹${order.subtotal}`,
+    `Delivery fee: ₹${order.delivery_fee}`,
+    `Taxes: ₹${order.taxes}`,
+    `Discount: -₹${order.discount}${order.coupon ? ' (coupon: ' + order.coupon + ')' : ''}`,
+    `TOTAL: ₹${order.total}`,
+    '',
+    `Payment: ${order.payment}`,
+    `Customer phone: ${order.phone}`,
+    `Address: ${order.address || '(address nahi diya)'}`,
+    order.rider_name ? `Rider: ${order.rider_name}` : null,
+    '',
+    `Restaurant panel: ${APP_BASE_URL}/restaurant`,
+    `Admin panel: ${APP_BASE_URL}/admin`,
+  ].filter(x => x !== null).join('\n');
+}
+// Fire-and-forget: order flow kabhi mail ka wait nahi karega, fail ho to sirf log.
+function notifyOrder(order, event) {
+  const subjects = {
+    placed: `🍔 Naya Order #${order.id} — ₹${order.total} — ${order.restaurant_name || ''}`,
+    delivered: `✅ Order #${order.id} Delivered — ₹${order.total} — ${order.restaurant_name || ''}`,
+    cancelled: `❌ Order #${order.id} Cancelled — ₹${order.total} — ${order.restaurant_name || ''}`,
+    rejected: `🚫 Order #${order.id} Rejected — ₹${order.total} — ${order.restaurant_name || ''}`,
+  };
+  const subject = subjects[event];
+  if (!subject) return;
+  sendMail(subject, orderMailText(order)).catch(e =>
+    console.error('[mail] notifyOrder unexpected error:', e.message));
+}
+
 // ---------- Seed data (existing lab seed se expand kiya) ----------
 const RESTAURANTS = [
   { id: 1, name: 'Pizza Junction', cuisines: 'Pizza, Italian, Fast Food', rating: 4.6, delivery_mins: 25, distance_km: 2.1, cost_for_two: 299, offer_text: '50% OFF up to ₹120', emoji: '🍕', color: '#ff7a1a', is_open: true, pin: '1234' },
@@ -96,6 +206,7 @@ function setStatus(order, status) {
   (order.status_history = order.status_history || []).push({ status, at: order.updated_at });
   if (pool) pool.query('UPDATE pw_orders SET status=$1, rider_id=$2, rider_name=$3 WHERE id=$4',
     [status, order.rider_id || null, order.rider_name || null, order.id]).catch(() => {});
+  if (['delivered', 'cancelled', 'rejected'].includes(status)) notifyOrder(order, status);
   return order;
 }
 const pubRest = r => { const { pin, ...rest } = r; return rest; };
@@ -139,7 +250,7 @@ function bill(items, couponCode) {
 }
 
 // ---------- API ----------
-app.get('/health', (req, res) => res.json({ ok: true, app: 'Parcelwalaa', database: dbMode, restaurants: RESTAURANTS.length, dishes: DISHES.length }));
+app.get('/health', (req, res) => res.json({ ok: true, app: 'Parcelwalaa', database: dbMode, mail_transport: mailTransportName(), restaurants: RESTAURANTS.length, dishes: DISHES.length }));
 app.get('/api/restaurants', (req, res) => res.json({ ok: true, restaurants: RESTAURANTS.map(pubRest) }));
 app.get('/api/restaurants/:id', (req, res) => {
   const r = RESTAURANTS.find(x => x.id === Number(req.params.id));
@@ -204,6 +315,7 @@ app.post('/api/orders', needAuth, async (req, res) => {
       order.id = r.rows[0].id;
     }
     orders.unshift(order);
+    notifyOrder(order, 'placed'); // mail fire-and-forget hai, order iska wait nahi karega
     res.json({ ok: true, order });
   } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
@@ -320,6 +432,12 @@ function needAdmin(req, res, next) {
   if ((req.headers['x-admin-key'] || req.query.key) !== key) return res.status(401).json({ ok: false, error: 'Admin key galat hai' });
   next();
 }
+app.post('/api/admin/test-mail', needAdmin, async (req, res) => {
+  const result = await sendMail('📧 Parcelwalaa Test Mail — mail system chal raha hai!',
+    ['Ye Parcelwalaa ka test mail hai. Agar ye mil gaya to har order ka mail isi inbox me aayega.',
+     '', `Restaurant panel: ${APP_BASE_URL}/restaurant`, `Admin panel: ${APP_BASE_URL}/admin`].join('\n'));
+  res.json({ ok: result.ok, transport: result.transport, to: result.to, detail: result.detail });
+});
 app.get('/api/admin/orders', needAdmin, async (req, res) => {
   try {
     let dbOrders = [];
