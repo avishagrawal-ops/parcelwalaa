@@ -134,6 +134,7 @@ function orderMailText(order) {
     `Payment: ${order.payment}`,
     `Customer phone: ${order.phone}`,
     `Address: ${order.address || '(address nahi diya)'}`,
+    (order.customer_lat && order.customer_lng) ? `Customer location (map): https://www.google.com/maps?q=${order.customer_lat},${order.customer_lng}` : null,
     order.rider_name ? `Rider: ${order.rider_name}` : null,
     '',
     `Restaurant panel: ${APP_BASE_URL}/restaurant`,
@@ -156,16 +157,16 @@ function notifyOrder(order, event) {
 
 // ---------- Seed data (existing lab seed se expand kiya) ----------
 const RESTAURANTS = [
-  { id: 1, name: 'Pizza Junction', cuisines: 'Pizza, Italian, Fast Food', rating: 4.6, delivery_mins: 25, distance_km: 2.1, cost_for_two: 299, offer_text: '50% OFF up to ₹120', emoji: '🍕', color: '#ff7a1a', is_open: true, pin: '1234' },
-  { id: 2, name: 'Biryani House', cuisines: 'Biryani, North Indian, Mughlai', rating: 4.8, delivery_mins: 22, distance_km: 1.8, cost_for_two: 349, offer_text: '40% OFF + Free Delivery', emoji: '🍛', color: '#e65100', is_open: true, pin: '1234' },
-  { id: 3, name: 'Burger Walaa', cuisines: 'Burger, Shakes, Fries', rating: 4.4, delivery_mins: 18, distance_km: 1.2, cost_for_two: 249, offer_text: 'Buy 1 Get 1 Free', emoji: '🍔', color: '#f9a825', is_open: true, pin: '1234' },
-  { id: 4, name: 'Dragon Wok', cuisines: 'Chinese, Momos, Noodles', rating: 4.5, delivery_mins: 28, distance_km: 3.0, cost_for_two: 399, offer_text: '₹100 OFF above ₹399', emoji: '🥡', color: '#c62828', is_open: true, pin: '1234' },
-  { id: 5, name: 'Dosa Plaza', cuisines: 'South Indian, Dosa, Idli', rating: 4.7, delivery_mins: 20, distance_km: 1.5, cost_for_two: 199, offer_text: 'Free Delivery', emoji: '🫓', color: '#2e7d32', is_open: true, pin: '1234' },
-  { id: 6, name: 'Thali Darbar', cuisines: 'North Indian, Thali, Roti', rating: 4.5, delivery_mins: 30, distance_km: 2.6, cost_for_two: 279, offer_text: '30% OFF up to ₹90', emoji: '🍱', color: '#6a1b9a', is_open: true, pin: '1234' },
-  { id: 7, name: 'Rolls & Wraps Co.', cuisines: 'Rolls, Kathi, Snacks', rating: 4.3, delivery_mins: 16, distance_km: 0.9, cost_for_two: 179, offer_text: '₹60 OFF above ₹199', emoji: '🌯', color: '#00838f', is_open: true, pin: '1234' },
-  { id: 8, name: 'Sweet Tooth Bakery', cuisines: 'Desserts, Cake, Ice Cream', rating: 4.9, delivery_mins: 24, distance_km: 2.3, cost_for_two: 329, offer_text: 'Free Delivery above ₹249', emoji: '🍰', color: '#ad1457', is_open: true, pin: '1234' },
-  { id: 9, name: 'Healthy Bowl', cuisines: 'Healthy, Salads, Juices', rating: 4.6, delivery_mins: 21, distance_km: 1.9, cost_for_two: 359, offer_text: '20% OFF up to ₹80', emoji: '🥗', color: '#33691e', is_open: true, pin: '1234' },
-  { id: 10, name: 'Chai Sutta Point', cuisines: 'Chai, Maggi, Snacks', rating: 4.2, delivery_mins: 14, distance_km: 0.7, cost_for_two: 129, offer_text: 'Buy 2 Get 1 Free', emoji: '☕', color: '#4e342e', is_open: true, pin: '1234' },
+  { id: 1, name: 'Pizza Junction', cuisines: 'Pizza, Italian, Fast Food', rating: 4.6, delivery_mins: 25, distance_km: 2.1, cost_for_two: 299, offer_text: '50% OFF up to ₹120', emoji: '🍕', color: '#ff7a1a', is_open: true, area: 'Vijay Nagar', lat: 22.7533, lng: 75.8937, pin: '1234' },
+  { id: 2, name: 'Biryani House', cuisines: 'Biryani, North Indian, Mughlai', rating: 4.8, delivery_mins: 22, distance_km: 1.8, cost_for_two: 349, offer_text: '40% OFF + Free Delivery', emoji: '🍛', color: '#e65100', is_open: true, area: 'Palasia', lat: 22.7244, lng: 75.8839, pin: '1234' },
+  { id: 3, name: 'Burger Walaa', cuisines: 'Burger, Shakes, Fries', rating: 4.4, delivery_mins: 18, distance_km: 1.2, cost_for_two: 249, offer_text: 'Buy 1 Get 1 Free', emoji: '🍔', color: '#f9a825', is_open: true, area: 'Scheme 54, Vijay Nagar', lat: 22.7469, lng: 75.887, pin: '1234' },
+  { id: 4, name: 'Dragon Wok', cuisines: 'Chinese, Momos, Noodles', rating: 4.5, delivery_mins: 28, distance_km: 3.0, cost_for_two: 399, offer_text: '₹100 OFF above ₹399', emoji: '🥡', color: '#c62828', is_open: true, area: 'Khajrana', lat: 22.729, lng: 75.911, pin: '1234' },
+  { id: 5, name: 'Dosa Plaza', cuisines: 'South Indian, Dosa, Idli', rating: 4.7, delivery_mins: 20, distance_km: 1.5, cost_for_two: 199, offer_text: 'Free Delivery', emoji: '🫓', color: '#2e7d32', is_open: true, area: 'Bhawarkuan', lat: 22.6942, lng: 75.8686, pin: '1234' },
+  { id: 6, name: 'Thali Darbar', cuisines: 'North Indian, Thali, Roti', rating: 4.5, delivery_mins: 30, distance_km: 2.6, cost_for_two: 279, offer_text: '30% OFF up to ₹90', emoji: '🍱', color: '#6a1b9a', is_open: true, area: 'Rajwada', lat: 22.7179, lng: 75.8545, pin: '1234' },
+  { id: 7, name: 'Rolls & Wraps Co.', cuisines: 'Rolls, Kathi, Snacks', rating: 4.3, delivery_mins: 16, distance_km: 0.9, cost_for_two: 179, offer_text: '₹60 OFF above ₹199', emoji: '🌯', color: '#00838f', is_open: true, area: 'Bengali Square', lat: 22.735, lng: 75.913, pin: '1234' },
+  { id: 8, name: 'Sweet Tooth Bakery', cuisines: 'Desserts, Cake, Ice Cream', rating: 4.9, delivery_mins: 24, distance_km: 2.3, cost_for_two: 329, offer_text: 'Free Delivery above ₹249', emoji: '🍰', color: '#ad1457', is_open: true, area: 'Geeta Bhawan', lat: 22.721, lng: 75.879, pin: '1234' },
+  { id: 9, name: 'Healthy Bowl', cuisines: 'Healthy, Salads, Juices', rating: 4.6, delivery_mins: 21, distance_km: 1.9, cost_for_two: 359, offer_text: '20% OFF up to ₹80', emoji: '🥗', color: '#33691e', is_open: true, area: 'AB Road, LIG', lat: 22.7355, lng: 75.8845, pin: '1234' },
+  { id: 10, name: 'Chai Sutta Point', cuisines: 'Chai, Maggi, Snacks', rating: 4.2, delivery_mins: 14, distance_km: 0.7, cost_for_two: 129, offer_text: 'Buy 2 Get 1 Free', emoji: '☕', color: '#4e342e', is_open: true, area: 'Vijay Nagar', lat: 22.751, lng: 75.8955, pin: '1234' },
 ];
 const DISHES = [
   [1,1,'Margherita Pizza','Cheesy classic pizza, fresh basil','Pizza',199,1,1],[2,1,'Paneer Tikka Pizza','Smoky paneer, capsicum, onion','Pizza',299,1,1],
@@ -211,7 +212,7 @@ if (process.env.DATABASE_URL) {
     const { Pool } = require('pg');
     pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false } });
     pool.query(`CREATE TABLE IF NOT EXISTS pw_users(phone TEXT PRIMARY KEY, name TEXT, created_at TIMESTAMPTZ DEFAULT now());
-      CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_id INT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_name TEXT;`)
+      CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_id INT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_name TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lng DOUBLE PRECISION;`)
       .then(() => { dbMode = 'PostgreSQL'; console.log('PostgreSQL connected'); })
       .catch(e => { console.error('PG init failed, in-memory fallback:', e.message); pool = null; });
   } catch (e) { console.error('pg load failed:', e.message); pool = null; }
@@ -338,11 +339,13 @@ app.post('/api/orders', needAuth, async (req, res) => {
       items: b.lines, subtotal: b.subtotal, delivery_fee: b.delivery_fee, taxes: b.taxes,
       discount: b.discount, total: b.total, coupon: b.coupon,
       payment: req.body.paymentMethod || 'cod', address: req.body.address || '',
+      customer_lat: (Number.isFinite(Number(req.body.customerLat)) && Math.abs(Number(req.body.customerLat)) <= 90 && req.body.customerLat !== undefined && req.body.customerLat !== null) ? Number(req.body.customerLat) : null,
+      customer_lng: (Number.isFinite(Number(req.body.customerLng)) && Math.abs(Number(req.body.customerLng)) <= 180 && req.body.customerLng !== undefined && req.body.customerLng !== null) ? Number(req.body.customerLng) : null,
       status: 'placed', rider_id: null, rider_name: null, status_history: [{ status: 'placed', at: new Date().toISOString() }], eta_mins: RESTAURANTS.find(r => r.id === restaurant_id).delivery_mins,
       created_at: new Date().toISOString() };
     if (pool) {
-      const r = await pool.query('INSERT INTO pw_orders(phone,restaurant_id,items,subtotal,delivery_fee,taxes,discount,total,coupon,payment,address,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
-        [order.phone, restaurant_id, JSON.stringify(b.lines), b.subtotal, b.delivery_fee, b.taxes, b.discount, b.total, b.coupon, order.payment, order.address, 'placed']);
+      const r = await pool.query('INSERT INTO pw_orders(phone,restaurant_id,items,subtotal,delivery_fee,taxes,discount,total,coupon,payment,address,status,customer_lat,customer_lng) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id',
+        [order.phone, restaurant_id, JSON.stringify(b.lines), b.subtotal, b.delivery_fee, b.taxes, b.discount, b.total, b.coupon, order.payment, order.address, 'placed', order.customer_lat, order.customer_lng]);
       order.id = r.rows[0].id;
     }
     orders.unshift(order);
