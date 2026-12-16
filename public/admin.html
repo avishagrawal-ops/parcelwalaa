@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parcelwalaa Admin Panel</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}body{margin:0;background:#fff7ed;color:#1f2937}
+header{background:#ea580c;color:#fff;padding:16px}main{max-width:920px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 2px 10px #0001}
+input,select{padding:11px;border-radius:10px;border:1px solid #ddd;font-size:15px}
+button{background:#ea580c;color:#fff;border:0;padding:10px 15px;border-radius:10px;font-weight:700;cursor:pointer;margin:3px}
+button.ghost{background:#fff;color:#232323;border:1.5px solid #eee}button.red{background:#c62828}button.green{background:#1b8a3c}
+.muted{color:#6b7280;font-size:14px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:#fff;border-radius:14px;padding:14px;text-align:center;box-shadow:0 2px 10px #0001}
+.stat b{font-size:22px;color:#ea580c;display:block}.badge{background:#fff3e8;color:#e65100;padding:3px 10px;border-radius:20px;font-weight:800;font-size:12px}
+h2{margin:20px 0 6px}
+</style></head><body>
+<header><h2 style="margin:0">Parcelwalaa Admin Panel</h2><div>Dashboard · Orders · Restaurants · Riders</div></header>
+<main>
+<p><input id="k" type="password" placeholder="Admin key" style="width:60%"> <button onclick="loadAll()">Panel Kholo</button></p>
+<div id="out" class="muted">Admin key daalkar button dabao. (Demo default key README me hai — real launch par ADMIN_KEY badalna hai.)</div>
+<div id="dash" style="display:none">
+<h2>📊 Dashboard</h2><div class="stats" id="stats"></div><div class="card" id="byStatus"></div>
+<h2>🧾 Saare Orders <button class="ghost" onclick="loadAll()">Refresh</button></h2><div id="orders"></div>
+<h2>🍽️ Restaurants</h2><div id="rests"></div>
+<h2>🛵 Riders</h2><div id="riders"></div>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+let key=sessionStorage.getItem('pw_admin_key')||''; if(key)$('k').value=key;
+async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json','x-admin-key':key},...o});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error');return j}
+const LABEL={placed:'🆕 Placed',accepted:'✅ Accepted',preparing:'🍳 Preparing',ready:'📦 Ready',picked_up:'🛵 Picked up',delivered:'🎉 Delivered',rejected:'❌ Rejected',cancelled:'🚫 Cancelled'};
+const NEXT={placed:['accepted','rejected','cancelled'],accepted:['preparing','cancelled'],preparing:['ready','cancelled'],ready:['picked_up','cancelled'],picked_up:['delivered']};
+async function loadAll(){key=$('k').value;sessionStorage.setItem('pw_admin_key',key);
+ try{
+  const s=await api('/api/admin/stats');
+  $('out').textContent='Database: '+s.database;$('dash').style.display='block';
+  $('stats').innerHTML=[['Total Orders',s.total_orders],['Revenue','₹'+s.revenue],['Customers',s.users],['Restaurants',s.restaurants],['Riders',s.riders]]
+    .map(([l,v])=>`<div class="stat"><b>${v}</b>${l}</div>`).join('');
+  $('byStatus').innerHTML='<b>Status ke hisaab se:</b> '+Object.entries(s.by_status).map(([k,v])=>`${LABEL[k]||k}: <b>${v}</b>`).join(' · ');
+  const o=await api('/api/admin/orders');
+  $('orders').innerHTML=o.orders.length?o.orders.map(x=>`<div class="card"><div class="row"><b>Order #${x.id}</b><span class="badge">${LABEL[x.status]||x.status}</span></div>
+   <div>${x.restaurant_name||('Restaurant '+x.restaurant_id)}${x.rider_name?' · Rider: '+x.rider_name:''}</div>
+   <div class="muted">${x.phone} · ${x.payment} · ${x.address||''}<br>${Array.isArray(x.items)?x.items.map(i=>i.name+' x'+i.quantity).join(', '):''}<br>${new Date(x.created_at).toLocaleString('en-IN')}</div>
+   <div class="row"><b>₹${x.total}</b><span>${(NEXT[x.status]||[]).map(n=>`<button class="${n==='cancelled'||n==='rejected'?'red':'green'}" onclick="setStatus(${x.id},'${n}')">${LABEL[n]}</button>`).join('')}</span></div></div>`).join('')
+   :'<div class="card muted">Abhi koi order nahi hai.</div>';
+  const r=await api('/api/admin/restaurants');
+  $('rests').innerHTML=r.restaurants.map(x=>`<div class="card"><div class="row"><div><b>${x.emoji} ${x.name}</b><div class="muted">${x.cuisines} · ★ ${x.rating}</div></div>
+   <button class="${x.is_open?'red':'green'}" onclick="toggleRest(${x.id})">${x.is_open?'🟢 Open — Band karo':'🔴 Band — Kholo'}</button></div></div>`).join('');
+  const rd=await api('/api/admin/riders');
+  $('riders').innerHTML=rd.riders.map(x=>`<div class="card"><div class="row"><div><b>🛵 ${x.name}</b><div class="muted">${x.vehicle} · ${x.phone}</div></div>
+   <div>${x.delivered_count} deliveries · <b>₹${x.earnings}</b></div></div></div>`).join('');
+ }catch(e){$('out').textContent=e.message}}
+async function setStatus(id,s){try{await api('/api/admin/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadAll()}catch(e){alert(e.message)}}
+async function toggleRest(id){await api('/api/admin/restaurants/'+id+'/toggle-open',{method:'POST'});loadAll()}
+if(key)loadAll();
+setInterval(()=>{if(key&&$('dash').style.display!=='none')loadAll()},8000);
+</script></body></html>

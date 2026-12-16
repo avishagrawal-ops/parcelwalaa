@@ -25,6 +25,7 @@ function renderCartBar() {
 $('#cartBar').onclick = () => showCart();
 
 function stepper(d) {
+  if (d.available === false) return '<span class="meta">Unavailable</span>';
   const q = cart.get(d.id)?.qty || 0;
   if (!q) return `<button class="addbtn" onclick="addDish(${d.id},1)">ADD +</button>`;
   return `<div class="stepper"><button onclick="addDish(${d.id},-1)">−</button><b>${q}</b><button onclick="addDish(${d.id},1)">+</button></div>`;
@@ -32,6 +33,7 @@ function stepper(d) {
 window._dishes = {};
 window.addDish = (id, delta) => {
   const dish = window._dishes[id]; if (!dish) return;
+  if (dish.available === false) return toast(dish.name + ' abhi available nahi hai');
   const cur = cart.get(id)?.qty || 0, next = cur + delta;
   if (next <= 0) cart.delete(id); else cart.set(id, { dish, qty: next });
   renderCartBar();
@@ -42,7 +44,7 @@ function restCard(r) {
   return `<div class="card" onclick="showRestaurant(${r.id})">
     <button class="heart" onclick="event.stopPropagation();toggleFav(${r.id})">${favourites.has(r.id) ? '❤️' : '🤍'}</button>
     <div class="cover" style="background:${r.color}22">${r.emoji}</div>
-    <h3>${r.name}</h3>
+    <h3>${r.name} ${r.is_open === false ? '<span class="offer">🔴 Band hai</span>' : ''}</h3>
     <div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins} mins · ${r.distance_km} km · ₹${r.cost_for_two} for two</div>
     <div class="meta">${r.cuisines}</div><div class="offer">🏷️ ${r.offer_text}</div></div>`;
 }
@@ -58,7 +60,7 @@ window.showRestaurant = async (id, keepScroll) => {
   dishes.forEach(d => window._dishes[d.id] = d);
   $('#view').innerHTML = `<button class="ghost" style="width:auto" onclick="showHome()">← Back</button>
     <div class="cover" style="background:${r.color}22;margin-top:12px">${r.emoji}</div>
-    <h2>${r.name}</h2><div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins} mins · ${r.distance_km} km</div>
+    <h2>${r.name} ${r.is_open === false ? '🔴 Band hai' : '🟢 Open hai'}</h2><div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins} mins · ${r.distance_km} km</div>
     <div class="meta">${r.cuisines}</div><div class="offer">🏷️ ${r.offer_text}</div>
     <h2 class="sec">Menu</h2>` + dishes.map(d => `
     <div class="dish"><div><span class="${d.is_veg ? 'veg' : 'nonveg'}">${d.is_veg ? '🟢 VEG' : '🔴 NON-VEG'}</span>
@@ -108,26 +110,42 @@ window.placeOrder = async () => {
     showTracking(order);
   } catch (e) { toast(e.message); }
 };
+const STATUS_LABEL = { placed:'Order placed ✅', accepted:'Restaurant ne accept kiya 👨‍🍳', preparing:'Khana ban raha hai 🍳',
+  ready:'Ready hai, rider aa raha hai 📦', picked_up:'Rider nikal gaya 🛵', delivered:'Delivered 🎉',
+  rejected:'Restaurant ne reject kar diya ❌', cancelled:'Order cancelled 🚫' };
+const STAGE = { placed:0, accepted:1, preparing:2, ready:3, picked_up:4, delivered:5 };
 function showTracking(o) {
-  const steps = ['Order placed ✅','Restaurant ne accept kiya 👨‍🍳','Khana ban raha hai 🍳','Rider nikal gaya 🛵','Delivered 🎉'];
-  let stage = 0;
-  const draw = () => sheet(`<h2>🛵 Live Tracking</h2>
-    <p><b>Order #${o.id}</b> · ${o.restaurant_name} · ₹${o.total} · ${o.payment.toUpperCase()}</p>
-    <p class="meta">ETA: ~${Math.max(2, o.eta_mins - stage * 5)} mins</p>
-    <div class="timeline">${steps.map((s, i) => `<div class="${i <= stage ? 'done' : ''}">${s}</div>`).join('')}</div>
+  const steps = ['Order placed ✅','Restaurant ne accept kiya 👨‍🍳','Khana ban raha hai 🍳','Ready — rider pickup karega 📦','Rider nikal gaya 🛵','Delivered 🎉'];
+  const draw = cur => {
+    const stage = STAGE[cur.status] ?? -1;
+    sheet(`<h2>🛵 Live Tracking</h2>
+    <p><b>Order #${cur.id}</b> · ${cur.restaurant_name} · ₹${cur.total} · ${cur.payment.toUpperCase()}</p>
+    <p class="meta">${STATUS_LABEL[cur.status] || cur.status}${cur.rider_name ? ' · Rider: <b>' + cur.rider_name + '</b> 🛵' : ''}</p>
+    ${['rejected','cancelled'].includes(cur.status)
+      ? '<div class="demo">Ye order aage nahi badhega. Doosra restaurant try karo.</div>'
+      : `<div class="timeline">${steps.map((x, i) => `<div class="${i <= stage ? 'done' : ''}">${x}</div>`).join('')}</div>
+         <p class="meta">Status restaurant/rider panel se live update hota hai.</p>`}
     <button class="cta" onclick="closeSheet();showOrders()">Orders Dekho</button>`);
-  draw();
-  const iv = setInterval(() => { if ($('#sheet').classList.contains('hidden') || stage >= 4) return clearInterval(iv); stage++; draw(); }, 6000);
+  };
+  draw(o);
+  const iv = setInterval(async () => {
+    if ($('#sheet').classList.contains('hidden')) return clearInterval(iv);
+    try { const { order } = await api('/api/orders/' + o.id); draw(order);
+      if (['delivered','rejected','cancelled'].includes(order.status)) clearInterval(iv);
+    } catch { clearInterval(iv); }
+  }, 4000);
 }
+window.trackOrder = async id => { const { order } = await api('/api/orders/' + id); showTracking(order); };
 window.showOrders = async () => {
   if (!token) return showLogin();
   const { orders } = await api('/api/orders');
-  $('#view').innerHTML = '<h2 class="sec">🧾 Mere Orders</h2>' + (orders.length ? orders.map(o => `
+  $('#view').innerHTML = '<h2 class="sec">🧾 Mere Orders</h2><button class="ghost" style="margin-bottom:12px" onclick="showOrders()">↻ Status Refresh Karo</button>' + (orders.length ? orders.map(o => `
     <div class="card"><h3>${o.restaurant_name}</h3>
-    <div class="meta">Order #${o.id} · ${new Date(o.created_at).toLocaleString('en-IN')} · ${o.status}</div>
+    <div class="meta">Order #${o.id} · ${new Date(o.created_at).toLocaleString('en-IN')} · <b>${STATUS_LABEL[o.status] || o.status}</b>${o.rider_name ? ' · Rider: ' + o.rider_name : ''}</div>
     <div class="meta">${o.items.map(i => `${i.name} × ${i.quantity}`).join(', ')}</div>
     <div class="row total"><span>Total (${o.payment.toUpperCase()})</span><span>₹${o.total}</span></div>
-    ${o.status === 'placed' ? `<button class="ghost" onclick="cancelOrder(${o.id})">Cancel Order</button>` : ''}</div>`).join('')
+    <button class="ghost" onclick="trackOrder(${o.id})">🛵 Live Track Karo</button>
+    ${['placed','accepted'].includes(o.status) ? `<button class="ghost" onclick="cancelOrder(${o.id})">Cancel Order</button>` : ''}</div>`).join('')
     : '<div class="empty">Abhi koi order nahi.<br>Home se kuch tasty order karo 😋</div>');
 };
 window.cancelOrder = async id => { await api(`/api/orders/${id}/cancel`, { method: 'POST' }); toast('Order cancel ho gaya'); showOrders(); };
@@ -201,7 +219,7 @@ $('#search').addEventListener('input', e => {
     j.dishes.forEach(d => window._dishes[d.id] = d);
     $('#view').innerHTML = `<h2 class="sec">"${q}" ke results</h2>` + j.restaurants.map(restCard).join('') +
       j.dishes.map(d => `<div class="dish"><div><h3>${d.name}</h3><p>${d.restaurant_name} · ${d.category}</p><span class="price">₹${d.price}</span></div>
-        <button class="addbtn" onclick="addDish(${d.id},1);toast('Cart me add ho gaya')">ADD +</button></div>`).join('') ||
+        ${d.available === false ? '<span class="meta">Unavailable</span>' : `<button class="addbtn" onclick="addDish(${d.id},1);toast('Cart me add ho gaya')">ADD +</button>`}</div>`).join('') ||
       '<div class="empty">Kuch nahi mila</div>';
   }, 300);
 });

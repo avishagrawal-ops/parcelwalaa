@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parcelwalaa Restaurant Panel</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}body{margin:0;background:#fff8f2;color:#232323}
+header{background:#232323;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center}
+header b{color:#ff6a00}main{max-width:760px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #0001}
+input,select{width:100%;padding:12px;border:1.5px solid #eee;border-radius:12px;margin:6px 0;font-size:15px}
+button{background:#ff6a00;color:#fff;border:0;padding:11px 16px;border-radius:12px;font-weight:800;cursor:pointer;margin:4px 4px 4px 0}
+button.ghost{background:#fff;color:#232323;border:1.5px solid #eee}button.green{background:#1b8a3c}button.red{background:#c62828}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;background:#fff3e8;color:#e65100;font-weight:800;font-size:12px}
+.muted{color:#777;font-size:14px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+h2{margin:18px 0 6px}.demo{background:#fff3cd;padding:10px;border-radius:10px;font-size:14px}
+</style></head><body>
+<header><div><b>Parcelwalaa</b> Restaurant Panel</div><button class="ghost" id="logout" style="display:none" onclick="logout()">Logout</button></header>
+<main>
+<div id="login" class="card"><h2>Restaurant Login</h2>
+<div class="demo"><b>Demo mode:</b> Restaurant ID 1–10, sabka demo PIN <b>1234</b> hai. Real launch par har restaurant ka alag password hoga.</div>
+<label>Restaurant ID</label><input id="rid" type="number" min="1" max="10" value="1">
+<label>PIN</label><input id="pin" type="password" inputmode="numeric" placeholder="1234">
+<button onclick="login()">Login Karo</button><p id="err" style="color:#c62828"></p></div>
+<div id="panel" style="display:none">
+<div class="card"><div class="row"><div><h2 id="rname" style="margin:0"></h2><div class="muted" id="rmeta"></div></div>
+<button id="openBtn" onclick="toggleOpen()"></button></div></div>
+<h2>🧾 Orders <button class="ghost" onclick="loadOrders()">Refresh</button></h2><div id="orders"></div>
+<h2>🍽️ Menu</h2><div id="menu"></div>
+<div class="card"><h3>Nayi Dish Add Karo</h3>
+<input id="dname" placeholder="Dish naam"><input id="ddesc" placeholder="Description">
+<input id="dcat" placeholder="Category (Pizza/Biryani…)" value="Special">
+<input id="dprice" type="number" placeholder="Price ₹">
+<select id="dveg"><option value="1">🟢 Veg</option><option value="0">🔴 Non-veg</option></select>
+<button onclick="addDish()">Dish Add Karo</button></div>
+</div></main>
+<script>
+let token=localStorage.getItem('pw_rest_token')||'';
+const $=id=>document.getElementById(id);
+async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json','x-restaurant-token':token},...o});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error');return j}
+const LABEL={placed:'🆕 Naya order',accepted:'✅ Accepted',preparing:'🍳 Ban raha hai',ready:'📦 Ready — rider ka wait',picked_up:'🛵 Rider le gaya',delivered:'🎉 Delivered',rejected:'❌ Rejected',cancelled:'🚫 Cancelled'};
+async function login(){try{const j=await api('/api/restaurant/login',{method:'POST',body:JSON.stringify({restaurantId:+$('rid').value,pin:$('pin').value})});token=j.token;localStorage.setItem('pw_rest_token',token);show(j.restaurant)}catch(e){$('err').textContent=e.message}}
+function logout(){token='';localStorage.removeItem('pw_rest_token');location.reload()}
+async function show(r){$('login').style.display='none';$('panel').style.display='block';$('logout').style.display='block';
+ $('rname').textContent=r.emoji+' '+r.name;$('rmeta').textContent=r.cuisines+' · ★ '+r.rating;
+ $('openBtn').textContent=r.is_open?'🟢 Open hai — Band karo':'🔴 Band hai — Kholo';$('openBtn').className=r.is_open?'red':'green';
+ loadOrders();loadMenu()}
+async function loadOrders(){try{const{orders}=await api('/api/restaurant/orders');
+ $('orders').innerHTML=orders.length?orders.map(o=>`<div class="card"><div class="row"><b>Order #${o.id}</b><span class="badge">${LABEL[o.status]||o.status}</span></div>
+ <div class="muted">${o.items.map(i=>i.name+' × '+i.quantity).join(', ')}</div>
+ <div class="muted">Customer: ${o.phone} · ${o.address||'Address nahi'} · ${o.payment.toUpperCase()}${o.rider_name?' · Rider: '+o.rider_name:''}</div>
+ <div class="row"><b>Total ₹${o.total}</b><span>
+ ${o.status==='placed'?`<button class="green" onclick="setStatus(${o.id},'accepted')">Accept</button><button class="red" onclick="setStatus(${o.id},'rejected')">Reject</button>`:''}
+ ${o.status==='accepted'?`<button onclick="setStatus(${o.id},'preparing')">Banana Shuru Karo 🍳</button>`:''}
+ ${o.status==='preparing'?`<button class="green" onclick="setStatus(${o.id},'ready')">Ready Hai 📦</button>`:''}
+ </span></div></div>`).join(''):'<div class="card muted">Abhi koi order nahi. Customer order karega to yaha dikhega.</div>'}catch(e){}}
+async function setStatus(id,s){try{await api('/api/restaurant/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadOrders()}catch(e){alert(e.message)}}
+async function loadMenu(){const{dishes}=await api('/api/restaurant/menu');
+ $('menu').innerHTML=dishes.map(d=>`<div class="card"><div class="row"><div><b>${d.is_veg?'🟢':'🔴'} ${d.name}</b><div class="muted">${d.category} · ${d.description||''}</div></div><b>₹${d.price}</b></div>
+ <button class="${d.available?'red':'green'}" onclick="toggleDish(${d.id},${!d.available})">${d.available?'Unavailable Karo':'Available Karo'}</button>
+ <button class="ghost" onclick="editPrice(${d.id},${d.price})">Price Badlo</button></div>`).join('')}
+async function toggleDish(id,av){await api('/api/restaurant/dishes/'+id,{method:'PATCH',body:JSON.stringify({available:av})});loadMenu()}
+async function editPrice(id,old){const p=prompt('Nayi price ₹',old);if(!p)return;await api('/api/restaurant/dishes/'+id,{method:'PATCH',body:JSON.stringify({price:+p})});loadMenu()}
+async function addDish(){try{await api('/api/restaurant/dishes',{method:'POST',body:JSON.stringify({name:$('dname').value,description:$('ddesc').value,category:$('dcat').value,price:+$('dprice').value,is_veg:$('dveg').value==='1'})});$('dname').value='';loadMenu();alert('Dish add ho gayi ✅')}catch(e){alert(e.message)}}
+async function toggleOpen(){const j=await api('/api/restaurant/toggle-open',{method:'POST'});show(j.restaurant)}
+if(token)api('/api/restaurant/me').then(j=>show(j.restaurant)).catch(()=>{token=''});
+setInterval(()=>{if(token&&$('panel').style.display!=='none')loadOrders()},5000);
+</script></body></html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parcelwalaa Rider Panel</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}body{margin:0;background:#fff8f2;color:#232323}
+header{background:#232323;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center}
+header b{color:#ff6a00}main{max-width:760px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #0001}
+input{width:100%;padding:12px;border:1.5px solid #eee;border-radius:12px;margin:6px 0;font-size:15px}
+button{background:#ff6a00;color:#fff;border:0;padding:11px 16px;border-radius:12px;font-weight:800;cursor:pointer;margin:4px 4px 4px 0}
+button.ghost{background:#fff;color:#232323;border:1.5px solid #eee}button.green{background:#1b8a3c}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;background:#fff3e8;color:#e65100;font-weight:800;font-size:12px}
+.muted{color:#777;font-size:14px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+h2{margin:18px 0 6px}.demo{background:#fff3cd;padding:10px;border-radius:10px;font-size:14px}
+.stats{display:flex;gap:10px}.stat{flex:1;background:#fff;border-radius:16px;padding:14px;text-align:center;box-shadow:0 2px 10px #0001}
+.stat b{font-size:22px;color:#ff6a00;display:block}
+</style></head><body>
+<header><div><b>Parcelwalaa</b> Rider Panel 🛵</div><button class="ghost" id="logout" style="display:none" onclick="logout()">Logout</button></header>
+<main>
+<div id="login" class="card"><h2>Rider Login</h2>
+<div class="demo"><b>Demo riders:</b> ID 1 Ramesh Kumar PIN 1111 · ID 2 Suresh Yadav PIN 2222 · ID 3 Amit Singh PIN 3333</div>
+<label>Rider ID</label><input id="rid" type="number" min="1" max="3" value="1">
+<label>PIN</label><input id="pin" type="password" inputmode="numeric" placeholder="1111">
+<button onclick="login()">Login Karo</button><p id="err" style="color:#c62828"></p></div>
+<div id="panel" style="display:none">
+<div class="card"><h2 id="rname" style="margin:0"></h2><div class="muted" id="rmeta"></div></div>
+<div class="stats"><div class="stat"><b id="earn">₹0</b>Kamai</div><div class="stat"><b id="deliv">0</b>Deliveries</div><div class="stat"><b>₹30</b>Per order</div></div>
+<h2>📦 Pickup ke liye ready orders <button class="ghost" onclick="loadAll()">Refresh</button></h2><div id="avail"></div>
+<h2>🛵 Meri deliveries</h2><div id="mine"></div>
+</div></main>
+<script>
+let token=localStorage.getItem('pw_rider_token')||'';
+const $=id=>document.getElementById(id);
+async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json','x-rider-token':token},...o});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error');return j}
+const LABEL={ready:'📦 Ready',picked_up:'🛵 Pickup ho gaya',delivered:'🎉 Delivered'};
+async function login(){try{const j=await api('/api/rider/login',{method:'POST',body:JSON.stringify({riderId:+$('rid').value,pin:$('pin').value})});token=j.token;localStorage.setItem('pw_rider_token',token);show(j.rider)}catch(e){$('err').textContent=e.message}}
+function logout(){token='';localStorage.removeItem('pw_rider_token');location.reload()}
+function orderCard(o,btn){return `<div class="card"><div class="row"><b>Order #${o.id}</b><span class="badge">${LABEL[o.status]||o.status}</span></div>
+<div><b>${o.restaurant_name}</b> se pickup</div><div class="muted">${o.items.map(i=>i.name+' × '+i.quantity).join(', ')}</div>
+<div class="muted">Customer: ${o.phone} · ${o.address||'Address nahi'} · ${o.payment==='cod'?'COD — ₹'+o.total+' lene hain':'Paid online'}</div>
+<div class="row"><b>₹${o.total}</b><span>${btn}</span></div></div>`}
+async function show(r){$('login').style.display='none';$('panel').style.display='block';$('logout').style.display='block';
+ $('rname').textContent='🛵 '+r.name;$('rmeta').textContent=r.vehicle+' · '+r.phone;loadAll()}
+async function loadAll(){try{
+ const a=await api('/api/rider/available');
+ $('avail').innerHTML=a.orders.length?a.orders.map(o=>orderCard(o,`<button class="green" onclick="accept(${o.id})">Delivery Accept Karo</button>`)).join('')
+  :'<div class="card muted">Abhi koi ready order nahi. Restaurant ready karega to yaha dikhega.</div>';
+ const m=await api('/api/rider/orders');
+ $('earn').textContent='₹'+m.earnings;$('deliv').textContent=m.delivered_count;
+ $('mine').innerHTML=m.orders.length?m.orders.map(o=>orderCard(o,
+   o.status==='ready'?`<button onclick="setStatus(${o.id},'picked_up')">Pickup Kar Liya 🛵</button>`:
+   o.status==='picked_up'?`<button class="green" onclick="setStatus(${o.id},'delivered')">Delivered 🎉</button>`:'')).join('')
+  :'<div class="card muted">Abhi koi delivery nahi li.</div>'}catch(e){}}
+async function accept(id){try{await api('/api/rider/orders/'+id+'/accept',{method:'POST'});loadAll()}catch(e){alert(e.message);loadAll()}}
+async function setStatus(id,s){try{await api('/api/rider/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadAll()}catch(e){alert(e.message)}}
+if(token)api('/api/rider/me').then(j=>show(j.rider)).catch(()=>{token=''});
+setInterval(()=>{if(token&&$('panel').style.display!=='none')loadAll()},5000);
+</script></body></html>
