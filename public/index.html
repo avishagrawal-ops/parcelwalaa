@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parcelwalaa — Smart Food. Fast Delivery.</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header>
+  <div class="brand"><span class="logo">P</span><div><b>Parcelwalaa</b><small>Smart Food. Fast Delivery.</small></div></div>
+  <button id="loginBtn" class="pill">Login</button>
+</header>
+<div class="loc">📍 Deliver to <b>Indore</b> · <span id="locArea">Vijay Nagar</span></div>
+<div class="search"><input id="search" placeholder="Search pizza, biryani, burger…"></div>
+<div class="offer-banner">🎉 <b>PARCEL50</b> — 50% OFF up to ₹120 · <b>FREEDEL</b> free delivery</div>
+<nav class="cats" id="cats"></nav>
+<main id="view"></main>
+<div id="cartBar" class="cartbar hidden"></div>
+<nav class="bottom">
+  <button data-tab="home" class="active">🏠<span>Home</span></button>
+  <button data-tab="offers">🎁<span>Offers</span></button>
+  <button data-tab="orders">🧾<span>Orders</span></button>
+  <button data-tab="fav">❤️<span>Favourites</span></button>
+</nav>
+<button id="aiFab" title="Parcel AI">🤖</button>
+<div id="sheet" class="sheet hidden"><div class="sheet-card" id="sheetCard"></div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body></html>
