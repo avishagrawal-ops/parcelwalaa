@@ -1,7 +1,39 @@
 const $ = s => document.querySelector(s);
 let restaurants = [], cart = new Map(), favourites = new Set(), token = localStorage.getItem('pw_token') || '', phone = localStorage.getItem('pw_phone') || '';
-let currentRest = null, coupon = '', payment = 'cod';
-const CATS = ['All','Pizza','Biryani','Burger','Chinese','South Indian','North Indian','Rolls','Desserts','Healthy','Chai'];
+let currentRest = null, coupon = '', payment = 'cod', activeCat = 'All', searchQ = '';
+
+// ---- Food photography (verified Unsplash URLs, onerror = gradient+emoji fallback) ----
+const U = id => `https://images.unsplash.com/${id}?w=800&q=80&auto=format&fit=crop`;
+const IMG = {
+  hero: U('photo-1567337710282-00832b415979'),          // Indian thali
+  offer: U('photo-1563379091339-03b21ab4a4f8'),         // biryani
+  biryani: U('photo-1589302168068-964664d93dc0'),
+  pizza: U('photo-1513104890138-7c749659a591'),
+  burger: U('photo-1568901346375-23c9450c58cd'),
+  chinese: U('photo-1585032226651-759b368d7246'),
+  south: U('photo-1630383249896-424e482df921'),
+  north: U('photo-1585937421612-70a008356fbe'),
+  rolls: U('photo-1626700051175-6818013e1d4f'),
+  desserts: U('photo-1565958011703-44f9829ba187'),
+  healthy: U('photo-1512621776951-a57141f2eefd'),
+  chai: U('photo-1541167760496-1628856ab772'),
+  snacks: U('photo-1601050690597-df0568f70950'),
+  thali: U('photo-1546833999-b9f581a1996d'),
+  cake: U('photo-1578985545062-69928b1d9587'),
+  salad: U('photo-1546069901-ba9599a7e63c'),
+  momos: U('photo-1496116218417-1a781b1c416c'),
+};
+const REST_IMG = { 1: IMG.pizza, 2: IMG.offer, 3: IMG.burger, 4: IMG.chinese, 5: IMG.south,
+  6: IMG.thali, 7: IMG.rolls, 8: IMG.cake, 9: IMG.salad, 10: IMG.chai };
+const CAT_IMG = { Pizza: IMG.pizza, Biryani: IMG.offer, Burger: IMG.burger, Chinese: IMG.chinese,
+  'South Indian': IMG.south, 'North Indian': IMG.north, Rolls: IMG.rolls, Desserts: IMG.desserts,
+  Healthy: IMG.healthy, Chai: IMG.chai, Snacks: IMG.snacks };
+const CATS = [
+  ['Biryani','🍛'],['Pizza','🍕'],['Burger','🍔'],['Chinese','🥡'],['South Indian','🫓'],
+  ['North Indian','🍱'],['Rolls','🌯'],['Desserts','🍰'],['Healthy','🥗'],['Chai','☕']
+];
+const imgTag = (src, alt) => `<img src="${src}" alt="${alt || ''}" loading="lazy" onerror="this.remove()">`;
+const dishImg = d => CAT_IMG[d.category] || IMG.north;
 
 async function api(path, opts = {}) {
   const r = await fetch(path, { headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...opts });
@@ -10,8 +42,10 @@ async function api(path, opts = {}) {
   return j;
 }
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2600); }
+window.toast = toast;
 function sheet(html) { $('#sheetCard').innerHTML = html; $('#sheet').classList.remove('hidden'); }
 function closeSheet() { $('#sheet').classList.add('hidden'); }
+window.closeSheet = closeSheet;
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 
 function cartCount() { return [...cart.values()].reduce((a, b) => a + b.qty, 0); }
@@ -42,31 +76,77 @@ window.addDish = (id, delta) => {
 
 function restCard(r) {
   return `<div class="card" onclick="showRestaurant(${r.id})">
-    <button class="heart" onclick="event.stopPropagation();toggleFav(${r.id})">${favourites.has(r.id) ? '❤️' : '🤍'}</button>
-    <div class="cover" style="background:${r.color}22">${r.emoji}</div>
-    <h3>${r.name} ${r.is_open === false ? '<span class="offer">🔴 Band hai</span>' : ''}</h3>
+    <div class="cover">${r.emoji}${imgTag(REST_IMG[r.id] || IMG.north, r.name)}<div class="shade"></div>
+      <div class="ribbon">${r.offer_text}</div>
+      ${r.is_open === false ? '<div class="closedtag">🔴 Abhi band hai</div>' : ''}
+      <button class="heart" onclick="event.stopPropagation();toggleFav(${r.id})">${favourites.has(r.id) ? '❤️' : '🤍'}</button>
+    </div>
+    <div class="cardbody"><h3>${r.name}</h3>
     <div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins} mins · ${r.distance_km} km · ₹${r.cost_for_two} for two</div>
-    <div class="meta">${r.cuisines}</div><div class="offer">🏷️ ${r.offer_text}</div></div>`;
+    <div class="meta">${r.cuisines}</div></div></div>`;
 }
-function showHome(list = restaurants) {
+function homeTop() {
+  return `<section class="hero">🍛${imgTag(IMG.hero, 'Indian thali')}<div class="shade"></div>
+    <div class="htext"><div class="namaste">Namaste</div>
+    <h1>Aaj kya khaoge? <span class="org">Parcelwalaa</span> laayega.</h1></div></section>
+  <div class="search"><span>⌕</span><input id="search" placeholder='Search for "momos"' value="${searchQ.replace(/"/g, '&quot;')}"></div>
+  <div class="offer-card" onclick="showOffers()">${imgTag(IMG.offer, 'Biryani offer')}<div class="shade"></div>
+    <div class="otext"><div class="tag">🎟️ PARCELWALAA OFFER</div><h3>50% OFF up to ₹120</h3>
+    <p>Use code <b>PARCEL50</b> · min ₹199</p></div></div>
+  <div class="dots"><i class="on"></i><i></i><i></i></div>
+  <h2 class="sec">What's on your mind?</h2>
+  <nav class="cats">${CATS.map(([c, e]) => `<button class="cat ${activeCat === c ? 'active' : ''}" onclick="pickCat('${c}')">
+    <span class="cimg">${e}${imgTag(CAT_IMG[c], c)}</span><span>${c}</span></button>`).join('')}</nav>`;
+}
+function bindSearch() {
+  const inp = $('#search'); if (!inp) return;
+  let t;
+  inp.addEventListener('input', e => {
+    clearTimeout(t);
+    t = setTimeout(async () => {
+      searchQ = e.target.value.trim();
+      if (!searchQ) return showHome();
+      const j = await api('/api/search?q=' + encodeURIComponent(searchQ));
+      j.dishes.forEach(d => window._dishes[d.id] = d);
+      const html = homeTop() + `<h2 class="sec">"${searchQ}" ke results</h2>` +
+        (j.restaurants.length || j.dishes.length
+          ? j.restaurants.map(restCard).join('') + j.dishes.map(dishRow).join('')
+          : '<div class="empty">Kuch nahi mila 😅<br>Doosra naam try karo</div>');
+      $('#view').innerHTML = html; bindSearch();
+      const s2 = $('#search'); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length);
+    }, 300);
+  });
+}
+function dishRow(d) {
+  return `<div class="dish"><div class="dinfo">
+    <span class="${d.is_veg ? 'veg' : 'nonveg'}">${d.is_veg ? '🟢 VEG' : '🔴 NON-VEG'}</span>
+    ${d.is_bestseller ? '<span class="best"> ⭐ BESTSELLER</span>' : ''}
+    <h3>${d.name}</h3><p>${d.description || ((d.restaurant_name || '') + ' · ' + d.category)}</p>
+    <span class="price">₹${d.price}</span></div>
+    <div class="dside"><div class="dthumb">🍽️${imgTag(dishImg(d), d.name)}</div>${stepper(d)}</div></div>`;
+}
+function showHome(list) {
   currentRest = null;
-  $('#view').innerHTML = `<h2 class="sec">Indore ke best restaurants 🍽️</h2>` +
-    (list.length ? list.map(restCard).join('') : '<div class="empty">Kuch nahi mila 😅<br>Doosra naam try karo</div>');
+  const fast = [...restaurants].filter(r => r.is_open !== false).sort((a, b) => a.delivery_mins - b.delivery_mins).slice(0, 4);
+  const main = list || restaurants;
+  $('#view').innerHTML = homeTop() +
+    (list ? '' : `<h2 class="sec">⚡ Lightning fast near Vijay Nagar</h2>` + fast.map(restCard).join('')) +
+    `<h2 class="sec">${list ? activeCat + ' ke restaurants' : 'Indore ke best restaurants 🍽️'}</h2>` +
+    (main.length ? main.map(restCard).join('') : '<div class="empty">Kuch nahi mila 😅<br>Doosri category try karo</div>');
+  bindSearch();
 }
+window.showHome = showHome;
 window.showRestaurant = async (id, keepScroll) => {
   const y = scrollY;
   const { restaurant: r, dishes } = await api('/api/restaurants/' + id);
   currentRest = id;
   dishes.forEach(d => window._dishes[d.id] = d);
-  $('#view').innerHTML = `<button class="ghost" style="width:auto" onclick="showHome()">← Back</button>
-    <div class="cover" style="background:${r.color}22;margin-top:12px">${r.emoji}</div>
-    <h2>${r.name} ${r.is_open === false ? '🔴 Band hai' : '🟢 Open hai'}</h2><div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins} mins · ${r.distance_km} km</div>
+  $('#view').innerHTML = `<div class="resthead">${r.emoji}${imgTag(REST_IMG[r.id] || IMG.north, r.name)}<div class="shade"></div>
+      <button class="backbtn" onclick="showHome()">←</button></div>
+    <h2 class="sec" style="margin-top:14px">${r.name} ${r.is_open === false ? '🔴 Band hai' : '🟢 Open hai'}</h2>
+    <div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins} mins · ${r.distance_km} km · ₹${r.cost_for_two} for two</div>
     <div class="meta">${r.cuisines}</div><div class="offer">🏷️ ${r.offer_text}</div>
-    <h2 class="sec">Menu</h2>` + dishes.map(d => `
-    <div class="dish"><div><span class="${d.is_veg ? 'veg' : 'nonveg'}">${d.is_veg ? '🟢 VEG' : '🔴 NON-VEG'}</span>
-      ${d.is_bestseller ? '<span class="best">⭐ BESTSELLER</span>' : ''}
-      <h3>${d.name}</h3><p>${d.description}</p><span class="price">₹${d.price}</span></div>
-      <div>${stepper(d)}</div></div>`).join('');
+    <h2 class="sec">Menu</h2>` + dishes.map(dishRow).join('');
   if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);
 };
 window.toggleFav = async id => {
@@ -75,9 +155,16 @@ window.toggleFav = async id => {
   favourites = new Set(j.favourites); toast(favourites.has(id) ? 'Favourite me add ho gaya ❤️' : 'Favourite se hataya');
   if (!currentRest) showHome();
 };
+window.pickCat = async c => {
+  activeCat = activeCat === c ? 'All' : c;
+  if (activeCat === 'All') return showHome();
+  const j = await api('/api/search?q=' + encodeURIComponent(c));
+  showHome(j.restaurants.length ? j.restaurants : restaurants.filter(r => r.cuisines.includes(c)));
+  scrollTo(0, 420);
+};
 
 async function showCart() {
-  if (!cartCount()) return toast('Cart khali hai');
+  if (!cartCount()) { toast('Cart khali hai — pehle kuch tasty add karo 😋'); return showHome(); }
   const items = [...cart.values()].map(x => ({ dishId: x.dish.id, quantity: x.qty }));
   let bill;
   try { bill = (await api('/api/coupons/apply', { method: 'POST', body: JSON.stringify({ items, couponCode: coupon || undefined }) })).bill; }
@@ -86,10 +173,10 @@ async function showCart() {
     ${bill.lines.map(l => `<div class="row"><span>${l.name} × ${l.quantity}</span><b>₹${l.price * l.quantity}</b></div>`).join('')}
     <input id="couponIn" placeholder="Coupon code (PARCEL50 try karo)" value="${coupon}">
     <button class="ghost" onclick="applyCoupon()">Coupon Lagao</button>
-    <div class="row"><span>Subtotal</span><span>₹${bill.subtotal}</span></div>
+    <div class="row" style="margin-top:10px"><span>Subtotal</span><span>₹${bill.subtotal}</span></div>
     <div class="row"><span>Delivery</span><span>${bill.delivery_fee ? '₹' + bill.delivery_fee : 'FREE 🎉'}</span></div>
     <div class="row"><span>Taxes (5%)</span><span>₹${bill.taxes}</span></div>
-    ${bill.discount ? `<div class="row" style="color:#1b8a3c"><span>Discount (${bill.coupon})</span><span>−₹${bill.discount}</span></div>` : ''}
+    ${bill.discount ? `<div class="row" style="color:#4ade80"><span>Discount (${bill.coupon})</span><span>−₹${bill.discount}</span></div>` : ''}
     <div class="row total"><span>Total</span><span>₹${bill.total}</span></div>
     <h3 style="margin-top:14px">Delivery address</h3>
     <textarea id="addr" rows="2" placeholder="Ghar ka address, Indore"></textarea>
@@ -99,6 +186,7 @@ async function showCart() {
     <div class="demo">Demo payment: UPI/Card abhi app ke andar hi complete hota hai. Real launch par Razorpay lagega.</div>
     <button class="cta" onclick="placeOrder()">Order Karo · ₹${bill.total}</button>`);
 }
+window.showCart = showCart;
 window.setPay = v => { payment = v; showCart(); };
 window.applyCoupon = () => { coupon = $('#couponIn').value.trim().toUpperCase(); showCart(); };
 window.placeOrder = async () => {
@@ -140,26 +228,40 @@ window.showOrders = async () => {
   if (!token) return showLogin();
   const { orders } = await api('/api/orders');
   $('#view').innerHTML = '<h2 class="sec">🧾 Mere Orders</h2><button class="ghost" style="margin-bottom:12px" onclick="showOrders()">↻ Status Refresh Karo</button>' + (orders.length ? orders.map(o => `
-    <div class="card"><h3>${o.restaurant_name}</h3>
+    <div class="card"><div class="cardbody"><h3>${o.restaurant_name}</h3>
     <div class="meta">Order #${o.id} · ${new Date(o.created_at).toLocaleString('en-IN')} · <b>${STATUS_LABEL[o.status] || o.status}</b>${o.rider_name ? ' · Rider: ' + o.rider_name : ''}</div>
     <div class="meta">${o.items.map(i => `${i.name} × ${i.quantity}`).join(', ')}</div>
     <div class="row total"><span>Total (${o.payment.toUpperCase()})</span><span>₹${o.total}</span></div>
     <button class="ghost" onclick="trackOrder(${o.id})">🛵 Live Track Karo</button>
-    ${['placed','accepted'].includes(o.status) ? `<button class="ghost" onclick="cancelOrder(${o.id})">Cancel Order</button>` : ''}</div>`).join('')
+    ${['placed','accepted'].includes(o.status) ? `<button class="ghost" onclick="cancelOrder(${o.id})">Cancel Order</button>` : ''}</div></div>`).join('')
     : '<div class="empty">Abhi koi order nahi.<br>Home se kuch tasty order karo 😋</div>');
+  scrollTo(0, 0);
 };
 window.cancelOrder = async id => { await api(`/api/orders/${id}/cancel`, { method: 'POST' }); toast('Order cancel ho gaya'); showOrders(); };
 
-async function showOffers() {
+window.showOffers = async () => {
   const { coupons } = await api('/api/coupons');
   $('#view').innerHTML = '<h2 class="sec">🎁 Offers & Coupons</h2>' + coupons.map(c => `
     <div class="coupon"><h3>${c.code}</h3><p>${c.description} · Min order ₹${c.min}</p>
-    <button class="addbtn" style="margin-top:8px" onclick="coupon='${c.code}';toast('${c.code} cart me lag jayega');showCart()">Use Karo</button></div>`).join('');
-}
-function showFav() {
+    <button class="addbtn" style="margin-top:10px" onclick="coupon='${c.code}';toast('${c.code} cart me lag jayega');showCart()">Use Karo</button></div>`).join('');
+  scrollTo(0, 0);
+};
+window.showFav = () => {
   const list = restaurants.filter(r => favourites.has(r.id));
   $('#view').innerHTML = '<h2 class="sec">❤️ Favourites</h2>' + (list.length ? list.map(restCard).join('') : '<div class="empty">Koi favourite nahi.<br>Restaurant par 🤍 dabao</div>');
-}
+  scrollTo(0, 0);
+};
+window.showProfile = () => {
+  if (!token) return showLogin();
+  $('#view').innerHTML = `<div class="profilehead"><div class="avatar">👤</div>
+    <div><h3 style="color:#fff">Namaste!</h3><div class="meta">Mobile: ${phone}</div>
+    <div class="meta">Vijay Nagar, Indore</div></div></div>
+    <button class="menurow" onclick="showOrders()"><span>🧾 Mere Orders</span><span>›</span></button>
+    <button class="menurow" onclick="showFav()"><span>❤️ Favourites</span><span>›</span></button>
+    <button class="menurow" onclick="showOffers()"><span>🎁 Offers & Coupons</span><span>›</span></button>
+    <button class="menurow" onclick="logout()"><span>🚪 Logout</span><span>›</span></button>`;
+  scrollTo(0, 0);
+};
 
 // Login (OTP demo mode)
 window.showLogin = () => sheet(`<h2>📱 OTP Login</h2>
@@ -182,16 +284,14 @@ window.verifyOtp = async () => {
     updateLoginBtn(); closeSheet(); toast('Welcome to Parcelwalaa 🎉'); loadAccount();
   } catch (e) { toast(e.message); }
 };
-function updateLoginBtn() { $('#loginBtn').textContent = token ? '👤 ' + phone.slice(-4) : 'Login'; }
-$('#loginBtn').onclick = () => token ? sheet(`<h2>👤 Account</h2><p>Mobile: ${phone}</p>
-  <button class="cta" onclick="closeSheet();showOrders()">Mere Orders</button>
-  <button class="ghost" onclick="logout()">Logout</button>`) : showLogin();
+function updateLoginBtn() { $('#loginBtn').innerHTML = token ? '👤 ' + phone.slice(-4) : '👤 Login'; }
+$('#loginBtn').onclick = () => token ? showProfile() : showLogin();
 window.logout = () => { token = ''; phone = ''; localStorage.clear(); favourites.clear(); updateLoginBtn(); closeSheet(); showHome(); };
 async function loadAccount() { if (!token) return; try { favourites = new Set((await api('/api/account')).favourites); } catch { token = ''; updateLoginBtn(); } }
 
 // Parcel AI
 $('#aiFab').onclick = () => {
-  sheet(`<h2>🤖 Parcel AI</h2><div class="chat" id="chat">
+  sheet(`<h2>✦ Parcel AI</h2><div class="chat" id="chat">
     <div class="msg ai">Namaste! Main Parcel AI hu 🙏 Batao kya khana hai? Jaise: "300 me 2 logo ke liye veg khana" ya "best biryani batao"</div></div>
     <input id="aiIn" placeholder="Parcel AI se poochho…" onkeydown="if(event.key==='Enter')askAI()">
     <button class="cta" onclick="askAI()">Bhejo</button>`);
@@ -203,36 +303,21 @@ window.askAI = async () => {
   const j = await api('/api/parcel-ai', { method: 'POST', body: JSON.stringify({ message: msg }) });
   j.dishes.forEach(d => window._dishes[d.id] = d);
   chat.innerHTML += `<div class="msg ai">${j.reply}</div>` + j.dishes.map(d => `
-    <div class="dish" style="margin:0"><div><h3>${d.name}</h3><p>${d.restaurant_name}</p><span class="price">₹${d.price}</span></div>
-    <button class="addbtn" onclick="addDish(${d.id},1);toast('${d.name} cart me add ho gaya')">ADD +</button></div>`).join('');
+    <div class="dish" style="margin:0 0 10px"><div class="dinfo"><h3>${d.name}</h3><p>${d.restaurant_name}</p><span class="price">₹${d.price}</span></div>
+    <div class="dside"><div class="dthumb">🍽️${imgTag(dishImg(d), d.name)}</div>
+    <button class="addbtn" onclick="addDish(${d.id},1);toast('${d.name} cart me add ho gaya')">ADD +</button></div></div>`).join('');
   chat.scrollTop = chat.scrollHeight;
 };
 
-// Search + categories + tabs
-let searchTimer;
-$('#search').addEventListener('input', e => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(async () => {
-    const q = e.target.value.trim();
-    if (!q) return showHome();
-    const j = await api('/api/search?q=' + encodeURIComponent(q));
-    j.dishes.forEach(d => window._dishes[d.id] = d);
-    $('#view').innerHTML = `<h2 class="sec">"${q}" ke results</h2>` + j.restaurants.map(restCard).join('') +
-      j.dishes.map(d => `<div class="dish"><div><h3>${d.name}</h3><p>${d.restaurant_name} · ${d.category}</p><span class="price">₹${d.price}</span></div>
-        ${d.available === false ? '<span class="meta">Unavailable</span>' : `<button class="addbtn" onclick="addDish(${d.id},1);toast('Cart me add ho gaya')">ADD +</button>`}</div>`).join('') ||
-      '<div class="empty">Kuch nahi mila</div>';
-  }, 300);
-});
-$('#cats').innerHTML = CATS.map((c, i) => `<button class="cat ${i === 0 ? 'active' : ''}" onclick="pickCat(this,'${c}')">${c}</button>`).join('');
-window.pickCat = async (el, c) => {
-  document.querySelectorAll('.cat').forEach(x => x.classList.remove('active')); el.classList.add('active');
-  if (c === 'All') return showHome();
-  const j = await api('/api/search?q=' + encodeURIComponent(c));
-  showHome(j.restaurants.length ? j.restaurants : restaurants.filter(r => r.cuisines.includes(c)));
-};
+// Bottom tabs: Home / Search / Cart / Orders / Profile
 document.querySelectorAll('.bottom button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.bottom button').forEach(x => x.classList.remove('active')); b.classList.add('active');
-  ({ home: () => showHome(), offers: showOffers, orders: showOrders, fav: showFav })[b.dataset.tab]();
+  const tab = b.dataset.tab;
+  if (tab === 'home') { searchQ = ''; activeCat = 'All'; showHome(); scrollTo(0, 0); }
+  else if (tab === 'search') { showHome(); setTimeout(() => { const s = $('#search'); if (s) { s.focus(); s.scrollIntoView({ block: 'center' }); } }, 60); }
+  else if (tab === 'cart') showCart();
+  else if (tab === 'orders') showOrders();
+  else if (tab === 'profile') showProfile();
 });
 
 (async () => {

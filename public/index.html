@@ -4,24 +4,29 @@
 <title>Parcelwalaa — Smart Food. Fast Delivery.</title>
 <link rel="stylesheet" href="style.css"></head>
 <body>
-<header>
-  <div class="brand"><span class="logo">P</span><div><b>Parcelwalaa</b><small>Smart Food. Fast Delivery.</small></div></div>
-  <button id="loginBtn" class="pill">Login</button>
+<div class="phone">
+<header class="topbar">
+  <button class="locbox" onclick="toast('Abhi Vijay Nagar, Indore me delivery hai 📍')">
+    <span class="pin">📍</span>
+    <span class="loctext"><b>Deliver to <span class="chev">⌄</span></b><small>Vijay Nagar, Indore · 10-35 min</small></span>
+  </button>
+  <div class="topactions">
+    <button class="iconbtn" title="Offers" onclick="showOffers()">🎯</button>
+    <button id="loginBtn" class="loginpill">👤 Login</button>
+  </div>
 </header>
-<div class="loc">📍 Deliver to <b>Indore</b> · <span id="locArea">Vijay Nagar</span></div>
-<div class="search"><input id="search" placeholder="Search pizza, biryani, burger…"></div>
-<div class="offer-banner">🎉 <b>PARCEL50</b> — 50% OFF up to ₹120 · <b>FREEDEL</b> free delivery</div>
-<nav class="cats" id="cats"></nav>
 <main id="view"></main>
 <div id="cartBar" class="cartbar hidden"></div>
+<button id="aiFab" title="Parcel AI"><span class="ai-ico">✦</span> Parcel AI</button>
 <nav class="bottom">
-  <button data-tab="home" class="active">🏠<span>Home</span></button>
-  <button data-tab="offers">🎁<span>Offers</span></button>
-  <button data-tab="orders">🧾<span>Orders</span></button>
-  <button data-tab="fav">❤️<span>Favourites</span></button>
+  <button data-tab="home" class="active"><span class="tabico">⌂</span><span>Home</span></button>
+  <button data-tab="search"><span class="tabico">⌕</span><span>Search</span></button>
+  <button data-tab="cart"><span class="tabico">🛒</span><span>Cart</span></button>
+  <button data-tab="orders"><span class="tabico">🧾</span><span>Orders</span></button>
+  <button data-tab="profile"><span class="tabico">👤</span><span>Profile</span></button>
 </nav>
-<button id="aiFab" title="Parcel AI">🤖</button>
 <div id="sheet" class="sheet hidden"><div class="sheet-card" id="sheetCard"></div></div>
 <div id="toast" class="toast hidden"></div>
+</div>
 <script src="app.js"></script>
 </body></html>
