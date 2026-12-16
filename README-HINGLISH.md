@@ -5,6 +5,31 @@ Ye ek hi app hai: website (frontend) + API (backend) ek saath. Render / Railway 
 free me live ho jayega. Database setup ki zaroorat nahi — bina DATABASE_URL ke app seeded data par
 pura chalta hai (10 restaurants, 36 dishes, coupons, OTP login demo, cart, order, tracking, Parcel AI).
 
+## Char panels — sab connected (Swiggy/Zomato style) 🧩
+| Panel | URL | Kaun use karega |
+|---|---|---|
+| Customer app | `/` | Khana order karne wala |
+| Restaurant panel | `/restaurant` | Restaurant owner — order accept/reject, khana ready, menu, open/close |
+| Rider panel | `/rider` | Delivery rider — ready order uthana, pickup, delivered, kamai |
+| Admin panel | `/admin` | Owner (Avish) — dashboard, saare orders, restaurants, riders |
+
+**Order flow:**
+```
+Customer order kare → placed
+Restaurant accept kare → accepted → preparing (ban raha hai) → ready
+Rider delivery accept kare → rider assign → picked_up → delivered 🎉
+Restaurant reject kar sakta hai (rejected) · Customer/Admin cancel kar sakte hain (cancelled)
+```
+Har status customer ki live tracking me apne aap dikhta hai, rider assign hote hi rider ka naam bhi.
+
+**Demo logins (real launch par badalne hain!):**
+- Restaurant: ID 1–10, sabka PIN `1234`
+- Rider: ID 1 Ramesh Kumar PIN `1111` · ID 2 Suresh Yadav PIN `2222` · ID 3 Amit Singh PIN `3333`
+  (Rider ko har delivered order par ₹30 kamai dikhti hai.)
+- Admin: `ADMIN_KEY` environment variable. Agar set nahi kiya to default `parcel-admin-change-me` hai —
+  **deploy par apna strong ADMIN_KEY zaroor set karna.**
+- Customer OTP abhi demo mode me screen par dikhta hai.
+
 ---
 
 ## Render par LIVE karne ke steps (free)
@@ -51,10 +76,14 @@ uske baad chhota paid plan lagta hai — lambe free ke liye Render better hai.
 - Render free service **15 minute bina use ke so jati hai**. Agla visitor aayega to
   pehli baar khulne me **30-60 second** lagenge, phir normal chalegi.
 - Bina DATABASE_URL ke data **memory me** hai: service restart/redeploy par
-  orders/users reset ho jayenge. Demo/test ke liye perfect hai.
+  orders/users reset ho jayenge, menu changes aur restaurant open/close bhi reset honge.
+  Demo/test ke liye perfect hai.
 - Permanent data chahiye to: Render dashboard → **New + → PostgreSQL (Free)** banao,
   uska **Internal Database URL** copy karke Web Service ke Environment me
-  `DATABASE_URL` naam se daal do. App khud tables bana lega, users/orders save rahenge.
+  `DATABASE_URL` naam se daal do. App khud tables bana lega; users/orders aur order status/rider
+  database me save rahenge. (Menu edits, dish availability aur restaurant open/close abhi memory me
+  hain — restart par seed par wapas aa jayenge. Panels live orders memory se padhte hain, isliye
+  restart ke baad purane orders admin list me database se dikhenge lekin unka status aage nahi badhega.)
   (Render free Postgres ki bhi expiry/limit hoti hai — dashboard me dikh jayegi.)
 
 ## Real launch ke liye abhi kya baki hai
@@ -62,7 +91,8 @@ uske baad chhota paid plan lagta hai — lambe free ke liye Render better hai.
    Real launch se pehle ye zaroor badalna hai, warna koi bhi kisi ke number se login kar sakta hai.
 2. **Payment gateway** (Razorpay) — abhi UPI/Card app ke andar hi "paid" ho jata hai.
 3. **Custom domain** (jaise parcelwalaa.in) + HTTPS — Render par domain jod sakte ho.
-4. **Restaurant panel + Rider app** — abhi order sirf customer side par hai.
+4. **Panels ke real passwords** — restaurant/rider demo PIN aur default ADMIN_KEY badalna hai,
+   har restaurant/rider ka alag account banana hai. (Panels ban gaye hain: /restaurant, /rider, /admin.)
 5. Real restaurants, menu, photos, prices aur delivery area ki setting.
 6. Paid plan (Render Starter ~$7/month) taaki app soye nahi aur fast rahe.
 
