@@ -15,17 +15,30 @@ const PORT = process.env.PORT || 3100;
 
 // ---------- Email notifications (har order ka mail) ----------
 // Har naya order / delivered / cancelled / rejected par ORDER_NOTIFY_EMAIL par mail jayega.
-// Transport priority: 1) Resend (RESEND_API_KEY)  2) SMTP (SMTP_HOST/USER/PASS)
-// 3) FormSubmit zero-setup fallback (pehle mail par inbox me one-time activation click lagega).
+// Transport priority: 1) Brevo API (BREVO_API_KEY, HTTPS — Render free tier SMTP
+// ports block karta hai, isliye ye sabse upar hai)  2) Resend (RESEND_API_KEY)
+// 3) SMTP (SMTP_HOST/USER/PASS)  4) FormSubmit zero-setup fallback.
 // Mail fail ho jaye to bhi order kabhi nahi rukega — sirf log hoga.
 const ORDER_NOTIFY_EMAIL = process.env.ORDER_NOTIFY_EMAIL || 'parcelwalaa@gmail.com';
 const APP_BASE_URL = (process.env.APP_BASE_URL || 'https://parcelwalaa.onrender.com').replace(/\/+$/, '');
 const MAIL_FROM = process.env.MAIL_FROM || 'Parcelwalaa <onboarding@resend.dev>';
 
 function mailTransportName() {
+  if (process.env.BREVO_API_KEY) return 'brevo-api';
   if (process.env.RESEND_API_KEY) return 'resend';
   if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) return 'smtp';
   return 'formsubmit';
+}
+// Brevo sender: MAIL_FROM / SMTP_FROM se plain email nikalo ("Naam <email>" format bhi chalega).
+// Resend wala default onboarding address Brevo par verified nahi hota, isliye use skip karo.
+function brevoSenderEmail() {
+  for (const v of [process.env.MAIL_FROM, process.env.SMTP_FROM]) {
+    if (!v) continue;
+    const m = String(v).match(/<([^>]+)>/) || String(v).match(/[\w.+-]+@[\w-]+\.[\w.]+/);
+    const email = m && (m[1] || m[0]);
+    if (email && !email.includes('onboarding@resend.dev')) return email;
+  }
+  return 'avish.agrawal@medicaps.ac.in';
 }
 async function fetchWithTimeout(url, options, ms = 10000) {
   const ctrl = new AbortController();
@@ -38,6 +51,23 @@ async function sendMail(subject, text) {
   const transport = mailTransportName();
   const to = ORDER_NOTIFY_EMAIL;
   try {
+    if (transport === 'brevo-api') {
+      const html = '<pre style="font-family:monospace;white-space:pre-wrap">' +
+        text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</pre>';
+      const r = await fetchWithTimeout('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          sender: { email: brevoSenderEmail(), name: 'Parcelwalaa' },
+          to: [{ email: to }],
+          subject, textContent: text, htmlContent: html,
+        }),
+      }, 15000);
+      const body = await r.text();
+      if (!r.ok) throw new Error('Brevo HTTP ' + r.status + ': ' + body.slice(0, 200));
+      console.log(`[mail] transport=brevo-api to=${to} subject="${subject}" ok`);
+      return { ok: true, transport, to, detail: body.slice(0, 200) };
+    }
     if (transport === 'resend') {
       const r = await fetchWithTimeout('https://api.resend.com/emails', {
         method: 'POST',
@@ -56,6 +86,7 @@ async function sendMail(subject, text) {
         port: Number(process.env.SMTP_PORT) || 587,
         secure: String(process.env.SMTP_SECURE || '').toLowerCase() === 'true' || Number(process.env.SMTP_PORT) === 465,
         auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+        connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 10000,
       });
       const info = await transporter.sendMail({
         from: process.env.SMTP_FROM || MAIL_FROM, to, subject, text,
@@ -75,7 +106,7 @@ async function sendMail(subject, text) {
     console.log(`[mail] transport=formsubmit to=${to} subject="${subject}" ok response=${body.slice(0, 200)}`);
     return { ok: true, transport, to, detail: body.slice(0, 200) };
   } catch (e) {
-    const detail = e.name === 'AbortError' ? 'Mail server ne 10 second me jawab nahi diya (timeout)' : e.message;
+    const detail = e.name === 'AbortError' ? 'Mail server ne time par jawab nahi diya (timeout)' : e.message;
     console.error(`[mail] transport=${transport} to=${to} subject="${subject}" FAILED: ${detail}`);
     return { ok: false, transport, to, detail };
   }
