@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parcelwalaa Rider Panel</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 :root{--orange:#ff6a00;--orange2:#ff8a2a;--bg:#141414;--card:#1e1e1e;--card2:#262626;--line:#2e2e2e;--text:#f5f5f5;--muted:#a8a8a8;--green:#22c55e}
@@ -64,6 +65,15 @@ button{cursor:pointer}
 .empty .big{font-size:38px;display:block;margin-bottom:8px}
 .foot{text-align:center;color:#666;font-size:12px;margin-top:24px;font-weight:700}
 .foot span{color:var(--orange2)}
+.loccard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:14px}
+.loccard.on{border-color:#15803d}
+.mapbox{height:260px;border-radius:14px;overflow:hidden;border:1px solid #383838;background:#262626;margin-top:12px;z-index:1}
+.dirbtn{display:block;text-align:center;margin-top:10px;background:#262626;border:1px solid #383838;color:#7dd3fc;padding:13px;border-radius:13px;font-weight:900;font-size:15px;text-decoration:none}
+.pinmarker{background:linear-gradient(135deg,var(--orange),#c2410c);border:2px solid #fff;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);width:34px;height:34px;display:grid;place-items:center;box-shadow:0 4px 12px #0009}
+.pinmarker span{transform:rotate(45deg);font-size:16px}
+.custmarker{background:#2563eb;border:3px solid #fff;border-radius:50%;width:20px;height:20px;box-shadow:0 0 0 6px #2563eb44,0 4px 10px #0009}
+.ridermarker{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--orange),#c2410c);border:3px solid #fff;display:grid;place-items:center;font-size:19px;box-shadow:0 0 0 7px #ff6a0033,0 6px 14px #0009}
+.mapfallback{padding:22px;text-align:center;color:var(--muted);font-size:14px;line-height:1.6}
 </style></head><body>
 <div class="phone">
 <header><div class="brand"><div class="logo">🛵</div><div><b>Parcel<span>walaa</span></b><small>RIDER PANEL</small></div></div>
@@ -90,6 +100,10 @@ button{cursor:pointer}
 <div><b id="active">0</b><span>🛵 Chal rahi</span></div>
 </div></div>
 
+<div class="loccard" id="locCard"><div class="row"><div><b style="color:#fff;font-size:16px">📍 Live Location</b>
+<div class="muted" id="locText">Location ON karoge to customer ko map par tum dikhoge aur restaurant/customer tak ka raasta milega.</div></div></div>
+<button class="cta" id="locBtn" onclick="startLocation()">📍 Location ON karo</button></div>
+
 <div class="sec"><h2>📦 Pickup ke liye ready</h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
 <div id="avail"></div>
 
@@ -98,6 +112,7 @@ button{cursor:pointer}
 </div>
 <div class="foot">Parcel<span>walaa</span> · Smart Food. Fast Delivery.</div>
 </main></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 let token=localStorage.getItem('pw_rider_token')||'';
 const $=id=>document.getElementById(id);
@@ -105,28 +120,98 @@ async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'appli
 const LABEL={ready:'📦 Ready hai',picked_up:'🛵 Pickup ho gaya',delivered:'🎉 Delivered'};
 async function login(){try{const j=await api('/api/rider/login',{method:'POST',body:JSON.stringify({riderId:+$('rid').value,pin:$('pin').value})});token=j.token;localStorage.setItem('pw_rider_token',token);show(j.rider)}catch(e){$('err').textContent=e.message}}
 function logout(){token='';localStorage.removeItem('pw_rider_token');location.reload()}
+// ---- Live GPS: customer ko rider dikhega, rider ko raasta milega ----
+let myLoc=null, watchId=null, lastPost=0, lastPostedLoc=null;
+const maps={}; // orderId -> {map, riderMarker}
+function havKm(a,b,c,d){const R=6371,rad=x=>x*Math.PI/180;const dLat=rad(c-a),dLng=rad(d-b);
+ const h=Math.sin(dLat/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function startLocation(){
+ if(!navigator.geolocation){$('locText').textContent='Is browser me location support nahi hai 😅 Delivery phir bhi chalegi, bas customer ko live dot nahi dikhega.';return}
+ $('locText').textContent='Location dhoondh rahe hain… permission aaye to Allow dabana 📍';
+ if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+ watchId=navigator.geolocation.watchPosition(pos=>{
+   myLoc={lat:pos.coords.latitude,lng:pos.coords.longitude};
+   $('locCard').classList.add('on');
+   $('locText').innerHTML='🟢 <b>Location ON hai</b> — customer ko tum map par live dikh rahe ho.';
+   $('locBtn').textContent='📍 Location chal rahi hai ✓';
+   // har ~10 second ya 25m se zyada hile to server ko bhejo
+   const moved=!lastPostedLoc||havKm(myLoc.lat,myLoc.lng,lastPostedLoc.lat,lastPostedLoc.lng)>0.025;
+   if(Date.now()-lastPost>10000||moved){lastPost=Date.now();lastPostedLoc={...myLoc};
+     api('/api/rider/location',{method:'POST',body:JSON.stringify(myLoc)}).catch(()=>{})}
+   updateRiderMarkers();
+ },err=>{
+   $('locText').innerHTML=err.code===1
+     ?'🙏 Location permission nahi mili. Browser settings me location <b>Allow</b> karo, phir button dabao. Delivery phir bhi chalegi — bas customer ko live dot nahi dikhega.'
+     :'Location nahi mil payi 📍 Dobara try karo. Delivery phir bhi chalegi.';
+   $('locBtn').textContent='📍 Location ON karo';
+ },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+function updateRiderMarkers(){if(!myLoc||!window.L)return;
+ for(const k in maps){const m=maps[k];if(!m.map)continue;
+  if(m.riderMarker)m.riderMarker.setLatLng([myLoc.lat,myLoc.lng]);
+  else m.riderMarker=L.marker([myLoc.lat,myLoc.lng],{icon:L.divIcon({className:'',html:'<div class="ridermarker">🛵</div>',iconSize:[38,38],iconAnchor:[19,19]})}).addTo(m.map).bindPopup('<b>🛵 Tum yaha ho</b>');}}
+function dirUrl(dest){return 'https://www.google.com/maps/dir/?api=1'+(myLoc?`&origin=${myLoc.lat},${myLoc.lng}`:'')+'&destination='+dest}
+function mapBlock(o){
+ // ready = restaurant tak ka map, picked_up = customer tak ka pura map
+ if(o.status==='ready'&&o.restaurant_lat)
+   return `<div class="mapbox" id="map-${o.id}"></div>
+     <a class="dirbtn" target="_blank" rel="noopener" href="${dirUrl(o.restaurant_lat+','+o.restaurant_lng)}">🧭 Restaurant tak Directions (${o.restaurant_area||o.restaurant_name})</a>`;
+ if(o.status==='picked_up'){
+   const dest=(o.customer_lat&&o.customer_lng)?o.customer_lat+','+o.customer_lng:encodeURIComponent((o.address||'Indore')+', Indore');
+   return `<div class="mapbox" id="map-${o.id}"></div>
+     ${o.customer_lat?'':'<div class="muted" style="margin-top:8px">📍 Customer ki GPS location nahi hai — address se raasta khulega: <b>'+(o.address||'—')+'</b></div>'}
+     <a class="dirbtn" target="_blank" rel="noopener" href="${dirUrl(dest)}">🧭 Customer tak Directions</a>`;
+ }
+ return '';
+}
+function initMaps(list){
+ for(const o of list){
+  const el=document.getElementById('map-'+o.id);if(!el)continue;
+  if(!window.L){el.innerHTML='<div class="mapfallback">Map load nahi ho paya 😅<br>Neeche Directions button se raasta khul jayega.</div>';continue}
+  const target=o.status==='picked_up'&&(o.customer_lat&&o.customer_lng)?[o.customer_lat,o.customer_lng]
+    :(o.restaurant_lat?[o.restaurant_lat,o.restaurant_lng]:null);
+  if(!target&&!myLoc){el.innerHTML='<div class="mapfallback">📍 Location ON karo, map yaha dikhega.</div>';continue}
+  const center=myLoc?[myLoc.lat,myLoc.lng]:target;
+  const map=L.map(el).setView(center,14);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  const pts=[];
+  if(o.restaurant_lat){L.marker([o.restaurant_lat,o.restaurant_lng],{icon:L.divIcon({className:'',html:`<div class="pinmarker"><span>${o.restaurant_emoji||'🍽️'}</span></div>`,iconSize:[34,34],iconAnchor:[17,32]})}).addTo(map).bindPopup(`<b>${o.restaurant_emoji||'🍽️'} ${o.restaurant_name}</b><br>${o.restaurant_area||''}`);pts.push([o.restaurant_lat,o.restaurant_lng])}
+  if(o.customer_lat&&o.customer_lng){L.marker([o.customer_lat,o.customer_lng],{icon:L.divIcon({className:'',html:'<div class="custmarker"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map).bindPopup('<b>🏠 Customer yaha hai</b>');pts.push([o.customer_lat,o.customer_lng])}
+  maps[o.id]={map,riderMarker:null};
+  if(myLoc){pts.push([myLoc.lat,myLoc.lng])}
+  if(pts.length>1){L.polyline(pts,{color:'#ff6a00',weight:3,dashArray:'6 6',opacity:.8}).addTo(map);map.fitBounds(pts,{padding:[36,36]})}
+  setTimeout(()=>map.invalidateSize(),250);
+ }
+ updateRiderMarkers();
+}
 function orderCard(o,btn,hot){return `<div class="ordercard${hot?' hot':''}"><div class="row"><h3>Order #${o.id}</h3><span class="badge st-${o.status}">${LABEL[o.status]||o.status}</span></div>
 <div class="pickup">🍽️ ${o.restaurant_name} <span class="muted">se pickup</span></div>
 <div class="items">${o.items.map(i=>i.name+' × '+i.quantity).join(', ')}</div>
 <div class="muted">👤 ${o.phone}<br>📍 ${o.address||'Address nahi'}</div>
 <span class="cod${o.payment==='cod'?'':' paid'}">${o.payment==='cod'?'💵 COD — ₹'+o.total+' customer se lene hain':'✓ Paid online'}</span>
 <div class="row" style="margin-top:11px"><span class="total">₹${o.total}</span><span class="muted">Kamai ₹30</span></div>
-${btn?`<div class="actions">${btn}</div>`:''}</div>`}
+${mapBlock(o)}${btn?`<div class="actions">${btn}</div>`:''}</div>`}
 async function show(r){$('login').style.display='none';$('panel').style.display='block';$('logout').style.display='block';
- $('rname').textContent=r.name;$('rmeta').textContent=r.vehicle+' · '+r.phone;loadAll()}
-async function loadAll(){try{
+ $('rname').textContent=r.name;$('rmeta').textContent=r.vehicle+' · '+r.phone;loadAll();startLocation()}
+let lastSig='';
+async function loadAll(force){try{
  const a=await api('/api/rider/available');
+ const m=await api('/api/rider/orders');
+ const sig=JSON.stringify([a.orders.map(o=>o.id+o.status),m.orders.map(o=>o.id+o.status),m.earnings]);
+ if(!force&&sig===lastSig){updateRiderMarkers();return} // kuch badla nahi — map dobara mat banao
+ lastSig=sig;
+ for(const k in maps){try{maps[k].map.remove()}catch(e){}delete maps[k]}
  $('avail').innerHTML=a.orders.length?a.orders.map(o=>orderCard(o,`<button class="btn green" onclick="accept(${o.id})">✓ Delivery Accept Karo</button>`,true)).join('')
   :'<div class="empty"><span class="big">📦</span>Abhi koi ready order nahi.<br>Restaurant ready karega to yaha dikhega.</div>';
- const m=await api('/api/rider/orders');
  $('earn').textContent='₹'+m.earnings;$('deliv').textContent=m.delivered_count;
  $('active').textContent=m.orders.filter(o=>o.status!=='delivered').length;
  $('mine').innerHTML=m.orders.length?m.orders.map(o=>orderCard(o,
    o.status==='ready'?`<button class="btn" onclick="setStatus(${o.id},'picked_up')">🛵 Pickup Kar Liya</button>`:
    o.status==='picked_up'?`<button class="btn green" onclick="setStatus(${o.id},'delivered')">🎉 Delivered Kar Diya</button>`:'')).join('')
-  :'<div class="empty"><span class="big">🛵</span>Abhi koi delivery nahi li.<br>Upar se ready order accept karo.</div>'}catch(e){}}
-async function accept(id){try{await api('/api/rider/orders/'+id+'/accept',{method:'POST'});loadAll()}catch(e){alert(e.message);loadAll()}}
-async function setStatus(id,s){try{await api('/api/rider/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadAll()}catch(e){alert(e.message)}}
+  :'<div class="empty"><span class="big">🛵</span>Abhi koi delivery nahi li.<br>Upar se ready order accept karo.</div>';
+ initMaps([...a.orders,...m.orders])}catch(e){}}
+async function accept(id){try{await api('/api/rider/orders/'+id+'/accept',{method:'POST'});loadAll(true)}catch(e){alert(e.message);loadAll(true)}}
+async function setStatus(id,s){try{await api('/api/rider/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadAll(true)}catch(e){alert(e.message)}}
 if(token)api('/api/rider/me').then(j=>show(j.rider)).catch(()=>{token=''});
 setInterval(()=>{if(token&&$('panel').style.display!=='none')loadAll()},5000);
 </script></body></html>

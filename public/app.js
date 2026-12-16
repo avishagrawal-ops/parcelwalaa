@@ -283,21 +283,70 @@ const STATUS_LABEL = { placed:'Order placed ✅', accepted:'Restaurant ne accept
 const STAGE = { placed:0, accepted:1, preparing:2, ready:3, picked_up:4, delivered:5 };
 function showTracking(o) {
   const steps = ['Order placed ✅','Restaurant ne accept kiya 👨‍🍳','Khana ban raha hai 🍳','Ready — rider pickup karega 📦','Rider nikal gaya 🛵','Delivered 🎉'];
+  // Sheet ek baar banao, phir sirf text + map markers update karo (map flicker nahi hoga)
+  sheet(`<h2>🛵 Live Tracking</h2>
+    <p id="trkHead"></p><p class="meta" id="trkStatus"></p>
+    <div id="trackMap"></div>
+    <p class="meta" id="trkRider" style="margin-top:8px"></p>
+    <div id="trkBody"></div>
+    <button class="cta" onclick="closeSheet();showOrders()">Orders Dekho</button>`);
+  let map = null, markers = {}, line = null, fitted = false;
+  const pinIcon = emoji => window.L && L.divIcon({ className: '', html: `<div class="pinmarker"><span>${emoji}</span></div>`, iconSize: [34, 34], iconAnchor: [17, 32] });
+  function drawMap(cur) {
+    const el = document.querySelector('#trackMap'); if (!el) return;
+    const rest = (cur.restaurant_lat && cur.restaurant_lng) ? [cur.restaurant_lat, cur.restaurant_lng] : null;
+    const cust = (cur.customer_lat && cur.customer_lng) ? [cur.customer_lat, cur.customer_lng]
+      : (userLoc ? [userLoc.lat, userLoc.lng] : null);
+    const rider = (cur.rider_lat && cur.rider_lng) ? [cur.rider_lat, cur.rider_lng] : null;
+    if (!window.L) { el.innerHTML = '<div class="mapfallback">Map load nahi ho paya 😅 Status neeche live dikh raha hai.</div>'; return; }
+    if (!map) {
+      const center = rider || rest || cust || [VIJAY_NAGAR.lat, VIJAY_NAGAR.lng];
+      map = L.map(el).setView(center, 14);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+      setTimeout(() => map && map.invalidateSize(), 250);
+    }
+    const put = (key, pos, icon, label) => {
+      if (!pos) { if (markers[key]) { map.removeLayer(markers[key]); delete markers[key]; } return; }
+      if (markers[key]) markers[key].setLatLng(pos);
+      else markers[key] = L.marker(pos, icon ? { icon } : {}).addTo(map).bindPopup(`<div class="mappop"><b>${label}</b></div>`);
+    };
+    put('rest', rest, pinIcon(cur.restaurant_emoji || '🍽️'), (cur.restaurant_emoji || '🍽️') + ' ' + cur.restaurant_name);
+    put('cust', cust, L.divIcon({ className: '', html: '<div class="custmarker"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), '🏠 Tumhara ghar');
+    put('rider', rider, L.divIcon({ className: '', html: '<div class="ridermarker">🛵</div>', iconSize: [38, 38], iconAnchor: [19, 19] }), '🛵 Rider yaha hai' + (cur.rider_name ? ' — ' + cur.rider_name : ''));
+    const pts = [rest, cust, rider].filter(Boolean);
+    if (line) { map.removeLayer(line); line = null; }
+    if (pts.length > 1) line = L.polyline(pts, { color: '#ff6a00', weight: 3, dashArray: '6 6', opacity: .8 }).addTo(map);
+    if (!fitted && pts.length > 1) { map.fitBounds(pts, { padding: [36, 36] }); fitted = true; }
+    else if (rider && cur.status === 'picked_up') map.panTo(rider);
+    // Rider wali line: distance + status text
+    const rt = document.querySelector('#trkRider'); if (!rt) return;
+    if (rider && cust) {
+      const d = haversineKm(rider[0], rider[1], cust[0], cust[1]);
+      rt.innerHTML = `🛵 <b>Rider yaha hai</b> — tumse <b>${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}</b> door hai`;
+    } else if (rider && rest) {
+      const d = haversineKm(rider[0], rider[1], rest[0], rest[1]);
+      rt.innerHTML = `🛵 <b>Rider yaha hai</b> — restaurant se <b>${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}</b> door hai`;
+    } else if (cur.rider_name && !['delivered','rejected','cancelled'].includes(cur.status)) {
+      rt.innerHTML = '🛵 Rider location jald dikhegi — rider ke phone par location ON hote hi map par dot aa jayega.';
+    } else if (!cur.rider_name && !['delivered','rejected','cancelled'].includes(cur.status)) {
+      rt.innerHTML = '🛵 Rider assign hote hi uski live location map par dikhegi.';
+    } else rt.innerHTML = '';
+  }
   const draw = cur => {
+    const head = document.querySelector('#trkHead'); if (!head) return;
     const stage = STAGE[cur.status] ?? -1;
-    sheet(`<h2>🛵 Live Tracking</h2>
-    <p><b>Order #${cur.id}</b> · ${cur.restaurant_name} · ₹${cur.total} · ${cur.payment.toUpperCase()}</p>
-    <p class="meta">${STATUS_LABEL[cur.status] || cur.status}${cur.rider_name ? ' · Rider: <b>' + cur.rider_name + '</b> 🛵' : ''}</p>
-    ${['rejected','cancelled'].includes(cur.status)
+    head.innerHTML = `<b>Order #${cur.id}</b> · ${cur.restaurant_name} · ₹${cur.total} · ${cur.payment.toUpperCase()}`;
+    document.querySelector('#trkStatus').innerHTML =
+      (STATUS_LABEL[cur.status] || cur.status) + (cur.rider_name ? ' · Rider: <b>' + cur.rider_name + '</b> 🛵' : '');
+    document.querySelector('#trkBody').innerHTML = ['rejected','cancelled'].includes(cur.status)
       ? '<div class="demo">Ye order aage nahi badhega. Doosra restaurant try karo.</div>'
       : `<div class="timeline">${steps.map((x, i) => `<div class="${i <= stage ? 'done' : ''}">${x}</div>`).join('')}</div>
-         <p class="meta">Status restaurant/rider panel se live update hota hai.</p>
-         ${(() => { const r = restaurants.find(x => x.id === cur.restaurant_id); return r && r.lat ? `<a class="dirbtn" target="_blank" rel="noopener" href="${directionsUrl(r)}">🗺️ Restaurant tak ka raasta (Map)</a>` : ''; })()}`}
-    <button class="cta" onclick="closeSheet();showOrders()">Orders Dekho</button>`);
+         <p class="meta">Status aur rider location live update hoti hai (har 4 second).</p>`;
+    drawMap(cur);
   };
   draw(o);
   const iv = setInterval(async () => {
-    if ($('#sheet').classList.contains('hidden')) return clearInterval(iv);
+    if ($('#sheet').classList.contains('hidden')) { clearInterval(iv); if (map) { map.remove(); map = null; } return; }
     try { const { order } = await api('/api/orders/' + o.id); draw(order);
       if (['delivered','rejected','cancelled'].includes(order.status)) clearInterval(iv);
     } catch { clearInterval(iv); }
