@@ -437,6 +437,17 @@ const COUPONS = {
 };
 
 for (const c of Object.values(COUPONS)) { if (c.active === undefined) c.active = true; if (c.auto === undefined) c.auto = true; }
+// Generic customization add-ons (apne khud ke, kisi company se copy nahi)
+const ADDONS = [
+  { id:'extra_cheese', name:'Extra Cheese', price:40 }, { id:'extra_paneer', name:'Extra Paneer', price:60 },
+  { id:'extra_butter', name:'Extra Butter', price:20 }, { id:'extra_sauce', name:'Extra Sauce / Chutney', price:20 },
+  { id:'extra_onion', name:'Extra Pyaaz', price:15 }, { id:'jain', name:'Jain (bina pyaaz-lahsun)', price:0 },
+  { id:'less_spicy', name:'Kam Teekha', price:0 }, { id:'more_spicy', name:'Zyada Teekha', price:0 },
+];
+const addonById = id => ADDONS.find(a=>a.id===id);
+function dishAddons(d){ return ADDONS.filter(a=> a.id!=='extra_paneer' || d.is_veg).map(a=>({...a})); }
+const pubDish = d => ({...d, addons:dishAddons(d)});
+const supportTickets=[]; let supportSeq=0;
 
 // ---------- Optional PostgreSQL persistence ----------
 let pool = null, dbMode = 'in-memory (demo)';
@@ -445,7 +456,7 @@ if (process.env.DATABASE_URL) {
     const { Pool } = require('pg');
     pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false } });
     pool.query(`CREATE TABLE IF NOT EXISTS pw_users(phone TEXT PRIMARY KEY, name TEXT, created_at TIMESTAMPTZ DEFAULT now());
-      CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_id INT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_name TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_loc_at TIMESTAMPTZ; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS wallet NUMERIC DEFAULT 0; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referral_code TEXT; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referred_by TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS wallet_used NUMERIC DEFAULT 0; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS city TEXT DEFAULT 'indore'; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS external_courier TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS courier_ref TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS courier_fee NUMERIC; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS external_courier_at TIMESTAMPTZ;
+      CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_id INT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_name TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_loc_at TIMESTAMPTZ; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS wallet NUMERIC DEFAULT 0; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referral_code TEXT; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referred_by TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS wallet_used NUMERIC DEFAULT 0; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS city TEXT DEFAULT 'indore'; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS external_courier TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS courier_ref TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS courier_fee NUMERIC; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS external_courier_at TIMESTAMPTZ; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS tip NUMERIC DEFAULT 0; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS instructions TEXT;
       CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, city_tier TEXT, status TEXT DEFAULT 'new', created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS city_tier TEXT; ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'new'; CREATE TABLE IF NOT EXISTS pw_admin_state(key TEXT PRIMARY KEY, data JSONB, updated_at TIMESTAMPTZ DEFAULT now());`)
       .then(async () => { dbMode = 'PostgreSQL'; console.log('PostgreSQL connected'); await loadAdminState(); })
       .catch(e => { console.error('PG init failed, in-memory fallback:', e.message); pool = null; });
@@ -632,7 +643,7 @@ function setStatus(order, status, force = false) {
   if (['delivered', 'cancelled', 'rejected'].includes(status)) notifyOrder(order, status);
   return order;
 }
-const pubRest = r => { const { pin, ...rest } = r; return rest; };
+const pubRest = r => { const { pin, ...rest } = r; const ds=DISHES.filter(d=>d.restaurant_id===r.id); return {...rest, pure_veg: ds.length>0 && ds.every(d=>d.is_veg), veg_dish_count:ds.filter(d=>d.is_veg).length, dish_count:ds.length}; };
 const pubRider = r => { const { pin, ...rest } = r; return rest; };
 // Order response me restaurant + rider live location jodo (customer/rider/admin tracking map ke liye)
 // Order ki city: order par saved city, warna uske restaurant ki city, warna Indore (purane orders).
@@ -660,7 +671,9 @@ function pubOrder(o, audience) {
     restaurant_emoji: r ? r.emoji : '🍽️',
     rider_lat: loc ? loc.lat : (o.rider_lat != null ? Number(o.rider_lat) : null),
     rider_lng: loc ? loc.lng : (o.rider_lng != null ? Number(o.rider_lng) : null),
-    rider_loc_at: loc ? loc.at : (o.rider_loc_at || null) };
+    rider_loc_at: loc ? loc.at : (o.rider_loc_at || null), tip: round2(o.tip), instructions:o.instructions||'',
+    eta_at: o.eta_at || (o.created_at ? new Date(new Date(o.created_at).getTime()+(Number(o.eta_mins)||30)*60000).toISOString() : null) };
+  out.eta_remaining_mins = ['delivered','cancelled','rejected'].includes(o.status) ? 0 : Math.max(0, Math.ceil((new Date(out.eta_at)-Date.now())/60000));
   // Customer/rider ko bahar ke courier (Rapido/Porter) ki jaankari kabhi nahi —
   // unke liye ye sirf Parcelwalaa delivery hai. Admin/restaurant/city-admin internal hai.
   if (audience === 'customer' || audience === 'rider') {
@@ -720,8 +733,12 @@ function bill(items, couponCode, opts = {}) {
     if (lines.length && lines[0].restaurant_id !== d.restaurant_id)
       throw new Error('Ek order me ek hi restaurant ki dishes rakho');
     const qty = Math.max(1, Math.min(20, Number(it.quantity) || 1));
-    subtotal += d.price * qty;
-    lines.push({ dishId: d.id, name: d.name, price: d.price, quantity: qty, restaurant_id: d.restaurant_id });
+    const addonIds=[...new Set(Array.isArray(it.addons)?it.addons:[])];
+    const addons=addonIds.map(id=>{const a=addonById(String(id)); if(!a) throw new Error('Add-on galat hai: '+id); return {...a};});
+    const addonTotal=addons.reduce((x,a)=>x+a.price,0);
+    const unit=d.price+addonTotal;
+    subtotal += unit * qty;
+    lines.push({ dishId: d.id, name: d.name, price: unit, base_price:d.price, addons, addon_total:addonTotal, quantity: qty, restaurant_id: d.restaurant_id });
   }
   if (!lines.length) throw new Error('Cart khali hai');
   const billRest = RESTAURANTS.find(r => r.id === lines[0].restaurant_id);
@@ -758,9 +775,17 @@ function bill(items, couponCode, opts = {}) {
     discount = best.discount; delivery = best.delivery_fee;
   }
   const taxes = Math.round(subtotal * 0.05);
-  const out = { lines, subtotal, delivery_fee: delivery, taxes, discount,
-    total: subtotal + delivery + taxes - discount, coupon,
-    coupon_saving: discount + (deliveryBase - delivery), coupon_auto: couponAuto };
+  let tip = Number(opts.tip)||0;
+  if (!Number.isFinite(tip) || tip<0 || tip>200) throw new Error('Rider tip ₹0–₹200 ke beech rakho');
+  tip = Math.round(tip);
+  const FREE_DELIVERY_ABOVE=499;
+  const out = { lines, subtotal, delivery_fee: delivery, delivery_base:deliveryBase, taxes, discount, tip,
+    total: subtotal + delivery + taxes - discount + tip, coupon,
+    coupon_saving: discount + (deliveryBase - delivery), coupon_auto: couponAuto,
+    savings: discount + (deliveryBase - delivery),
+    free_delivery_above:FREE_DELIVERY_ABOVE,
+    amount_to_free_delivery: Math.max(0,FREE_DELIVERY_ABOVE-subtotal),
+    free_delivery_progress: Math.min(100, Math.round(subtotal/FREE_DELIVERY_ABOVE*100)) };
   if (opts.autoCoupon || opts.suggestBest) out.best_coupon = bestCoupon;
   return out;
 }
@@ -778,7 +803,7 @@ app.get('/api/restaurants', (req, res) => {
 app.get('/api/restaurants/:id', (req, res) => {
   const r = RESTAURANTS.find(x => x.id === Number(req.params.id));
   if (!r || r.disabled) return res.status(404).json({ ok: false, error: 'Restaurant nahi mila' });
-  res.json({ ok: true, restaurant: pubRest(r), dishes: DISHES.filter(d => d.restaurant_id === r.id) });
+  res.json({ ok: true, restaurant: pubRest(r), dishes: DISHES.filter(d => d.restaurant_id === r.id).map(pubDish) });
 });
 app.get('/api/search', (req, res) => {
   const q = String(req.query.q || '').toLowerCase();
@@ -787,12 +812,12 @@ app.get('/api/search', (req, res) => {
   res.json({ ok: true, city: city || null,
     restaurants: RESTAURANTS.filter(r => !r.disabled && (!city || r.city === city) && (r.name + r.cuisines).toLowerCase().includes(q)).map(pubRest),
     dishes: DISHES.filter(d => { const rr = RESTAURANTS.find(r => r.id === d.restaurant_id); return rr && !rr.disabled; }).filter(d => (!city || restCity(d.restaurant_id) === city) && (d.name + d.category + d.description).toLowerCase().includes(q))
-      .map(d => ({ ...d, city: restCity(d.restaurant_id), restaurant_name: RESTAURANTS.find(r => r.id === d.restaurant_id).name })) });
+      .map(d => ({ ...pubDish(d), city: restCity(d.restaurant_id), restaurant_name: RESTAURANTS.find(r => r.id === d.restaurant_id).name })) });
 });
 app.get('/api/coupons', (req, res) => res.json({ ok: true, coupons: Object.values(COUPONS).filter(c => c.active !== false) }));
 app.post('/api/coupons/apply', async (req, res) => {
   try {
-    const b = bill(req.body.items, req.body.couponCode, { autoCoupon: !!req.body.autoCoupon, suggestBest: true });
+    const b = bill(req.body.items, req.body.couponCode, { autoCoupon: !!req.body.autoCoupon, suggestBest: true, tip:req.body.tip });
     if (req.phone) { // login hai to wallet preview bhi (additive — purane fields waise ke waise)
       const u = ensureUser(req.phone);
       if (pool) await syncUserFromDb(u);
@@ -877,7 +902,7 @@ app.post('/api/favourites/toggle', needAuth, (req, res) => {
 
 app.post('/api/orders', needAuth, async (req, res) => {
   try {
-    const b = bill(req.body.items, req.body.couponCode, { autoCoupon: !!req.body.autoCoupon });
+    const b = bill(req.body.items, req.body.couponCode, { autoCoupon: !!req.body.autoCoupon, tip:req.body.tip });
     const restaurant_id = b.lines[0].restaurant_id;
     const restObj = RESTAURANTS.find(r => r.id === restaurant_id);
     const u = ensureUser(req.phone);
@@ -890,15 +915,15 @@ app.post('/api/orders', needAuth, async (req, res) => {
     const order = { id: ++orderSeq, phone: req.phone, restaurant_id, city: restObj.city || 'indore',
       restaurant_name: RESTAURANTS.find(r => r.id === restaurant_id).name,
       items: b.lines, subtotal: b.subtotal, delivery_fee: b.delivery_fee, taxes: b.taxes,
-      discount: b.discount, total: round2(Math.max(0, b.total - wallet_used)), wallet_used, wallet_refunded: false, coupon: b.coupon,
+      discount: b.discount, tip:b.tip, instructions:String(req.body.instructions||'').slice(0,300), total: round2(Math.max(0, b.total - wallet_used)), wallet_used, wallet_refunded: false, coupon: b.coupon,
       payment: req.body.paymentMethod || 'cod', address: req.body.address || '',
       customer_lat: (Number.isFinite(Number(req.body.customerLat)) && Math.abs(Number(req.body.customerLat)) <= 90 && req.body.customerLat !== undefined && req.body.customerLat !== null) ? Number(req.body.customerLat) : null,
       customer_lng: (Number.isFinite(Number(req.body.customerLng)) && Math.abs(Number(req.body.customerLng)) <= 180 && req.body.customerLng !== undefined && req.body.customerLng !== null) ? Number(req.body.customerLng) : null,
-      status: 'placed', rider_id: null, rider_name: null, external_courier: null, courier_ref: null, courier_fee: null, external_courier_at: null, status_history: [{ status: 'placed', at: new Date().toISOString() }], eta_mins: restObj.delivery_mins + (restObj.is_busy ? 10 : 0),
+      status: 'placed', rider_id: null, rider_name: null, external_courier: null, courier_ref: null, courier_fee: null, external_courier_at: null, status_history: [{ status: 'placed', at: new Date().toISOString() }], eta_mins: restObj.delivery_mins + (restObj.is_busy ? 10 : 0), eta_at:new Date(Date.now()+(restObj.delivery_mins+(restObj.is_busy?10:0))*60000).toISOString(),
       created_at: new Date().toISOString() };
     if (pool) {
-      const r = await pool.query('INSERT INTO pw_orders(phone,restaurant_id,items,subtotal,delivery_fee,taxes,discount,total,coupon,payment,address,status,customer_lat,customer_lng,wallet_used,city) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id',
-        [order.phone, restaurant_id, JSON.stringify(b.lines), b.subtotal, b.delivery_fee, b.taxes, b.discount, order.total, b.coupon, order.payment, order.address, 'placed', order.customer_lat, order.customer_lng, wallet_used, order.city]);
+      const r = await pool.query('INSERT INTO pw_orders(phone,restaurant_id,items,subtotal,delivery_fee,taxes,discount,total,coupon,payment,address,status,customer_lat,customer_lng,wallet_used,city,tip,instructions) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id',
+        [order.phone, restaurant_id, JSON.stringify(b.lines), b.subtotal, b.delivery_fee, b.taxes, b.discount, order.total, b.coupon, order.payment, order.address, 'placed', order.customer_lat, order.customer_lng, wallet_used, order.city, b.tip, order.instructions]);
       order.id = r.rows[0].id;
     }
     orders.unshift(order);
@@ -915,6 +940,29 @@ app.get('/api/orders/:id', needAuth, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id) && x.phone === req.phone);
   if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
   res.json({ ok: true, order: pubOrder(o, 'customer') });
+});
+app.post('/api/orders/:id/reorder', needAuth, (req,res)=>{
+  const o=orders.find(x=>x.id===Number(req.params.id)&&x.phone===req.phone);
+  if(!o) return res.status(404).json({ok:false,error:'Order nahi mila'});
+  const items=[], unavailable=[];
+  for(const it of o.items||[]){ const d=DISHES.find(x=>x.id===Number(it.dishId)); const r=d&&RESTAURANTS.find(x=>x.id===d.restaurant_id);
+    if(!d||!d.available||!r||r.disabled||!r.is_open){unavailable.push(it.name);continue;}
+    items.push({dish:{...pubDish(d),city:r.city||'indore',restaurant_name:r.name},quantity:it.quantity,addons:(it.addons||[]).map(a=>a.id).filter(id=>addonById(id))}); }
+  res.json({ok:true,items,unavailable,restaurant_id:o.restaurant_id});
+});
+app.post('/api/orders/:id/support', needAuth, (req,res)=>{
+  const o=orders.find(x=>x.id===Number(req.params.id)&&x.phone===req.phone);
+  if(!o) return res.status(404).json({ok:false,error:'Order nahi mila'});
+  const issue=String(req.body.issue||'Help chahiye').slice(0,200), target=['restaurant','rider','parcelwalaa'].includes(req.body.target)?req.body.target:'parcelwalaa';
+  const t={id:++supportSeq,order_id:o.id,phone:req.phone,target,issue,status:'open',created_at:new Date().toISOString()};
+  supportTickets.unshift(t);
+  res.json({ok:true,ticket:t,message:'Parcelwalaa support ko bhej diya ✅ Order #'+o.id+' par hum jald madad karenge. Number privacy ke liye chat se hi baat hogi.'});
+});
+app.get('/api/notifications', needAuth, (req,res)=>{
+  const mine=orders.filter(o=>o.phone===req.phone).slice(0,10);
+  const notes=mine.map(o=>({type:'order',title:'Order #'+o.id+' · '+o.status,body:o.restaurant_name+' · ₹'+o.total,at:o.updated_at||o.created_at,order_id:o.id}));
+  Object.values(COUPONS).filter(c=>c.active!==false).forEach(c=>notes.push({type:'offer',title:'🎟️ '+c.code,body:c.description+' · Min ₹'+c.min,at:null}));
+  res.json({ok:true,notifications:notes});
 });
 app.post('/api/orders/:id/cancel', needAuth, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id) && x.phone === req.phone);
@@ -1726,7 +1774,7 @@ app.post('/api/parcel-ai', (req, res) => {
     if (msg.includes(cat)) { const f = poolD.filter(d => (d.category + d.name).toLowerCase().includes(cat === 'south' ? 'south' : cat)); if (f.length) poolD = f; }
   if (budget) { const f = poolD.filter(d => d.price <= budget); if (f.length) poolD = f; }
   poolD.sort((a, b) => (b.is_bestseller - a.is_bestseller) || (budget ? b.price - a.price : a.price - b.price));
-  const picks = poolD.slice(0, 3).map(d => ({ ...d, restaurant_name: RESTAURANTS.find(r => r.id === d.restaurant_id).name }));
+  const picks = poolD.slice(0, 3).map(d => ({ ...pubDish(d), restaurant_name: RESTAURANTS.find(r => r.id === d.restaurant_id).name }));
   const reply = picks.length
     ? `Bilkul! ${budget ? '₹' + budget + ' ke andar ' : ''}ye best options hain 👇 ${picks.map(p => `${p.name} ₹${p.price} (${p.restaurant_name})`).join(', ')}. Neeche ADD dabakar cart me daal lo, PARCEL50 coupon se extra bachat hogi!`
     : 'Sorry, iske liye kuch nahi mila. Pizza, biryani, burger ya dosa try karo?';

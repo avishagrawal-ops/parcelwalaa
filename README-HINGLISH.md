@@ -315,3 +315,6 @@ hain aur checkout address me Rau prefill rehta hai. Asli GPS milte hi wahi
 location default ko override kar deti hai; doosra city select karne par Rau
 default nahi lagta. Order ke saath GPS coordinates sirf asli GPS se jate hain,
 default Rau ke coordinates order me nahi bheje jate.
+
+## Competitor compare improvements (2026-12-17)
+Swiggy/Zomato/Blinkit ke public feature patterns se compare karke (design/text copy nahi): Veg Only + sort/filter chips (rating, jaldi, sasta, offers, Rating 4+, 30 min), trending search chips, Order Again strip + reorder, Pure Veg badge, dish Customize add-ons (extra cheese/paneer/butter/sauce, Jain, kam/zyada teekha), cart me free-delivery progress bar, kul bachat, rider tip, restaurant note + no-contact delivery, tracking me ETA countdown + help/support chat (number privacy ke liye chat), profile me Notifications aur Saved Addresses.
