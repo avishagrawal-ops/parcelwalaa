@@ -616,10 +616,9 @@ const STATUS_LABEL = { placed:'Order placed ✅', accepted:'Restaurant ne accept
   ready:'Ready hai, rider aa raha hai 📦', picked_up:'Rider nikal gaya 🛵', delivered:'Delivered 🎉',
   rejected:'Restaurant ne reject kar diya ❌', cancelled:'Order cancelled 🚫' };
 const STAGE = { placed:0, accepted:1, preparing:2, ready:3, picked_up:4, delivered:5 };
-// External courier (Rapido/Porter) ho to customer ko wahi naam + booking ref dikhao.
+// Customer ko hamesha Parcelwalaa rider hi dikhega — bahar ka courier internal hai.
 function orderStatusLabel(o) {
-  if (o && o.external_courier && o.status === 'picked_up')
-    return o.external_courier + ' rider aa raha hai 🛵' + (o.courier_ref ? ' · Ref: ' + o.courier_ref : '');
+  if (o && o.status === 'picked_up') return 'Parcelwalaa rider aa raha hai 🛵';
   return STATUS_LABEL[o.status] || o.status;
 }
 function showTracking(o) {
@@ -667,10 +666,8 @@ function showTracking(o) {
     } else if (rider && rest) {
       const d = haversineKm(rider[0], rider[1], rest[0], rest[1]);
       rt.innerHTML = `🛵 <b>Rider yaha hai</b> — restaurant se <b>${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}</b> door hai`;
-    } else if (cur.external_courier && !['delivered','rejected','cancelled'].includes(cur.status)) {
-      rt.innerHTML = '🛵 <b>' + cur.external_courier + ' rider aa raha hai</b>' +
-        (cur.courier_ref ? ' — Booking ref: <b>' + cur.courier_ref + '</b>' : '') +
-        '. Is courier ki live location map par nahi dikhti, khana jald pahunch jayega.';
+    } else if (cur.status === 'picked_up') {
+      rt.innerHTML = '🛵 <b>Parcelwalaa rider aa raha hai</b> — order nikal gaya hai, khana jald pahunch jayega.';
     } else if (cur.rider_name && !['delivered','rejected','cancelled'].includes(cur.status)) {
       rt.innerHTML = '🛵 Rider location jald dikhegi — rider ke phone par location ON hote hi map par dot aa jayega.';
     } else if (!cur.rider_name && !['delivered','rejected','cancelled'].includes(cur.status)) {

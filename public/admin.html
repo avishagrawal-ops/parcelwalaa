@@ -622,8 +622,7 @@ async function copyCourierText(kind){
 }
 async function openCourier(id){
  try{const j=await api('/api/admin/orders/'+id);const o=j.order;courierOrder=o;courierTexts=courierBuild(o);
-  const waText='Namaste! 🙏 Parcelwalaa Order #'+o.id+' nikal gaya hai 🛵 '+(o.external_courier||'Rapido')+' rider khana lekar aa raha hai.'+
-   (o.courier_ref?' Booking ref: '+o.courier_ref+'.':'')+' Thodi der me pahunch jayega. Dhanyavaad!';
+  const waText='Namaste! 🙏 Parcelwalaa Order #'+o.id+' nikal gaya hai 🛵 Parcelwalaa rider khana lekar aa raha hai. Thodi der me pahunch jayega. Dhanyavaad!';
   const wa='https://wa.me/91'+String(o.phone||'').replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent(waText);
   openModal('<div class="row"><h2>🛵 Rapido / Porter se bhejo</h2><span class="badge st-'+o.status+'">'+(LABEL[o.status]||o.status)+'</span></div>'+
   '<p class="muted" style="margin-top:8px">Order <b>#'+o.id+'</b> · '+esc(courierTexts.items)+' · <b>₹'+o.total+'</b><br>'+esc(courierTexts.collect)+'</p>'+

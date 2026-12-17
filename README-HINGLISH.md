@@ -233,7 +233,8 @@ nahi hota — booking unke app me haath se hoti hai, panel bas kaam asaan karta 
    Note me COD amount likho (sheet me saaf likha aata hai), ya **Copy full details** paste kar do.
 3. Rider book ho jaye to sheet me courier (Rapido/Porter/Other), booking ref aur fee
    likhkar **"External courier bheja — mark karo"** dabao.
-4. Order `picked_up` ho jayega, customer ko tracking me "Rapido rider aa raha hai"
-   + booking ref dikhega (bahar ke courier ki live map location nahi dikhti).
+4. Order `picked_up` ho jayega. Customer ko Rapido/Porter ka naam ya booking ref
+   KABHI nahi dikhega — use sirf "Parcelwalaa rider aa raha hai" dikhega.
+   Courier ki jaankari sirf Admin/Restaurant panel ke andar rehti hai.
 5. Khana pahunch jaye to Restaurant panel / Admin se **Delivered** mark karo.
 Database hai to courier naam/ref/fee `pw_orders` me save rehta hai.

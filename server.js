@@ -476,12 +476,12 @@ function orderCity(o) {
   const r = RESTAURANTS.find(x => x.id === Number(o.restaurant_id));
   return (r && r.city) || 'indore';
 }
-function pubOrder(o) {
+function pubOrder(o, audience) {
   if (!o) return o;
   const r = RESTAURANTS.find(x => x.id === Number(o.restaurant_id));
   const loc = o.rider_id ? riderLocations.get(Number(o.rider_id)) : null;
   const cityObj = cityById(orderCity(o));
-  return { ...o, city: orderCity(o), wallet_used: round2(o.wallet_used), rating: o.rating || null, review: o.review || null,
+  const out = { ...o, city: orderCity(o), wallet_used: round2(o.wallet_used), rating: o.rating || null, review: o.review || null,
     restaurant_name: o.restaurant_name || (r ? r.name : ('Restaurant ' + o.restaurant_id)),
     customer_name: (users.get(o.phone) || {}).name || null,
     external_courier: o.external_courier || null, courier_ref: o.courier_ref || null,
@@ -493,8 +493,15 @@ function pubOrder(o) {
     rider_lat: loc ? loc.lat : (o.rider_lat != null ? Number(o.rider_lat) : null),
     rider_lng: loc ? loc.lng : (o.rider_lng != null ? Number(o.rider_lng) : null),
     rider_loc_at: loc ? loc.at : (o.rider_loc_at || null) };
+  // Customer/rider ko bahar ke courier (Rapido/Porter) ki jaankari kabhi nahi —
+  // unke liye ye sirf Parcelwalaa delivery hai. Admin/restaurant/city-admin internal hai.
+  if (audience === 'customer' || audience === 'rider') {
+    delete out.external_courier; delete out.courier_ref;
+    delete out.courier_fee; delete out.external_courier_at;
+  }
+  return out;
 }
-const pubOrders = list => list.map(pubOrder);
+const pubOrders = (list, audience) => list.map(o => pubOrder(o, audience));
 // ---------- External courier (Rapido/Porter manual booking helper) ----------
 // Rapido/Porter auto-book API nahi hai — panel se details copy karke unke app me
 // Parcel book hota hai, phir yaha mark karne par order picked_up ho jata hai.
@@ -708,21 +715,21 @@ app.post('/api/orders', needAuth, async (req, res) => {
       await persistUserWallet(u);
     }
     notifyOrder(order, 'placed'); // mail fire-and-forget hai, order iska wait nahi karega
-    res.json({ ok: true, order, wallet: round2(u.wallet) });
+    res.json({ ok: true, order: pubOrder(order, 'customer'), wallet: round2(u.wallet) });
   } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
-app.get('/api/orders', needAuth, (req, res) => res.json({ ok: true, orders: pubOrders(orders.filter(o => o.phone === req.phone)) }));
+app.get('/api/orders', needAuth, (req, res) => res.json({ ok: true, orders: pubOrders(orders.filter(o => o.phone === req.phone), 'customer') }));
 app.get('/api/orders/:id', needAuth, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id) && x.phone === req.phone);
   if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
-  res.json({ ok: true, order: pubOrder(o) });
+  res.json({ ok: true, order: pubOrder(o, 'customer') });
 });
 app.post('/api/orders/:id/cancel', needAuth, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id) && x.phone === req.phone);
   if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
   if (!['placed','accepted'].includes(o.status))
     return res.status(400).json({ ok: false, error: 'Khana banna shuru ho gaya hai, ab cancel nahi hoga' });
-  try { setStatus(o, 'cancelled'); res.json({ ok: true, order: o }); }
+  try { setStatus(o, 'cancelled'); res.json({ ok: true, order: pubOrder(o, 'customer') }); }
   catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
 
@@ -735,7 +742,7 @@ app.post('/api/orders/:id/rate', needAuth, (req, res) => {
     return res.status(400).json({ ok: false, error: 'Rating 1 se 5 star ke beech daalo ⭐' });
   o.rating = rating;
   if ((req.body || {}).review !== undefined) o.review = String(req.body.review || '').trim().slice(0, 500);
-  res.json({ ok: true, order: pubOrder(o) });
+  res.json({ ok: true, order: pubOrder(o, 'customer') });
 });
 
 // ---------- Restaurant panel ----------
@@ -770,7 +777,7 @@ app.post('/api/restaurant/orders/:id/external-courier', needRestaurant, (req, re
   if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
   try { markExternalCourier(o, req.body || {});
     res.json({ ok: true, order: pubOrder(o),
-      message: `Order #${o.id} ${o.external_courier} se bhej diya 🛵${o.courier_ref ? ' Ref: ' + o.courier_ref : ''} — customer ko tracking me dikh jayega` }); }
+      message: `Order #${o.id} ${o.external_courier} se bhej diya 🛵${o.courier_ref ? ' Ref: ' + o.courier_ref : ''} — customer ko sirf 'Parcelwalaa rider aa raha hai' dikhega` }); }
   catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
 app.get('/api/restaurant/menu', needRestaurant, (req, res) =>
@@ -862,7 +869,7 @@ app.get('/api/rider/available', needRider, (req, res) => {
   if (rider && rider.is_online === false) return res.json({ ok: true, online: false, orders: [] });
   // Rider ko sirf apni city ki deliveries dikhengi (Bhopal rider ko Indore order nahi)
   const myCity = (rider && rider.city) || 'indore';
-  res.json({ ok: true, online: true, city: myCity, orders: pubOrders(orders.filter(o => o.status === 'ready' && !o.rider_id && orderCity(o) === myCity)) });
+  res.json({ ok: true, online: true, city: myCity, orders: pubOrders(orders.filter(o => o.status === 'ready' && !o.rider_id && orderCity(o) === myCity), 'rider') });
 });
 app.post('/api/rider/orders/:id/accept', needRider, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id));
@@ -877,19 +884,19 @@ app.post('/api/rider/orders/:id/accept', needRider, (req, res) => {
   const rider = RIDERS.find(r => r.id === req.riderId);
   o.rider_id = rider.id; o.rider_name = rider.name; o.updated_at = new Date().toISOString();
   if (pool) pool.query('UPDATE pw_orders SET rider_id=$1, rider_name=$2 WHERE id=$3', [rider.id, rider.name, o.id]).catch(() => {});
-  res.json({ ok: true, order: o });
+  res.json({ ok: true, order: pubOrder(o, 'rider') });
 });
 app.get('/api/rider/orders', needRider, (req, res) => {
   const mine = orders.filter(o => o.rider_id === req.riderId);
   const delivered = mine.filter(o => o.status === 'delivered').length;
-  res.json({ ok: true, orders: pubOrders(mine), delivered_count: delivered, earnings: delivered * RIDER_PAY_PER_ORDER, pay_per_order: RIDER_PAY_PER_ORDER });
+  res.json({ ok: true, orders: pubOrders(mine, 'rider'), delivered_count: delivered, earnings: delivered * RIDER_PAY_PER_ORDER, pay_per_order: RIDER_PAY_PER_ORDER });
 });
 app.post('/api/rider/orders/:id/status', needRider, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id) && x.rider_id === req.riderId);
   if (!o) return res.status(404).json({ ok: false, error: 'Ye order tumhara nahi hai' });
   if (!['picked_up','delivered'].includes(req.body.status))
     return res.status(400).json({ ok: false, error: 'Rider ye status nahi de sakta' });
-  try { setStatus(o, req.body.status); res.json({ ok: true, order: o }); }
+  try { setStatus(o, req.body.status); res.json({ ok: true, order: pubOrder(o, 'rider') }); }
   catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
 
@@ -1105,7 +1112,7 @@ app.post('/api/admin/orders/:id/external-courier', needAdmin, async (req, res) =
   if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
   try { markExternalCourier(o, req.body || {});
     res.json({ ok: true, order: pubOrder(o),
-      message: `Order #${o.id} ${o.external_courier} se bhej diya 🛵${o.courier_ref ? ' Ref: ' + o.courier_ref : ''} — customer ko tracking me dikh jayega` }); }
+      message: `Order #${o.id} ${o.external_courier} se bhej diya 🛵${o.courier_ref ? ' Ref: ' + o.courier_ref : ''} — customer ko sirf 'Parcelwalaa rider aa raha hai' dikhega` }); }
   catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
 
