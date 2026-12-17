@@ -2,6 +2,7 @@ const $ = s => document.querySelector(s);
 let restaurants = [], cart = new Map(), favourites = new Set(), token = localStorage.getItem('pw_token') || '', phone = localStorage.getItem('pw_phone') || '';
 let currentRest = null, coupon = '', payment = 'cod', activeCat = 'All', searchQ = '';
 let coupons = [], offerIdx = 0, offerTimer = null;
+let pendingCheckout = null, placingOrder = false; // login ke baad wahi order auto-place karne ke liye
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---- Location (customer ki GPS location, localStorage me yaad rehti hai) ----
 let userLoc = null; try { userLoc = JSON.parse(localStorage.getItem('pw_loc') || 'null'); } catch {}
@@ -312,19 +313,40 @@ async function showCart() {
     <div class="pay">${[['cod','💵 COD'],['upi','📱 UPI'],['card','💳 Card']].map(([v, l]) =>
       `<button class="${payment === v ? 'active' : ''}" onclick="setPay('${v}')">${l}</button>`).join('')}</div>
     <div class="demo">Demo payment: UPI/Card abhi app ke andar hi complete hota hai. Real launch par Razorpay lagega.</div>
-    <button class="cta" onclick="placeOrder()">Order Karo · ₹${bill.total}</button>`);
+    <button class="cta" id="placeBtn" onclick="placeOrder()">Order Karo · ₹${bill.total}</button>`);
 }
 window.showCart = showCart;
 window.setPay = v => { payment = v; showCart(); };
 window.applyCoupon = () => { coupon = $('#couponIn').value.trim().toUpperCase(); showCart(); };
 window.placeOrder = async () => {
-  if (!token) { closeSheet(); return showLogin(); }
+  if (placingOrder) return; // double tap / double submit rokne ke liye
+  const addrEl = $('#addr');
+  const intent = {
+    items: [...cart.values()].map(x => ({ dishId: x.dish.id, quantity: x.qty })),
+    couponCode: coupon || undefined, paymentMethod: payment,
+    address: addrEl ? addrEl.value : (pendingCheckout ? pendingCheckout.address : ''),
+    customerLat: userLoc ? userLoc.lat : undefined, customerLng: userLoc ? userLoc.lng : undefined
+  };
+  if (!intent.items.length) return toast('Cart khali hai — pehle kuch tasty add karo 😋');
+  if (!token) { // order yaad rakho, login hote hi wahi order auto-place hoga
+    pendingCheckout = intent;
+    toast('Login kar lo — login hote hi tumhara order apne aap place ho jayega ✅');
+    return showLogin();
+  }
+  placingOrder = true;
+  const btn = $('#placeBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Order place ho raha hai… ⏳'; }
   try {
-    const items = [...cart.values()].map(x => ({ dishId: x.dish.id, quantity: x.qty }));
-    const { order } = await api('/api/orders', { method: 'POST', body: JSON.stringify({ items, couponCode: coupon || undefined, paymentMethod: payment, address: $('#addr').value, customerLat: userLoc ? userLoc.lat : undefined, customerLng: userLoc ? userLoc.lng : undefined }) });
+    const { order } = await api('/api/orders', { method: 'POST', body: JSON.stringify(intent) });
+    pendingCheckout = null;
     cart.clear(); coupon = ''; renderCartBar();
+    toast('Order place ho gaya 🎉');
     showTracking(order);
-  } catch (e) { toast(e.message); }
+  } catch (e) {
+    toast(e.message);
+    // Fail ho to cart/checkout wapas kholo taaki dobara try kar sako (cart safe hai)
+    if (cartCount()) showCart();
+  } finally { placingOrder = false; }
 };
 const STATUS_LABEL = { placed:'Order placed ✅', accepted:'Restaurant ne accept kiya 👨‍🍳', preparing:'Khana ban raha hai 🍳',
   ready:'Ready hai, rider aa raha hai 📦', picked_up:'Rider nikal gaya 🛵', delivered:'Delivered 🎉',
@@ -443,24 +465,33 @@ window.showProfile = () => {
 
 // Login (OTP demo mode)
 window.showLogin = () => sheet(`<h2>📱 OTP Login</h2>
+  ${pendingCheckout ? '<div class="demo">🛒 Tumhara order ready hai — <b>login hote hi order apne aap place ho jayega</b>, dobara dabana nahi padega.</div>' : ''}
   <div class="demo"><b>Demo mode:</b> SMS provider abhi connected nahi hai, OTP screen par hi dikhega. Real launch par SMS aayega.</div>
   <input id="ph" inputmode="numeric" maxlength="10" placeholder="10 digit mobile number">
-  <button class="cta" onclick="reqOtp()">OTP Bhejo</button><div id="otpBox"></div>`);
+  <button class="cta" onclick="reqOtp()">OTP Bhejo</button><div id="otpBox"></div>
+  ${pendingCheckout ? '<button class="ghost" onclick="cancelPendingLogin()">Abhi nahi — cart par wapas</button>' : ''}`);
+window.cancelPendingLogin = () => { pendingCheckout = null; toast('Koi baat nahi, cart safe hai 🛒'); showCart(); };
 window.reqOtp = async () => {
   try {
     const j = await api('/api/auth/request-otp', { method: 'POST', body: JSON.stringify({ phone: $('#ph').value }) });
     $('#otpBox').innerHTML = `<div class="demo">Demo OTP: <b style="font-size:20px">${j.demoOtp}</b></div>
       <input id="otp" inputmode="numeric" maxlength="6" placeholder="OTP daalo">
-      <button class="cta" onclick="verifyOtp()">Verify & Login</button>`;
+      <button class="cta" id="verifyBtn" onclick="verifyOtp()">Verify & Login</button>`;
   } catch (e) { toast(e.message); }
 };
 window.verifyOtp = async () => {
+  const vb = $('#verifyBtn'); if (vb) { if (vb.disabled) return; vb.disabled = true; vb.textContent = 'Verify ho raha hai…'; }
   try {
     const j = await api('/api/auth/verify-otp', { method: 'POST', body: JSON.stringify({ phone: $('#ph').value, otp: $('#otp').value }) });
     token = j.token; phone = j.user.phone;
     localStorage.setItem('pw_token', token); localStorage.setItem('pw_phone', phone);
-    updateLoginBtn(); closeSheet(); toast('Welcome to Parcelwalaa 🎉'); loadAccount();
-  } catch (e) { toast(e.message); }
+    updateLoginBtn(); loadAccount();
+    if (pendingCheckout) { // checkout se login hua tha — wahi order abhi place karo
+      toast('Login ho gaya ✅ Order place ho raha hai…');
+      sheet('<h2>✅ Login ho gaya</h2><div class="demo">Tumhara order place ho raha hai… ⏳</div>');
+      await placeOrder();
+    } else { closeSheet(); toast('Welcome to Parcelwalaa 🎉'); }
+  } catch (e) { toast(e.message); if (vb) { vb.disabled = false; vb.textContent = 'Verify & Login'; } }
 };
 function updateLoginBtn() { $('#loginBtn').innerHTML = token ? '👤 ' + phone.slice(-4) : '👤 Login'; }
 $('#loginBtn').onclick = () => token ? showProfile() : showLogin();
