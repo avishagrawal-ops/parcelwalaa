@@ -286,9 +286,16 @@ nahi hota — booking unke app me haath se hoti hai, panel bas kaam asaan karta 
 Database hai to courier naam/ref/fee `pw_orders` me save rehta hai.
 
 ## 📍 Auto location (customer app)
-App khulte hi customer ki GPS location apne aap fetch hoti hai — bina button dabaye.
-Pehli baar browser apna permission popup dikhayega (ye browser ki suraksha hai,
-bypass nahi ho sakta); Allow karte hi area ka naam header me aata hai, paas ke
+Web/app par aate hi location maangi jati hai: permission pehle se granted na ho
+to friendly location sheet khulti hai — "📍 Apni location do, paas ke restaurant
+dikhayenge" + bada "Location Allow Karo" button (dabane par browser ka permission
+popup aata hai; ye browser ki suraksha hai, bypass nahi ho sakta) aur
+"Baad me · Rau se dekho" skip. Sheet ek session me ek hi baar dikhti hai; skip
+kare to usi visit me dobara nahi, agli visit par phir aayegi jab tak Allow na ho.
+Permission pehle se granted ho to sheet bilkul nahi — chup-chaap GPS fetch hota
+hai. Denied ho to sheet browser settings (lock icon → Site settings → Location →
+Allow) samjhati hai aur retry button deti hai. Allow karte hi area ka naam
+header me aata hai, paas ke
 restaurant pehle dikhte hain, aur sabse paas wala live city (60 km ke andar)
 apne aap select ho jata hai. Permission pehle se mili ho to har baar chup-chaap
 fetch + halka watch update chalta hai. Location mana (deny) karne par app rukta
