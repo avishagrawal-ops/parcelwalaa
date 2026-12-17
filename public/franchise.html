@@ -1,187 +1,365 @@
 <!DOCTYPE html>
-<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101013">
-<script>(function(){try{var t=localStorage.getItem('pw_theme');if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=(t==='light'?'#fff7ed':'#121212')}catch(e){document.documentElement.dataset.theme='dark'}})();</script>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#121212">
+<script>(function(){try{var t=localStorage.getItem('pw_theme');if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'}document.documentElement.dataset.theme=t;document.documentElement.classList.add('js');var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=(t==='light'?'#fff7ed':'#121212')}catch(e){document.documentElement.dataset.theme='dark';document.documentElement.classList.add('js')}})();</script>
 <title>Parcelwalaa Franchise — Apni City Me Apna Business 🤝</title>
-<meta name="description" content="Parcelwalaa ki city franchise lo — app, brand, training aur support ke saath apni city me food delivery business shuru karo.">
+<meta name="description" content="Parcelwalaa ki city franchise lo — app, brand, training aur support ke saath apni city me food delivery business shuru karo. 220+ cities available!">
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="apple-touch-icon" href="/logo.png">
 <style>
 *{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;-webkit-tap-highlight-color:transparent}
-:root{color-scheme:dark;--orange:#ff6a00;--orange2:#ff8a2a;--amber:#ffb26b;--bg:#101013;--card:#1d1d21;--line:rgba(255,255,255,.09);--text:#f7f5f2;--muted:#a9a7a3;--green:#22c55e;--red:#ef4444;--r:22px;--shadow:0 14px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);--input:rgba(255,255,255,.045);--inputline:rgba(255,255,255,.13)}
-:root[data-theme=light]{color-scheme:light;--bg:#fff8f1;--card:#ffffff;--line:rgba(146,84,20,.14);--text:#221a12;--muted:#7a6a5c;--orange2:#e85d00;--amber:#c2410c;--shadow:0 12px 30px rgba(146,84,20,.13);--input:#fffaf4;--inputline:#e5d3bf}
+:root{color-scheme:dark;--yellow:#FFC400;--yellow2:#FFD54F;--amber:#FFA000;--accent:#FFD54F;--on-accent:#1a1400;--bg:#101013;--card:#1d1d21;--line:rgba(255,255,255,.09);--text:#f7f5f2;--muted:#a9a7a3;--green:#22c55e;--red:#ef4444;--r:22px;--shadow:0 14px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);--input:rgba(255,255,255,.045);--inputline:rgba(255,255,255,.13)}
+:root[data-theme=light]{color-scheme:light;--bg:#fff8ec;--card:#ffffff;--line:rgba(146,104,0,.16);--text:#221a08;--muted:#7a6a4a;--accent:#b45309;--shadow:0 12px 30px rgba(146,104,0,.14);--input:#fffdf6;--inputline:#e8d5a8}
 html{scroll-behavior:smooth}
 body{background:#070708;color:var(--text);-webkit-font-smoothing:antialiased}
-html[data-theme=light] body{background:#f7ead9}
-.wrap{max-width:900px;margin:0 auto;min-height:100vh;padding-bottom:42px;box-shadow:0 0 60px rgba(0,0,0,.9);background:radial-gradient(760px 340px at 88% -80px,rgba(255,106,0,.15),transparent 65%),radial-gradient(560px 300px at -8% 520px,rgba(255,106,0,.06),transparent 65%),var(--bg)}
-html[data-theme=light] .wrap{box-shadow:0 0 60px rgba(146,84,20,.22);background:radial-gradient(560px 320px at 85% -60px,rgba(255,138,42,.20),transparent 65%),var(--bg)}
-@media(min-width:960px){.wrap{border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)}html[data-theme=light] .wrap{border-color:#f0e2d4}}
-header{position:sticky;top:0;z-index:1000;background:rgba(16,16,19,.72);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
-html[data-theme=light] header{background:rgba(255,250,244,.86)}
+html[data-theme=light] body{background:#f7ead0}
+.wrap{max-width:900px;margin:0 auto;min-height:100vh;padding-bottom:96px;box-shadow:0 0 60px rgba(0,0,0,.9);background:radial-gradient(760px 340px at 88% -80px,rgba(255,196,0,.14),transparent 65%),radial-gradient(560px 300px at -8% 520px,rgba(255,196,0,.05),transparent 65%),var(--bg)}
+html[data-theme=light] .wrap{box-shadow:0 0 60px rgba(146,104,0,.22);background:radial-gradient(560px 320px at 85% -60px,rgba(255,196,0,.22),transparent 65%),var(--bg)}
+@media(min-width:960px){.wrap{border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)}html[data-theme=light] .wrap{border-color:#f0e2c4}}
+header{position:sticky;top:0;z-index:1000;background:rgba(16,16,19,.74);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+html[data-theme=light] header{background:rgba(255,250,238,.88)}
 .brand{display:flex;gap:11px;align-items:center;text-decoration:none;color:var(--text);min-width:0}
-.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(140deg,#ff8a2a,#ff6a00 55%,#c2410c);display:grid;place-items:center;font-size:21px;box-shadow:0 8px 20px rgba(255,106,0,.42),inset 0 1px 0 rgba(255,255,255,.35);flex:0 0 auto}
-.brand b{font-size:17.5px;display:block;line-height:1.1;letter-spacing:-.3px;font-weight:850}.brand b span{background:linear-gradient(90deg,var(--orange2),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{width:44px;height:44px;border-radius:13px;object-fit:cover;box-shadow:0 8px 20px rgba(255,196,0,.4),inset 0 1px 0 rgba(255,255,255,.35);flex:0 0 auto;display:block}
+.brand b{font-size:17.5px;display:block;line-height:1.1;letter-spacing:-.3px;font-weight:850}.brand b span{color:var(--accent)}
 .brand small{color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:1.6px;white-space:nowrap}
 .headright{display:flex;gap:8px;align-items:center;flex:0 0 auto}
 .themebtn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--text);font-size:17px;display:grid;place-items:center;cursor:pointer}
-html[data-theme=light] .themebtn{background:#fff;border-color:#e5d3bf}
-.backlink{color:var(--orange2);font-weight:900;font-size:13.5px;text-decoration:none;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,138,42,.45);background:rgba(255,106,0,.08);white-space:nowrap}
+html[data-theme=light] .themebtn{background:#fff;border-color:#e8d5a8}
+.backlink{color:var(--on-accent);font-weight:900;font-size:13.5px;text-decoration:none;padding:9px 14px;border-radius:999px;background:linear-gradient(120deg,var(--yellow2),var(--yellow) 60%,var(--amber));white-space:nowrap;box-shadow:0 6px 16px rgba(255,196,0,.35)}
 main{padding:18px 16px}
-@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.hero{position:relative;border-radius:24px;overflow:hidden;background:linear-gradient(135deg,#7c2d12,#431407 60%,#1c0a02);margin-bottom:16px;border:1px solid rgba(255,178,107,.3);box-shadow:0 18px 40px rgba(0,0,0,.55);padding:30px 22px 26px;animation:fadeUp .55s ease both}
-.hero::after{content:"🛵";position:absolute;right:8px;bottom:-14px;font-size:110px;opacity:.16;transform:rotate(-8deg)}
-.hero .tag{display:inline-block;color:#ffd9b3;background:rgba(255,106,0,.22);border:1px solid rgba(255,178,107,.45);padding:4px 11px;border-radius:999px;font-weight:900;font-size:10.5px;letter-spacing:1.6px}
-.hero h1{font-size:29px;line-height:1.18;margin-top:12px;letter-spacing:-.5px;font-weight:850;color:#fff;max-width:560px}
-.hero h1 span{background:linear-gradient(90deg,#ff8a2a,#ffb26b);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{color:#f3e2d3;font-size:15px;line-height:1.65;margin-top:10px;max-width:560px}
-.hero .cta{display:inline-block;margin-top:18px;background:linear-gradient(120deg,#ff8a2a,#ff6a00 60%,#f2540a);color:#fff;text-decoration:none;padding:14px 22px;border-radius:15px;font-weight:900;font-size:15.5px;box-shadow:0 10px 24px rgba(255,106,0,.45),inset 0 1px 0 rgba(255,255,255,.35)}
-.sec{display:flex;justify-content:space-between;align-items:center;margin:26px 0 12px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(var(--rot,0deg))}50%{transform:translateY(-11px) rotate(var(--rot,0deg))}}
+@keyframes blobMove{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-34px,22px) scale(1.14)}}
+@keyframes shine{from{background-position:0% 50%}to{background-position:200% 50%}}
+html.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+html.js .reveal.in{opacity:1;transform:none}
+/* ---------- HERO ---------- */
+.hero{position:relative;border-radius:26px;overflow:hidden;background:linear-gradient(140deg,#2a2103,#171204 55%,#0d0d0f);margin-bottom:16px;border:1px solid rgba(255,196,0,.38);box-shadow:0 18px 44px rgba(0,0,0,.55),0 10px 30px rgba(255,196,0,.12);padding:30px 22px 28px;animation:fadeUp .55s ease both;color:#fff}
+html[data-theme=light] .hero{background:linear-gradient(140deg,#fff3cf,#ffe9a8 55%,#fffaf0);color:#221a08;border-color:rgba(255,160,0,.5);box-shadow:0 18px 40px rgba(146,104,0,.2)}
+.hero .blob{position:absolute;border-radius:50%;filter:blur(46px);pointer-events:none;animation:blobMove 9s ease-in-out infinite}
+.hero .blob.b1{width:260px;height:260px;background:rgba(255,196,0,.42);top:-110px;right:-40px}
+.hero .blob.b2{width:200px;height:200px;background:rgba(255,138,0,.3);bottom:-100px;left:-30px;animation-delay:-4s}
+.hero .chip{position:absolute;z-index:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,213,79,.5);backdrop-filter:blur(6px);border-radius:999px;padding:6px 12px;font-size:15px;font-weight:800;animation:floaty 4.6s ease-in-out infinite;pointer-events:none;color:#fff}
+html[data-theme=light] .hero .chip{background:rgba(255,255,255,.72);color:#5b4300;border-color:rgba(255,160,0,.55)}
+.hero .chip.c1{top:20px;right:18px;--rot:4deg}
+.hero .chip.c2{top:76px;right:96px;--rot:-5deg;animation-delay:-1.6s;font-size:13px}
+.hero .chip.c3{bottom:22px;right:26px;--rot:-3deg;animation-delay:-3s}
+.hero .chip.c4{bottom:78px;right:150px;--rot:6deg;animation-delay:-.8s;font-size:13px}
+@media(max-width:600px){.hero .chip.c2,.hero .chip.c4{display:none}.hero .chip.c1{top:14px;right:12px}.hero .chip.c3{bottom:16px;right:14px}}
+.hero-inner{position:relative;z-index:2;display:flex;gap:20px;align-items:flex-start}
+.hero-text{flex:1;min-width:0}
+.hero-logo{width:104px;height:104px;border-radius:26px;object-fit:cover;flex:0 0 auto;transform:rotate(-4deg);border:3px solid rgba(255,213,79,.85);box-shadow:0 18px 36px rgba(0,0,0,.45),0 10px 28px rgba(255,196,0,.45);animation:floaty 5.5s ease-in-out infinite;--rot:-4deg}
+@media(max-width:600px){.hero-logo{width:72px;height:72px;border-radius:19px}.hero-inner{gap:14px}}
+.hero .tag{display:inline-block;color:#1a1400;background:linear-gradient(120deg,var(--yellow2),var(--yellow));padding:5px 12px;border-radius:999px;font-weight:900;font-size:10.5px;letter-spacing:1.5px;box-shadow:0 6px 16px rgba(255,196,0,.4)}
+.hero h1{font-size:30px;line-height:1.18;margin-top:13px;letter-spacing:-.5px;font-weight:880;max-width:560px}
+.hero h1 span{background:linear-gradient(90deg,var(--yellow2),var(--yellow),var(--amber),var(--yellow2));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+html[data-theme=light] .hero h1 span{background:linear-gradient(90deg,#b45309,#d97706,#92400e,#b45309);background-size:200% auto;-webkit-background-clip:text;background-clip:text}
+.hero p{opacity:.88;font-size:15px;line-height:1.65;margin-top:10px;max-width:560px}
+.hero .cta{display:inline-block;margin-top:19px;background:linear-gradient(120deg,var(--yellow2),var(--yellow) 60%,var(--amber));color:var(--on-accent);text-decoration:none;padding:14px 23px;border-radius:15px;font-weight:950;font-size:15.5px;box-shadow:0 12px 26px rgba(255,196,0,.45),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .15s ease,filter .2s ease}
+.hero .cta:hover{filter:brightness(1.06)}.hero .cta:active{transform:scale(.97)}
+/* ---------- STATS ---------- */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:11px;margin-bottom:6px}
+@media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:linear-gradient(165deg,#232329,#1a1a1f);border:1px solid var(--line);border-radius:18px;padding:16px 12px;text-align:center;box-shadow:var(--shadow)}
+html[data-theme=light] .stat{background:linear-gradient(165deg,#ffffff,#fffaf0)}
+.stat .num{font-size:27px;font-weight:950;letter-spacing:-.5px;color:var(--accent)}
+.stat small{display:block;color:var(--muted);font-weight:750;font-size:12px;margin-top:3px;line-height:1.4}
+/* ---------- SECTIONS / CARDS ---------- */
+.sec{display:flex;justify-content:space-between;align-items:center;margin:28px 0 12px;gap:10px}
 .sec h2{font-size:20px;letter-spacing:-.3px}
-.card{background:linear-gradient(165deg,#232329,#1a1a1f);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:var(--shadow);animation:fadeUp .5s ease both}
-html[data-theme=light] .card{background:linear-gradient(165deg,#ffffff,#fffaf4)}
+.sec .sub{color:var(--muted);font-size:12.5px;font-weight:700;text-align:right}
+.card{background:linear-gradient(165deg,#232329,#1a1a1f);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+html[data-theme=light] .card{background:linear-gradient(165deg,#ffffff,#fffaf0)}
 .card h3{font-size:16.5px;letter-spacing:-.2px;margin-bottom:6px}
 .muted{color:var(--muted);font-size:13.5px;line-height:1.6}
 .grid{display:grid;grid-template-columns:1fr;gap:13px}
 @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
-.tier{position:relative;overflow:hidden}
-.tier .price{font-size:30px;font-weight:900;letter-spacing:-.5px;margin:8px 0 2px;background:linear-gradient(90deg,var(--orange2),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
-.tier.hot{border-color:rgba(255,138,42,.55)}
-.tier .pop{position:absolute;top:14px;right:14px;background:linear-gradient(120deg,#ff8a2a,#f2540a);color:#fff;font-size:11px;font-weight:900;padding:5px 11px;border-radius:999px;letter-spacing:.6px}
+.grid3{display:grid;grid-template-columns:1fr;gap:13px}
+@media(min-width:760px){.grid3{grid-template-columns:repeat(3,1fr)}}
+.tier{position:relative;overflow:hidden;cursor:pointer;transition:border-color .25s ease,transform .25s ease,box-shadow .25s ease}
+.tier:hover{transform:translateY(-3px)}
+.tier .price{font-size:27px;font-weight:950;letter-spacing:-.5px;margin:8px 0 2px;color:var(--accent)}
+.tier .roy{font-weight:850;font-size:13.5px;color:var(--text)}
+.tier.hot{border-color:rgba(255,196,0,.55)}
+.tier.recommended{border:2px solid var(--yellow);box-shadow:0 16px 38px rgba(255,196,0,.28),var(--shadow);transform:translateY(-3px)}
+.tier .pop{position:absolute;top:14px;right:14px;background:linear-gradient(120deg,var(--yellow2),var(--amber));color:var(--on-accent);font-size:11px;font-weight:950;padding:5px 11px;border-radius:999px;letter-spacing:.6px}
+.tier .recbadge{display:none;position:absolute;top:14px;right:14px;background:linear-gradient(120deg,var(--yellow2),var(--yellow) 60%,var(--amber));color:var(--on-accent);font-size:11.5px;font-weight:950;padding:6px 12px;border-radius:999px;box-shadow:0 8px 18px rgba(255,196,0,.45);z-index:2}
+.tier.recommended .recbadge{display:block;animation:fadeUp .35s ease both}
+.tier.recommended .pop{display:none}
 ul.ticks{list-style:none;margin-top:10px}
 ul.ticks li{padding:6px 0 6px 28px;position:relative;font-size:14.5px;line-height:1.5}
 ul.ticks li::before{content:"✓";position:absolute;left:0;top:5px;width:20px;height:20px;border-radius:50%;background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.5);display:grid;place-items:center;font-size:12px;font-weight:900}
 html[data-theme=light] ul.ticks li::before{color:#15803d;background:#dcfce7}
-.steps{display:grid;grid-template-columns:1fr;gap:13px}
+.benefit .bicon{font-size:30px;display:grid;place-items:center;width:56px;height:56px;border-radius:17px;background:rgba(255,196,0,.13);border:1px solid rgba(255,196,0,.4);margin-bottom:11px}
+html[data-theme=light] .benefit .bicon{background:#fff3cf}
+/* steps timeline */
+.steps{position:relative;display:grid;grid-template-columns:1fr;gap:13px}
 @media(min-width:640px){.steps{grid-template-columns:repeat(3,1fr)}}
-.step .no{width:38px;height:38px;border-radius:50%;background:linear-gradient(140deg,#ff8a2a,#c2410c);color:#fff;display:grid;place-items:center;font-weight:900;font-size:16px;box-shadow:0 7px 16px rgba(255,106,0,.4);margin-bottom:10px}
+.step{position:relative}
+.step .no{width:40px;height:40px;border-radius:50%;background:linear-gradient(140deg,var(--yellow2),var(--amber));color:var(--on-accent);display:grid;place-items:center;font-weight:950;font-size:17px;box-shadow:0 8px 18px rgba(255,196,0,.45);margin-bottom:10px;position:relative;z-index:1}
+@media(min-width:640px){.steps::before{content:"";position:absolute;top:38px;left:12%;right:12%;border-top:3px dashed rgba(255,196,0,.4)}}
+/* featured cities */
 .citygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}
-.citycard{background:linear-gradient(165deg,#232329,#1a1a1f);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);text-align:center}
-html[data-theme=light] .citycard{background:linear-gradient(165deg,#ffffff,#fffaf4)}
+.citycard{background:linear-gradient(165deg,#232329,#1a1a1f);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);text-align:center;cursor:pointer;transition:transform .2s ease,border-color .2s ease;width:100%;color:var(--text)}
+html[data-theme=light] .citycard{background:linear-gradient(165deg,#ffffff,#fffaf0)}
+.citycard:hover{transform:translateY(-3px);border-color:rgba(255,196,0,.6)}
+.citycard.selected{border:2px solid var(--yellow);box-shadow:0 12px 28px rgba(255,196,0,.3)}
 .citycard .pin{font-size:26px;display:block;margin-bottom:6px}
 .citycard b{font-size:16px;display:block}
 .citycard small{color:var(--muted);font-weight:700}
+.citycard .cprice{display:block;margin-top:7px;font-size:12.5px;font-weight:850;color:var(--accent)}
 .badge{display:inline-block;margin-top:9px;padding:5px 12px;border-radius:999px;font-weight:900;font-size:12px}
 .badge.live{background:rgba(34,197,94,.13);color:#86efac;border:1px solid rgba(34,197,94,.55)}
-.badge.soon{background:rgba(255,106,0,.13);color:var(--amber);border:1px solid rgba(255,138,42,.55)}
+.badge.soon{background:rgba(255,196,0,.14);color:var(--yellow2);border:1px solid rgba(255,196,0,.6)}
+.badge.avail{background:rgba(255,196,0,.1);color:var(--yellow2);border:1px solid rgba(255,196,0,.4)}
 html[data-theme=light] .badge.live{background:#dcfce7;color:#15803d}
-html[data-theme=light] .badge.soon{background:#fff1e0;color:#c2410c}
-label{display:block;color:var(--muted);font-size:12.5px;font-weight:800;letter-spacing:.4px;margin-top:14px}
-input,select,textarea{width:100%;padding:14px 15px;border:1px solid var(--inputline);border-radius:14px;margin:7px 0;font-size:16px;background:var(--input);color:var(--text);outline:0;font-family:inherit;transition:border-color .2s,box-shadow .2s}
+html[data-theme=light] .badge.soon,html[data-theme=light] .badge.avail{background:#fff3cf;color:#92400e;border-color:#f0c94d}
+/* FAQ */
+.faqitem{border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden;background:linear-gradient(165deg,#232329,#1a1a1f)}
+html[data-theme=light] .faqitem{background:linear-gradient(165deg,#ffffff,#fffaf0)}
+.faqitem button{width:100%;text-align:left;background:none;border:0;color:var(--text);font-size:15px;font-weight:850;padding:16px 46px 16px 16px;position:relative;cursor:pointer;line-height:1.45}
+.faqitem button::after{content:"＋";position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:18px;font-weight:950;transition:transform .3s ease}
+.faqitem.open button::after{transform:translateY(-50%) rotate(45deg)}
+.faqbody{max-height:0;overflow:hidden;transition:max-height .38s ease}
+.faqbody p{padding:0 16px 16px;color:var(--muted);font-size:14px;line-height:1.65}
+/* ---------- FORM ---------- */
+label{display:block;color:var(--muted);font-size:12.5px;font-weight:800;letter-spacing:.4px;margin-top:15px}
+input,select,textarea{width:100%;padding:14px 15px;border:1px solid var(--inputline);border-radius:14px;margin:7px 0 2px;font-size:16px;background:var(--input);color:var(--text);outline:0;font-family:inherit;transition:border-color .2s,box-shadow .2s}
 input::placeholder,textarea::placeholder{color:#8a8782}
-input:focus,select:focus,textarea:focus{border-color:var(--orange);box-shadow:0 0 0 4px rgba(255,106,0,.17)}
+input:focus,select:focus,textarea:focus{border-color:var(--yellow);box-shadow:0 0 0 4px rgba(255,196,0,.2)}
+input.invalid,select.invalid{border-color:var(--red);box-shadow:0 0 0 4px rgba(239,68,68,.15)}
+.ferr{display:none;color:#fca5a5;font-size:12.5px;font-weight:750;margin-top:4px}
+html[data-theme=light] .ferr{color:#dc2626}
+.ferr.show{display:block}
+.hint{color:var(--muted);font-size:12.5px;font-weight:650;margin-top:5px;line-height:1.5}
+.hint b{color:var(--accent)}
+.searchwrap{position:relative}
+.searchwrap .sicon{position:absolute;left:14px;top:50%;transform:translateY(-46%);font-size:16px;pointer-events:none}
+.searchwrap input{padding-left:42px}
+#city-count{font-weight:800;color:var(--accent)}
+#otherbox{display:none;background:rgba(255,196,0,.07);border:1px dashed rgba(255,196,0,.5);border-radius:16px;padding:4px 14px 14px;margin-top:10px}
+#otherbox.show{display:block;animation:fadeUp .35s ease both}
+/* pricing panel */
+#pricing{display:none;margin-top:16px;border-radius:18px;padding:17px;border:1.5px solid rgba(255,196,0,.55);background:linear-gradient(150deg,rgba(255,196,0,.15),rgba(255,160,0,.05) 60%,transparent)}
+#pricing.show{display:block}
+#pricing.pop{animation:pricePop .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pricePop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+#pricing .pp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+#pricing h4{font-size:17px;letter-spacing:-.2px}
+#pp-tier{display:inline-block;background:linear-gradient(120deg,var(--yellow2),var(--amber));color:var(--on-accent);font-weight:950;font-size:11.5px;padding:5px 11px;border-radius:999px}
+#pp-price{font-size:29px;font-weight:950;letter-spacing:-.5px;color:var(--accent);margin:9px 0 1px}
+#pp-royalty{font-weight:850;font-size:14px}
+.pp-rows{margin-top:13px;border-top:1px dashed rgba(255,196,0,.4);padding-top:11px;display:grid;gap:8px}
+.pp-rows .row{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}
+.pp-rows .row span{color:var(--muted);font-weight:650}
+.pp-rows .row b{font-weight:850;text-align:right;white-space:nowrap}
+.pp-rows .row .free{color:#4ade80}
+html[data-theme=light] .pp-rows .row .free{color:#15803d}
+#pp-live{display:none;margin-top:12px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.5);color:#86efac;padding:11px 13px;border-radius:12px;font-size:13.5px;font-weight:700;line-height:1.55}
+html[data-theme=light] #pp-live{background:#dcfce7;color:#166534}
+#pp-live.show{display:block}
+.pp-note{margin-top:11px;font-size:12px;color:var(--muted);line-height:1.55}
 button{cursor:pointer;font-family:inherit;transition:transform .15s ease,filter .2s ease}
-button:hover{filter:brightness(1.07)}button:active{transform:scale(.97)}
+button:hover{filter:brightness(1.06)}button:active{transform:scale(.97)}
 button:disabled{opacity:.6;cursor:wait}
-.ctabtn{width:100%;background:linear-gradient(120deg,#ff8a2a,#ff6a00 60%,#f2540a);color:#fff;border:0;padding:15px;border-radius:15px;font-weight:900;font-size:16px;margin-top:16px;box-shadow:0 10px 24px rgba(255,106,0,.38),inset 0 1px 0 rgba(255,255,255,.35)}
+.ctabtn{width:100%;background:linear-gradient(120deg,var(--yellow2),var(--yellow) 60%,var(--amber));color:var(--on-accent);border:0;padding:15px;border-radius:15px;font-weight:950;font-size:16px;margin-top:17px;box-shadow:0 12px 26px rgba(255,196,0,.4),inset 0 1px 0 rgba(255,255,255,.5)}
 .err{color:#fca5a5;font-weight:700;margin-top:12px;font-size:14px}
 html[data-theme=light] .err{color:#dc2626}
 .err:not(:empty){background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);padding:11px 14px;border-radius:12px}
-.success{display:none;text-align:center;padding:26px 14px}
-.success .big{font-size:44px;display:grid;place-items:center;width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.5)}
-.success h3{font-size:20px;margin-bottom:8px}
-.note{background:linear-gradient(150deg,rgba(245,197,66,.13),rgba(245,197,66,.05));border:1px solid rgba(245,197,66,.35);color:#fde68a;padding:13px 15px;border-radius:14px;font-size:13.5px;line-height:1.65;margin-top:14px}
-html[data-theme=light] .note{background:#fff8e1;color:#8a6100;border-color:#f5d67a}
-.foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:30px;font-weight:700;line-height:1.9}
-.foot a{color:var(--orange2);text-decoration:none}
+.note{background:linear-gradient(150deg,rgba(255,196,0,.14),rgba(255,196,0,.05));border:1px solid rgba(255,196,0,.42);color:#fde68a;padding:13px 15px;border-radius:14px;font-size:13.5px;line-height:1.65;margin-top:14px}
+html[data-theme=light] .note{background:#fff8e1;color:#7c5800;border-color:#f0c94d}
+/* success */
+.success{display:none;text-align:center;padding:28px 14px;position:relative;overflow:hidden}
+.success.show{display:block}
+.checkwrap{width:88px;height:88px;margin:0 auto 15px;position:relative}
+.checkwrap svg{width:88px;height:88px}
+.checkwrap .circle{fill:none;stroke:var(--green);stroke-width:3.5;stroke-dasharray:264;stroke-dashoffset:264;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center}
+.checkwrap .tick{fill:none;stroke:var(--green);stroke-width:5;stroke-dasharray:60;stroke-dashoffset:60;stroke-linecap:round;stroke-linejoin:round}
+.success.show .circle{animation:draw .7s ease forwards}
+.success.show .tick{animation:draw .45s ease .55s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.success h3{font-size:21px;margin-bottom:8px}
+.confetti{position:absolute;top:-12px;width:8px;height:13px;border-radius:2px;opacity:0;pointer-events:none;animation:fall 2.6s ease-in forwards}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(340px) rotate(640deg)}}
+/* sticky CTA */
+#stickycta{position:fixed;left:50%;transform:translate(-50%,0);bottom:0;width:100%;max-width:900px;z-index:900;padding:11px 16px calc(11px + env(safe-area-inset-bottom));background:rgba(16,16,19,.82);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);border-top:1px solid var(--line);transition:transform .35s ease,opacity .35s ease}
+html[data-theme=light] #stickycta{background:rgba(255,250,238,.9)}
+#stickycta.hide{transform:translate(-50%,115%);opacity:0;pointer-events:none}
+#stickycta a{display:flex;justify-content:center;align-items:center;gap:8px;background:linear-gradient(120deg,var(--yellow2),var(--yellow) 60%,var(--amber));color:var(--on-accent);text-decoration:none;padding:15px;border-radius:15px;font-weight:950;font-size:16px;box-shadow:0 12px 26px rgba(255,196,0,.42)}
+.foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:32px;font-weight:700;line-height:1.9}
+.foot img{width:52px;height:52px;border-radius:15px;object-fit:cover;display:block;margin:0 auto 8px;box-shadow:0 10px 22px rgba(255,196,0,.4)}
+.foot a{color:var(--accent);text-decoration:none;font-weight:900}
 @media(max-width:560px){.hero h1{font-size:24px}.backlink{display:none}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}html.js .reveal{opacity:1;transform:none}}
 </style></head><body>
 <div class="wrap">
 <header>
-<a class="brand" href="/"><div class="logo">🍔</div><div><b>Parcel<span>walaa</span></b><small>FRANCHISE PARTNER PROGRAM</small></div></a>
+<a class="brand" href="/"><img class="logo" src="/logo.png" alt="Parcelwalaa logo"><div><b>Parcel<span>walaa</span></b><small>FRANCHISE PARTNER PROGRAM</small></div></a>
 <div class="headright"><a class="backlink" href="/">← App par wapas</a><button class="themebtn" onclick="pwToggleTheme()" aria-label="Light mode karo" title="Light mode karo">☀️</button></div>
 </header>
 <main>
+<!-- HERO -->
 <div class="hero">
+<div class="blob b1"></div><div class="blob b2"></div>
+<span class="chip c1">🍔 Burger</span><span class="chip c2">🍕 Pizza</span><span class="chip c3">🛵 Fast Delivery</span><span class="chip c4">🍜 Noodles</span>
+<div class="hero-inner">
+<img class="hero-logo" src="/logo.png" alt="Parcelwalaa logo">
+<div class="hero-text">
 <span class="tag">🤝 CITY FRANCHISE KHULI HAI</span>
 <h1>Apni city me <span>Parcelwalaa</span> chalao, apna business banao!</h1>
 <p>Har city ka ek franchise partner hota hai — tum apni city ke restaurants, riders aur orders sambhalte ho,
 hum dete hain taiyaar app, brand aur pura system. Khana log roz khate hain, order roz aayega! 🍽️</p>
 <a class="cta" href="#enquiry">Franchise ke liye enquiry karo →</a>
 </div>
+</div>
+</div>
 
-<div class="sec"><h2>💰 Investment kitna lagega?</h2></div>
-<div class="grid">
-<div class="card tier">
+<!-- STATS -->
+<div class="stats reveal" id="stats">
+<div class="stat"><span class="num" id="stat-cities" data-target="220">0</span><small>Cities me franchise available</small></div>
+<div class="stat"><span class="num" id="stat-states" data-target="28">0</span><small>States cover ho rahe hain</small></div>
+<div class="stat"><span class="num" id="stat-live" data-target="2">0</span><small>Cities already LIVE 🟢</small></div>
+<div class="stat"><span class="num"><span id="stat-royalty" data-target="3">0</span>%</span><small>Royalty sirf itne se shuru</small></div>
+</div>
+
+<!-- INVESTMENT TIERS -->
+<div class="sec reveal"><h2>💰 Investment kitna lagega?</h2><span class="sub">City chuno, sahi tier<br>khud highlight hoga ⭐</span></div>
+<div class="grid3">
+<div class="card tier reveal" id="tier-small" data-tier="small" role="button" tabindex="0" title="Form par jao">
+<span class="recbadge">Tumhari city ke liye ⭐</span>
 <h3>🏘️ Chhoti City</h3>
 <div class="price">₹50,000 – ₹1 Lakh</div>
-<p class="muted">Dewas, Ujjain jaisi cities ke liye — kam investment, jaldi shuruaat.</p>
+<p class="roy">Royalty sirf 3%</p>
+<p class="muted" style="margin-top:6px">Dewas jaisi cities ke liye — kam investment, jaldi shuruaat.</p>
 <ul class="ticks">
-<li>Parcelwalaa app + brand use karne ka haq (tumhari city ke liye)</li>
-<li>City admin panel — orders, restaurants, riders sab tumhare haath me</li>
-<li>Restaurant aur rider onboarding ki training</li>
-<li>Launch support + marketing material</li>
+<li>App + brand use ka haq (tumhari city)</li>
+<li>City admin panel — sab tumhare haath me</li>
+<li>Onboarding training + launch support</li>
 </ul>
 </div>
-<div class="card tier hot">
-<span class="pop">POPULAR</span>
-<h3>🏙️ Badi City</h3>
-<div class="price">₹2 – ₹5 Lakh</div>
-<p class="muted">Jaipur jaisi badi cities ke liye — zyada area, zyada restaurants, zyada orders.</p>
+<div class="card tier hot reveal" id="tier-medium" data-tier="medium" role="button" tabindex="0" title="Form par jao">
+<span class="pop">POPULAR</span><span class="recbadge">Tumhari city ke liye ⭐</span>
+<h3>🌆 Medium City</h3>
+<div class="price">₹1 – ₹2 Lakh</div>
+<p class="roy">Royalty sirf 4%</p>
+<p class="muted" style="margin-top:6px">Ujjain jaisi cities ke liye — achha area, badhte orders.</p>
 <ul class="ticks">
 <li>Chhoti city wale saare fayde</li>
-<li>Bade area ke liye dedicated launch plan</li>
-<li>Priority support — seedha humari team se baat</li>
-<li>Local marketing me extra madad</li>
+<li>Launch + local marketing plan</li>
+<li>Priority support</li>
+</ul>
+</div>
+<div class="card tier reveal" id="tier-metro" data-tier="metro" role="button" tabindex="0" title="Form par jao">
+<span class="recbadge">Tumhari city ke liye ⭐</span>
+<h3>🏙️ Metro / Badi City</h3>
+<div class="price">₹2 – ₹5 Lakh</div>
+<p class="roy">Royalty sirf 5%</p>
+<p class="muted" style="margin-top:6px">Jaipur jaisi badi cities — zyada area, zyada orders.</p>
+<ul class="ticks">
+<li>Medium city wale saare fayde</li>
+<li>Dedicated bade-area launch plan</li>
+<li>Seedha humari team se priority baat</li>
 </ul>
 </div>
 </div>
-<div class="card">
+<div class="card reveal">
 <h3>📊 Royalty — sirf 3–5%</h3>
 <p class="muted">Har order par sirf <b style="color:var(--text)">3–5% royalty</b> Parcelwalaa ko jayegi — baki saari kamai
 (restaurant commission, delivery charges) tumhari city ki, matlab tumhari. Koi chhupa charge nahi,
 sab kuch agreement me saaf-saaf likha hoga. ✍️</p>
 </div>
 
-<div class="sec"><h2>🎁 Tumhe kya-kya milega?</h2></div>
+<!-- FEATURED CITIES -->
+<div class="sec reveal"><h2>📍 Kaunsi cities available hain?</h2><span class="sub">Card par tap karo,<br>form me khud bhar jayega</span></div>
+<div class="citygrid reveal" id="featured"><div class="muted">Cities load ho rahi hain… ⏳</div></div>
+<p class="muted reveal" style="margin-top:11px">🟢 <b>Live</b> = waha order chalu hai · 🚀 <b>Jald aa raha hai</b> = franchise abhi available hai, pehle aao pehle pao!
+Form me <b id="legend-total">220+</b> cities ki poori list hai — apni city search karke chuno. 👍</p>
+
+<!-- BENEFITS -->
+<div class="sec reveal"><h2>🎁 Tumhe kya-kya milega?</h2></div>
 <div class="grid">
-<div class="card"><h3>📱 Taiyaar App + Panels</h3><p class="muted">Customer app, restaurant panel, rider panel aur tumhara apna
+<div class="card benefit reveal"><div class="bicon">📱</div><h3>Taiyaar App + Panels</h3><p class="muted">Customer app, restaurant panel, rider panel aur tumhara apna
 <b style="color:var(--text)">city admin panel</b> — sab connected, pehle din se chalu. Coding ki koi tension nahi.</p></div>
-<div class="card"><h3>🏷️ Brand + Pehchan</h3><p class="muted">Parcelwalaa ka naam, logo aur design — customer ko bharosa,
+<div class="card benefit reveal"><div class="bicon">🏷️</div><h3>Brand + Pehchan</h3><p class="muted">Parcelwalaa ka naam, logo aur design — customer ko bharosa,
 restaurant ko pehchan. Tumhe zero se brand nahi banana padega.</p></div>
-<div class="card"><h3>🎓 Training</h3><p class="muted">Restaurant jodna, rider manage karna, order sambhalna — hum step-by-step
+<div class="card benefit reveal"><div class="bicon">🎓</div><h3>Training</h3><p class="muted">Restaurant jodna, rider manage karna, order sambhalna — hum step-by-step
 sikhayenge, jab tak tum khud confident na ho jao.</p></div>
-<div class="card"><h3>🛠️ Support</h3><p class="muted">App me koi dikkat, naya feature chahiye, ya business ki salah —
+<div class="card benefit reveal"><div class="bicon">🛠️</div><h3>Support</h3><p class="muted">App me koi dikkat, naya feature chahiye, ya business ki salah —
 humari team hamesha ek call door hai. 📞</p></div>
 </div>
 
-<div class="sec"><h2>🚀 Kaise shuru hoga?</h2></div>
+<!-- STEPS -->
+<div class="sec reveal"><h2>🚀 Kaise shuru hoga?</h2></div>
 <div class="steps">
-<div class="card step"><div class="no">1</div><h3>Enquiry karo</h3><p class="muted">Neeche form bharo — naam, number aur city. Bas 1 minute lagega.</p></div>
-<div class="card step"><div class="no">2</div><h3>Hum call karenge</h3><p class="muted">Investment, royalty aur city ki poori detail baat hogi. Sawaal jitne chaaho poochho.</p></div>
-<div class="card step"><div class="no">3</div><h3>Agreement + Launch</h3><p class="muted">Agreement sign, training, restaurants onboarding — aur tumhari city LIVE! 🎉</p></div>
+<div class="card step reveal"><div class="no">1</div><h3>Enquiry karo</h3><p class="muted">Neeche form bharo — naam, number aur apni city. Bas 1 minute lagega.</p></div>
+<div class="card step reveal"><div class="no">2</div><h3>Hum call karenge</h3><p class="muted">Investment, royalty aur city ki poori detail baat hogi. Sawaal jitne chaaho poochho.</p></div>
+<div class="card step reveal"><div class="no">3</div><h3>Agreement + Launch</h3><p class="muted">Agreement sign, training, restaurants onboarding — aur tumhari city LIVE! 🎉</p></div>
 </div>
 
-<div class="sec"><h2>📍 Kaunsi cities available hain?</h2></div>
-<div class="citygrid" id="cities"><div class="muted">Cities load ho rahi hain…</div></div>
-<p class="muted" style="margin-top:11px">🟢 <b>Live</b> = waha order chalu hai (franchise pehle hi ja chuki hai) ·
-🟠 <b>Jald aa raha hai</b> = franchise abhi available hai, pehle aao pehle pao!
-Tumhari city list me nahi hai? Form me city ka naam likh do, hum baat karenge. 👍</p>
+<!-- FAQ -->
+<div class="sec reveal"><h2>❓ Aksar poochhe jaane wale sawaal</h2></div>
+<div class="reveal" id="faq">
+<div class="faqitem"><button type="button" aria-expanded="false">Paisa kab lagega? Enquiry par kuch dena hai kya?</button>
+<div class="faqbody"><p>Enquiry bilkul <b>free</b> hai — abhi koi paisa nahi lagega. Pehle hum call par poori detail samjhayenge, phir jab tum raazi ho tabhi proper written agreement hoga, aur paisa uske baad hi. Bina agreement ke kisi ko paisa mat dena. 👍</p></div></div>
+<div class="faqitem"><button type="button" aria-expanded="false">Royalty kitni hai aur kaise kategi?</button>
+<div class="faqbody"><p>City ke size par hai — chhoti city <b>3%</b>, medium city <b>4%</b>, metro/badi city <b>5%</b>. Har order ki value par itna hissa Parcelwalaa ko jayega, baki kamai (restaurant commission, delivery charges) tumhari. Koi chhupa charge nahi, sab agreement me saaf likha hoga.</p></div></div>
+<div class="faqitem"><button type="button" aria-expanded="false">Agreement me kya-kya hoga?</button>
+<div class="faqbody"><p>Investment kitna, royalty kitni, franchise kitne time ke liye, tumhari city ka area, aur dono taraf ki zimmedariyan — sab kuch likhit me, sign ke saath. Kuch samajh na aaye to sign se pehle jitna chaaho poochho, hum samjhayenge. ✍️</p></div></div>
+<div class="faqitem"><button type="button" aria-expanded="false">Mujhe app/technical kuch nahi aata, training milegi?</button>
+<div class="faqbody"><p>Bilkul milegi! 🎓 Restaurant jodna, rider manage karna, city admin panel chalana — sab step-by-step sikhayenge. App aur system humara hai, tumhe sirf apni city ka business sambhalna hai.</p></div></div>
+<div class="faqitem"><button type="button" aria-expanded="false">Meri city pehle se LIVE hai, to kya karoon?</button>
+<div class="faqbody"><p>Live city (jaise Indore, Bhopal) me franchise pehle hi ja chuki hoti hai — lekin enquiry phir bhi bhar sakte ho. Agar kabhi jagah khulti hai ya paas ki koi city available hoti hai, to hum sabse pehle tumhe hi call karenge. 📞</p></div></div>
+</div>
 
-<div class="sec" id="enquiry"><h2>✍️ Franchise Enquiry Form</h2></div>
-<div class="card">
+<!-- FORM -->
+<div class="sec reveal" id="enquiry"><h2>✍️ Franchise Enquiry Form</h2><span class="sub">1 minute lagega ⏱️</span></div>
+<div class="card reveal" id="formcard">
 <div id="formbox">
 <h3>Apni detail bharo, hum call karenge 📞</h3>
-<label>Tumhara naam *</label>
+<label for="f-name">Tumhara naam *</label>
 <input id="f-name" type="text" placeholder="Jaise: Rahul Sharma" autocomplete="name">
-<label>Mobile number (10 digit) *</label>
+<p class="ferr" id="e-name">Apna naam daalo 🙂</p>
+<label for="f-phone">Mobile number (10 digit) *</label>
 <input id="f-phone" type="tel" inputmode="numeric" maxlength="13" placeholder="9876543210" autocomplete="tel">
-<label>Kaunsi city ki franchise chahiye? *</label>
-<select id="f-city">
-<option value="">— City chuno —</option>
-<option value="jaipur">Jaipur (Rajasthan) — franchise available</option>
-<option value="ujjain">Ujjain (MP) — franchise available</option>
-<option value="dewas">Dewas (MP) — franchise available</option>
-<option value="indore">Indore (MP) — live hai</option>
-<option value="bhopal">Bhopal (MP) — live hai</option>
-</select>
-<label>Tumhara budget (andaaz se)</label>
+<p class="ferr" id="e-phone">10 digit ka sahi mobile number daalo 📱</p>
+<label for="f-search">Apni city search karo 🔎</label>
+<div class="searchwrap"><span class="sicon">🔎</span><input id="f-search" type="search" placeholder="City ya state ka naam likho… jaise Jaipur, MP, Gujarat" autocomplete="off"></div>
+<p class="hint" id="city-count"></p>
+<label for="f-city">Kaunsi city ki franchise chahiye? *</label>
+<select id="f-city"><option value="">— Cities load ho rahi hain… —</option></select>
+<p class="ferr" id="e-city">Kaunsi city ki franchise chahiye, wo chuno 📍</p>
+<div id="otherbox">
+<label for="f-other-city">Apni city ka naam likho *</label>
+<input id="f-other-city" type="text" placeholder="Jaise: Burhanpur">
+<p class="ferr" id="e-other">City ka naam likho 📍</p>
+<label for="f-other-state">State (rajya)</label>
+<input id="f-other-state" type="text" placeholder="Jaise: Madhya Pradesh">
+</div>
+
+<!-- dynamic pricing panel -->
+<div id="pricing" aria-live="polite">
+<div class="pp-head"><h4 id="pp-title">City chuno</h4><span id="pp-tier"></span></div>
+<div id="pp-price"></div>
+<div id="pp-royalty"></div>
+<div class="pp-rows">
+<div class="row"><span>🤝 Franchise fee (andaaz)</span><b id="pp-fee"></b></div>
+<div class="row"><span>📣 Launch + marketing (andaaz)</span><b id="pp-launch"></b></div>
+<div class="row"><span>🎓 Training + app setup</span><b class="free">Included ✅</b></div>
+</div>
+<div id="pp-live"></div>
+<p class="pp-note">ℹ️ Upar wala breakup sirf <b>andaaz hai</b> — final investment aur saari shartein <b>agreement me pakki</b> hongi, usse pehle koi paisa nahi.</p>
+</div>
+
+<label for="f-budget">Tumhara budget (andaaz se)</label>
 <select id="f-budget">
 <option value="">— Budget chuno —</option>
-<option>₹50,000 – ₹1 Lakh</option>
-<option>₹1 – ₹2 Lakh</option>
-<option>₹2 – ₹5 Lakh</option>
-<option>₹5 Lakh se zyada</option>
-<option>Abhi sirf jaankari chahiye</option>
+<option value="₹50,000 – ₹1 Lakh">₹50,000 – ₹1 Lakh</option>
+<option value="₹1 – ₹2 Lakh">₹1 – ₹2 Lakh</option>
+<option value="₹2 – ₹5 Lakh">₹2 – ₹5 Lakh</option>
+<option value="₹5 Lakh se zyada">₹5 Lakh se zyada</option>
+<option value="Abhi sirf jaankari chahiye">Abhi sirf jaankari chahiye</option>
 </select>
-<label>Kuch aur batana hai? (optional)</label>
+<p class="hint" id="budget-hint">City chunoge to tumhari city ke hisaab se sahi budget ⭐ se mark ho jayega.</p>
+<label for="f-message">Kuch aur batana hai? (optional)</label>
 <textarea id="f-message" rows="3" placeholder="Jaise: Meri city me 200+ restaurants hain, main pehle se ek dukaan chalata hoon…"></textarea>
 <button class="ctabtn" id="f-btn" onclick="submitEnquiry()">Enquiry Bhejo →</button>
 <p id="f-err" class="err"></p>
@@ -190,57 +368,223 @@ Tumhari city list me nahi hai? Form me city ka naam likh do, hum baat karenge. �
 Bina agreement ke kisi ko paisa mat dena.</div>
 </div>
 <div class="success" id="successbox">
-<span class="big">🎉</span>
-<h3>Enquiry mil gayi!</h3>
+<div class="checkwrap"><svg viewBox="0 0 88 88"><circle class="circle" cx="44" cy="44" r="42"></circle><path class="tick" d="M27 45 L40 58 L62 33"></path></svg></div>
+<h3>Enquiry mil gayi! 🎉</h3>
 <p class="muted" id="success-msg"></p>
-<p class="muted" style="margin-top:10px">Tab tak <a href="/" style="color:var(--orange2);font-weight:900;text-decoration:none">Parcelwalaa app</a> par khana order karke dekho, system samajh aa jayega 🍔</p>
+<p class="muted" style="margin-top:10px">Tab tak <a href="/" style="color:var(--accent);font-weight:900;text-decoration:none">Parcelwalaa app</a> par khana order karke dekho, system samajh aa jayega 🍔</p>
 </div>
 </div>
 
-<div class="foot">Parcelwalaa · Smart Food. Fast Delivery.<br>
+<div class="foot"><img src="/logo.png" alt="Parcelwalaa logo">Parcelwalaa · Smart Food. Fast Delivery.<br>
 <a href="/">← Customer App</a> · <a href="/city-admin">City Admin Login</a></div>
 </main></div>
+
+<div id="stickycta"><a href="#enquiry">🤝 Franchise Enquiry Karo — Free Hai →</a></div>
+
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const TIER_INFO={
+ metro:{label:'Metro / Badi City',investment:'₹2 – ₹5 Lakh',royalty:5,budget:'₹2 – ₹5 Lakh',fee:'₹1.5 – ₹3.5 Lakh',launch:'₹50,000 – ₹1.5 Lakh'},
+ medium:{label:'Medium City',investment:'₹1 – ₹2 Lakh',royalty:4,budget:'₹1 – ₹2 Lakh',fee:'₹60,000 – ₹1.2 Lakh',launch:'₹40,000 – ₹80,000'},
+ small:{label:'Chhoti City',investment:'₹50,000 – ₹1 Lakh',royalty:3,budget:'₹50,000 – ₹1 Lakh',fee:'₹25,000 – ₹60,000',launch:'₹25,000 – ₹40,000'}
+};
+
+/* API fail ho to bhi form khali na rahe — backup list */
+const FALLBACK=[
+ ['Madhya Pradesh',[['indore','Indore','metro','live'],['bhopal','Bhopal','metro','live'],['ujjain','Ujjain','medium','coming_soon'],['dewas','Dewas','small','coming_soon'],['jabalpur','Jabalpur','medium','franchise_available'],['gwalior','Gwalior','medium','franchise_available'],['ratlam','Ratlam','small','franchise_available'],['satna','Satna','small','franchise_available']]],
+ ['Rajasthan',[['jaipur','Jaipur','metro','coming_soon'],['jodhpur','Jodhpur','medium','franchise_available'],['udaipur','Udaipur','medium','franchise_available'],['kota','Kota','medium','franchise_available'],['ajmer','Ajmer','small','franchise_available']]],
+ ['Maharashtra',[['mumbai','Mumbai','metro','franchise_available'],['pune','Pune','metro','franchise_available'],['nagpur','Nagpur','medium','franchise_available'],['nashik','Nashik','medium','franchise_available']]],
+ ['Delhi',[['delhi','Delhi','metro','franchise_available']]],
+ ['Uttar Pradesh',[['lucknow','Lucknow','metro','franchise_available'],['kanpur','Kanpur','medium','franchise_available'],['agra','Agra','medium','franchise_available'],['varanasi','Varanasi','medium','franchise_available'],['meerut','Meerut','medium','franchise_available'],['ghaziabad','Ghaziabad','medium','franchise_available'],['noida','Noida','metro','franchise_available']]],
+ ['Gujarat',[['ahmedabad','Ahmedabad','metro','franchise_available'],['surat','Surat','metro','franchise_available'],['vadodara','Vadodara','medium','franchise_available'],['rajkot','Rajkot','medium','franchise_available']]],
+ ['Karnataka',[['bengaluru','Bengaluru','metro','franchise_available'],['mysuru','Mysuru','medium','franchise_available']]],
+ ['Tamil Nadu',[['chennai','Chennai','metro','franchise_available'],['coimbatore','Coimbatore','medium','franchise_available'],['madurai','Madurai','medium','franchise_available']]],
+ ['West Bengal',[['kolkata','Kolkata','metro','franchise_available']]],
+ ['Telangana',[['hyderabad','Hyderabad','metro','franchise_available']]],
+ ['Bihar',[['patna','Patna','medium','franchise_available']]],
+ ['Punjab',[['ludhiana','Ludhiana','medium','franchise_available'],['amritsar','Amritsar','medium','franchise_available']]],
+ ['Kerala',[['kochi','Kochi','medium','franchise_available'],['thiruvananthapuram','Thiruvananthapuram','medium','franchise_available']]],
+ ['Jharkhand',[['ranchi','Ranchi','medium','franchise_available']]],
+ ['Chhattisgarh',[['raipur','Raipur','medium','franchise_available']]]
+].map(([state,cities])=>({state,cities:cities.map(([id,name,tier,status])=>({id,name,state,tier,tier_label:TIER_INFO[tier].label,status,franchise_available:status!=='live',investment:{label:TIER_INFO[tier].investment},royalty_percent:TIER_INFO[tier].royalty}))}));
+
+let ALL_STATES=[],CITY_BY_ID={},budgetTouched=false,statsCounted=false;
+
+function statusLabel(c){
+ if(c.status==='live')return '🟢 Live hai';
+ if(c.status==='coming_soon')return '🚀 Jald aa raha hai · Franchise available';
+ return 'Franchise available';
+}
+function buildCityOptions(filter){
+ const sel=$('f-city'),prev=sel.value,q=(filter||'').trim().toLowerCase();
+ let count=0,html='';
+ ALL_STATES.forEach(g=>{
+  const matches=g.cities.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.state||g.state).toLowerCase().includes(q));
+  if(!matches.length)return;
+  count+=matches.length;
+  html+='<optgroup label="'+esc(g.state)+'">'+matches.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' — '+esc(statusLabel(c))+'</option>').join('')+'</optgroup>';
+ });
+ sel.innerHTML='<option value="">'+(q?('— '+count+' city mili, chuno —'):'— City chuno —')+'</option>'+html+'<option value="__other__">Meri city list me nahi hai ✍️</option>';
+ if(prev&&(prev==='__other__'||CITY_BY_ID[prev]&&[...sel.options].some(o=>o.value===prev)))sel.value=prev;
+ $('city-count').textContent=q?(count?('🔎 '+count+' city mili'):'😕 Koi city nahi mili — neeche "Meri city list me nahi hai" chuno'):'';
+ return count;
+}
+function renderFeatured(){
+ const all=ALL_STATES.flatMap(g=>g.cities);
+ const popular=['jaipur','surat','lucknow','patna','nagpur','kochi','ahmedabad','pune','jabalpur'];
+ let feat=[...all.filter(c=>c.status==='live'||c.status==='coming_soon')];
+ popular.forEach(id=>{const c=CITY_BY_ID[id];if(c&&!feat.includes(c))feat.push(c)});
+ if(feat.length<8)all.filter(c=>c.status==='franchise_available'&&!feat.includes(c)).slice(0,8-feat.length).forEach(c=>feat.push(c));
+ feat=feat.slice(0,9);
+ $('featured').innerHTML=feat.map(c=>{
+  const live=c.status==='live',soon=c.status==='coming_soon';
+  const badge=live?'<span class="badge live">🟢 LIVE hai</span>':soon?'<span class="badge soon">🚀 Jald aa raha hai · Franchise available</span>':'<span class="badge avail">Franchise Available</span>';
+  const price=(c.investment&&c.investment.label)||(TIER_INFO[c.tier]||{}).investment||'';
+  return '<button type="button" class="citycard" data-city="'+esc(c.id)+'"><span class="pin">'+(live?'🟢':soon?'🚀':'📍')+'</span><b>'+esc(c.name)+'</b><small>'+esc(c.state||'')+'</small><br>'+badge+(price?'<span class="cprice">'+esc(price)+' se shuru</span>':'')+'</button>';
+ }).join('');
+ document.querySelectorAll('#featured .citycard').forEach(el=>el.addEventListener('click',()=>selectCity(el.dataset.city,true)));
+}
+function setStats(total,states){
+ $('stat-cities').dataset.target=total;$('stat-states').dataset.target=states;
+ $('legend-total').textContent=total+'+';
+ if(statsCounted){$('stat-cities').textContent=total+'+';$('stat-states').textContent=states}
+}
+function animateStats(){
+ if(statsCounted)return;statsCounted=true;
+ [['stat-cities','+'],['stat-states',''],['stat-live',''],['stat-royalty','']].forEach(([id,suffix])=>{
+  const el=$(id),target=parseInt(el.dataset.target,10)||0;
+  if(reduced){el.textContent=target+suffix;return}
+  const t0=performance.now(),dur=1300;
+  (function tick(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=Math.round(target*e)+suffix;if(p<1)requestAnimationFrame(tick)})(t0);
+ });
+}
+function markBudget(recommended,cityName){
+ const sel=$('f-budget');
+ [...sel.options].forEach(o=>{if(o.value)o.textContent=o.value+(o.value===recommended?' ⭐ recommended':'')});
+ if(recommended&&!budgetTouched)sel.value=recommended;
+ $('budget-hint').innerHTML=recommended?('⭐ <b>'+esc(cityName)+'</b> ke liye <b>'+esc(recommended)+'</b> budget sahi rahega'+(budgetTouched?' — tumne apna budget chuna hai, wo hi rakha hai.':' — humne khud select kar diya hai, chaaho to badal lo.')):'City chunoge to tumhari city ke hisaab se sahi budget ⭐ se mark ho jayega.';
+}
+function highlightTier(tier){
+ document.querySelectorAll('.tier').forEach(el=>el.classList.toggle('recommended',el.dataset.tier===tier));
+}
+function showPricing(html){const p=$('pricing');p.classList.add('show');p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}
+function onCityChange(){
+ const val=$('f-city').value;
+ clearErr('e-city','f-city');
+ document.querySelectorAll('#featured .citycard').forEach(el=>el.classList.toggle('selected',el.dataset.city===val));
+ if(val==='__other__'){
+  $('otherbox').classList.add('show');highlightTier(null);markBudget(null);
+  $('pp-title').textContent='✍️ Tumhari apni city';$('pp-tier').textContent='City ke size par nirbhar';
+  $('pp-price').textContent='₹50,000 – ₹5 Lakh';$('pp-royalty').textContent='Royalty 3–5% (city jitni badi, utna plan)';
+  $('pp-fee').textContent='Call par pakka hoga';$('pp-launch').textContent='Call par pakka hoga';
+  $('pp-live').classList.remove('show');showPricing();return;
+ }
+ $('otherbox').classList.remove('show');
+ const c=CITY_BY_ID[val];
+ if(!c){$('pricing').classList.remove('show');highlightTier(null);return}
+ const info=TIER_INFO[c.tier]||TIER_INFO.medium;
+ $('pp-title').textContent='📍 '+c.name+', '+(c.state||'');
+ $('pp-tier').textContent=c.tier_label||info.label;
+ $('pp-price').textContent=(c.investment&&c.investment.label)||info.investment;
+ $('pp-royalty').textContent='Royalty sirf '+(c.royalty_percent!=null?c.royalty_percent:info.royalty)+'% har order par';
+ $('pp-fee').textContent=info.fee;$('pp-launch').textContent=info.launch;
+ const live=$('pp-live');
+ if(c.status==='live'){live.innerHTML='🟢 <b>'+esc(c.name)+' me Parcelwalaa pehle se LIVE hai</b> — waha franchise ja chuki hai. Phir bhi enquiry bhar do: jagah khulti hai ya paas ki city available hoti hai to sabse pehle tumhe call karenge. 📞';live.classList.add('show')}
+ else if(c.status==='coming_soon'){live.innerHTML='🚀 <b>'+esc(c.name)+' jald aa raha hai</b> aur franchise abhi available hai — pehle aao, pehle pao!';live.classList.add('show')}
+ else live.classList.remove('show');
+ showPricing();highlightTier(c.tier);markBudget(info.budget,c.name);
+}
+function selectCity(id,scroll){
+ if(!CITY_BY_ID[id])return false;
+ $('f-search').value='';buildCityOptions('');
+ $('f-city').value=id;onCityChange();
+ if(scroll)$('enquiry').scrollIntoView({behavior:reduced?'auto':'smooth'});
+ return true;
+}
 async function loadCities(){
+ let total=0;
  try{
-  const r=await fetch('/api/cities');const j=await r.json();
-  if(!j.ok||!Array.isArray(j.cities))throw new Error('no cities');
-  $('cities').innerHTML=j.cities.map(c=>{
-   const live=c.status==='live';
-   return `<div class="citycard"><span class="pin">${live?'🟢':'📍'}</span><b>${esc(c.name)}</b><small>${esc(c.state||'')}</small><br>
-   <span class="badge ${live?'live':'soon'}">${live?'LIVE hai':(c.franchise_available?'Franchise Available':'Jald aa raha hai')}</span></div>`}).join('');
-  // Form ke city options bhi server se fresh rakho (available cities upar)
-  const sorted=[...j.cities].sort((a,b)=>(b.franchise_available?1:0)-(a.franchise_available?1:0));
-  $('f-city').innerHTML='<option value="">— City chuno —</option>'+sorted.map(c=>
-   `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.state||'')}) — ${c.status==='live'?'live hai':(c.franchise_available?'franchise available':'jald aa raha hai')}</option>`).join('');
+  const r=await fetch('/api/franchise-cities');const j=await r.json();
+  if(!j.ok||!Array.isArray(j.states)||!j.states.length)throw new Error('no cities');
+  ALL_STATES=j.states;total=j.total||ALL_STATES.reduce((n,g)=>n+g.cities.length,0);
  }catch(e){
-  $('cities').innerHTML='<div class="muted">Cities abhi load nahi hui — Jaipur, Ujjain aur Dewas ki franchise available hai. Form se enquiry kar do 👍</div>';
+  ALL_STATES=FALLBACK;total=ALL_STATES.reduce((n,g)=>n+g.cities.length,0);
+ }
+ CITY_BY_ID={};ALL_STATES.forEach(g=>g.cities.forEach(c=>{c.state=c.state||g.state;CITY_BY_ID[c.id]=c}));
+ buildCityOptions('');renderFeatured();setStats(total,ALL_STATES.length);
+ const param=new URLSearchParams(location.search).get('city');
+ if(param){
+  const p=param.trim().toLowerCase();
+  const hit=CITY_BY_ID[p]||Object.values(CITY_BY_ID).find(c=>c.name.toLowerCase()===p);
+  if(hit)selectCity(hit.id,false);
  }
 }
+function showErr(errId,inputId){$(errId).classList.add('show');if(inputId)$(inputId).classList.add('invalid')}
+function clearErr(errId,inputId){const e=$(errId);if(e)e.classList.remove('show');if(inputId)$(inputId).classList.remove('invalid')}
 async function submitEnquiry(){
  const name=$('f-name').value.trim();
  const phone=$('f-phone').value.replace(/\D/g,'').slice(-10);
- const city=$('f-city').value;
- const err=$('f-err');err.textContent='';
- if(name.length<2){err.textContent='Apna naam daalo 🙂';$('f-name').focus();return}
- if(phone.length!==10){err.textContent='10 digit ka sahi mobile number daalo 📱';$('f-phone').focus();return}
- if(!city){err.textContent='Kaunsi city ki franchise chahiye, wo chuno 📍';$('f-city').focus();return}
+ const cityVal=$('f-city').value,err=$('f-err');err.textContent='';
+ let firstBad=null;
+ if(name.length<2){showErr('e-name','f-name');firstBad=firstBad||'f-name'}else clearErr('e-name','f-name');
+ if(phone.length!==10){showErr('e-phone','f-phone');firstBad=firstBad||'f-phone'}else clearErr('e-phone','f-phone');
+ let payload={name,phone,budget:$('f-budget').value,message:$('f-message').value.trim()};
+ if(!cityVal){showErr('e-city','f-city');firstBad=firstBad||'f-city'}
+ else if(cityVal==='__other__'){
+  const oc=$('f-other-city').value.trim();
+  if(oc.length<2){showErr('e-other','f-other-city');firstBad=firstBad||'f-other-city'}
+  else{clearErr('e-other','f-other-city');payload.city=oc;payload.city_name=oc;payload.state=$('f-other-state').value.trim();payload.city_tier='unknown'}
+ }else{
+  const c=CITY_BY_ID[cityVal]||{};
+  payload.city=cityVal;payload.city_name=c.name||cityVal;payload.state=c.state||'';payload.city_tier=c.tier||'';
+ }
+ if(firstBad){err.textContent='Upar laal wale hisse theek kar do, phir bhejo 🙂';$(firstBad).focus();return}
  const btn=$('f-btn');btn.disabled=true;btn.textContent='Bhej rahe hain… ⏳';
  try{
-  const r=await fetch('/api/franchise-enquiry',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({name,phone,city,budget:$('f-budget').value,message:$('f-message').value.trim()})});
+  const r=await fetch('/api/franchise-enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const j=await r.json().catch(()=>({}));
   if(!r.ok||!j.ok)throw new Error(j.error||'Kuch gadbad ho gayi, dobara try karo');
   $('formbox').style.display='none';
   $('success-msg').textContent=j.message||'Dhanyavaad! Humari team jald hi tumhe call karegi. 🙏';
-  $('successbox').style.display='block';
-  $('successbox').scrollIntoView({behavior:'smooth',block:'center'});
+  const box=$('successbox');box.classList.add('show');
+  if(!reduced){const colors=['#FFC400','#FFD54F','#FFA000','#22c55e','#fff'];
+   for(let i=0;i<36;i++){const s=document.createElement('span');s.className='confetti';s.style.left=Math.random()*100+'%';s.style.background=colors[i%colors.length];s.style.animationDelay=(Math.random()*.7)+'s';box.appendChild(s);setTimeout(()=>s.remove(),3800)}}
+  box.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'});
  }catch(e){
-  err.textContent=e.message;
-  btn.disabled=false;btn.textContent='Enquiry Bhejo →';
+  err.textContent=e.message;btn.disabled=false;btn.textContent='Enquiry Bhejo →';
  }
+}
+/* events */
+let searchTimer;
+$('f-search').addEventListener('input',e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>buildCityOptions(e.target.value),120)});
+$('f-city').addEventListener('change',onCityChange);
+$('f-budget').addEventListener('change',()=>{budgetTouched=true});
+['f-name','f-phone','f-other-city'].forEach(id=>$(id).addEventListener('input',()=>clearErr('e-'+id.replace('f-','').replace('other-city','other'),id)));
+document.querySelectorAll('.tier').forEach(el=>{
+ const go=()=>$('enquiry').scrollIntoView({behavior:reduced?'auto':'smooth'});
+ el.addEventListener('click',go);
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+});
+document.querySelectorAll('.faqitem').forEach(item=>{
+ const btn=item.querySelector('button'),body=item.querySelector('.faqbody');
+ btn.addEventListener('click',()=>{
+  const open=item.classList.contains('open');
+  document.querySelectorAll('.faqitem.open').forEach(o=>{o.classList.remove('open');o.querySelector('.faqbody').style.maxHeight='0';o.querySelector('button').setAttribute('aria-expanded','false')});
+  if(!open){item.classList.add('open');body.style.maxHeight=body.scrollHeight+'px';btn.setAttribute('aria-expanded','true')}
+ });
+});
+if('IntersectionObserver' in window){
+ const revealIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');revealIO.unobserve(e.target)}}),{threshold:.12});
+ document.querySelectorAll('.reveal').forEach(el=>revealIO.observe(el));
+ const statsIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){animateStats();statsIO.disconnect()}}),{threshold:.3});
+ statsIO.observe($('stats'));
+ const ctaIO=new IntersectionObserver(es=>es.forEach(e=>$('stickycta').classList.toggle('hide',e.isIntersecting)),{threshold:.08});
+ ctaIO.observe($('formcard'));
+}else{
+ document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));animateStats();
 }
 loadCities();
 </script><script>

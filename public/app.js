@@ -6,7 +6,7 @@ let account = null, useWallet = false; // wallet balance/referral + checkout wal
 let pendingCheckout = null, placingOrder = false; // login ke baad wahi order auto-place karne ke liye
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---- Light / Dark mode (choice localStorage 'pw_theme' me yaad rehti hai) ----
-function pwSyncThemeBtn(){var light=document.documentElement.dataset.theme==='light';document.querySelectorAll('.themebtn').forEach(function(b){b.textContent=light?'🌙':'☀️';var label=light?'Dark mode karo':'Light mode karo';b.setAttribute('aria-label',label);b.title=label});var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=light?'#fff7ed':'#121212'}
+function pwSyncThemeBtn(){var light=document.documentElement.dataset.theme==='light';document.querySelectorAll('.themebtn').forEach(function(b){b.textContent=light?'🌙':'☀️';var label=light?'Dark mode karo':'Light mode karo';b.setAttribute('aria-label',label);b.title=label});var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=light?'#fffdf5':'#121212'}
 window.pwToggleTheme=function(){var next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem('pw_theme',next)}catch(e){}pwSyncThemeBtn()};
 pwSyncThemeBtn();
 
@@ -100,27 +100,114 @@ window.selectCity = async (id, opts = {}) => {
   if (msg) toast(msg);
 };
 window.backToLiveCity = () => selectCity(selectedCityId, { silent: true });
-window.openCityPicker = () => {
+// ---- Franchise cities (picker ke "franchise lo" section ke liye) ----
+// Ye cities ordering ke liye NAHI hain — inpar click sirf /franchise page kholta hai,
+// selectedCityId/viewingCityId kabhi nahi badalta. Order sirf LIVE cities se hota hai.
+const POPULAR_FRANCHISE_IDS = ['mumbai', 'delhi', 'bengaluru', 'hyderabad', 'chennai', 'kolkata', 'pune', 'ahmedabad', 'surat', 'lucknow', 'kanpur', 'nagpur', 'patna', 'vadodara', 'ludhiana', 'agra', 'nashik', 'rajkot', 'meerut', 'varanasi', 'jabalpur', 'gwalior', 'vijayawada', 'jodhpur', 'madurai', 'raipur', 'kota', 'guwahati', 'noida', 'gurugram'];
+const TIER_LABELS = { metro: 'Metro / Badi City', medium: 'Medium City', small: 'Chhoti City' };
+const TIER_INVESTMENT = { metro: '₹2 – ₹5 Lakh', medium: '₹1 – ₹2 Lakh', small: '₹50,000 – ₹1 Lakh' };
+// API na mile to bhi picker me ye popular cities dikhengi (fallback).
+const FALLBACK_FRANCHISE_CITIES = [
+  ['mumbai', 'Mumbai', 'Maharashtra', 'metro'], ['delhi', 'Delhi', 'Delhi NCR', 'metro'],
+  ['bengaluru', 'Bengaluru', 'Karnataka', 'metro'], ['hyderabad', 'Hyderabad', 'Telangana', 'metro'],
+  ['chennai', 'Chennai', 'Tamil Nadu', 'metro'], ['kolkata', 'Kolkata', 'West Bengal', 'metro'],
+  ['pune', 'Pune', 'Maharashtra', 'metro'], ['ahmedabad', 'Ahmedabad', 'Gujarat', 'metro'],
+  ['surat', 'Surat', 'Gujarat', 'metro'], ['lucknow', 'Lucknow', 'Uttar Pradesh', 'metro'],
+  ['kanpur', 'Kanpur', 'Uttar Pradesh', 'metro'], ['nagpur', 'Nagpur', 'Maharashtra', 'metro'],
+  ['patna', 'Patna', 'Bihar', 'metro'], ['vadodara', 'Vadodara', 'Gujarat', 'metro'],
+  ['ludhiana', 'Ludhiana', 'Punjab', 'metro'], ['agra', 'Agra', 'Uttar Pradesh', 'metro'],
+  ['nashik', 'Nashik', 'Maharashtra', 'metro'], ['rajkot', 'Rajkot', 'Gujarat', 'metro'],
+  ['meerut', 'Meerut', 'Uttar Pradesh', 'metro'], ['varanasi', 'Varanasi', 'Uttar Pradesh', 'metro'],
+  ['jabalpur', 'Jabalpur', 'Madhya Pradesh', 'metro'], ['gwalior', 'Gwalior', 'Madhya Pradesh', 'metro'],
+  ['vijayawada', 'Vijayawada', 'Andhra Pradesh', 'metro'], ['jodhpur', 'Jodhpur', 'Rajasthan', 'metro'],
+  ['madurai', 'Madurai', 'Tamil Nadu', 'metro'], ['raipur', 'Raipur', 'Chhattisgarh', 'medium'],
+  ['kota', 'Kota', 'Rajasthan', 'metro'], ['guwahati', 'Guwahati', 'Assam', 'medium'],
+  ['noida', 'Noida', 'Delhi NCR', 'metro'], ['gurugram', 'Gurugram', 'Delhi NCR', 'metro'],
+].map(([id, name, state, tier]) => ({ id, name, state, tier, tier_label: TIER_LABELS[tier],
+  status: 'franchise_available', franchise_available: true,
+  investment: { label: TIER_INVESTMENT[tier] } }));
+let franchiseCitiesCache = null;   // /api/franchise-cities se aayi poori list (cache)
+let franchiseCitiesPromise = null; // ek hi fetch chal raha ho to wahi reuse karo
+async function loadFranchiseCities() {
+  if (franchiseCitiesCache) return franchiseCitiesCache;
+  if (!franchiseCitiesPromise) {
+    franchiseCitiesPromise = api('/api/franchise-cities')
+      .then(j => {
+        const flat = (j.states || []).flatMap(g => (g.cities || []).map(c => ({ ...c, state: c.state || g.state })));
+        if (!flat.length) throw new Error('empty catalog');
+        franchiseCitiesCache = flat;
+        return flat;
+      })
+      .catch(() => { franchiseCitiesPromise = null; return FALLBACK_FRANCHISE_CITIES; });
+  }
+  return franchiseCitiesPromise;
+}
+const franchiseCatalog = () => franchiseCitiesCache || FALLBACK_FRANCHISE_CITIES;
+function popularFranchiseCities() {
+  const catalog = franchiseCatalog();
+  const byId = new Map(catalog.map(c => [c.id, c]));
+  const picked = POPULAR_FRANCHISE_IDS.map(id => byId.get(id)).filter(c => c && c.franchise_available);
+  if (picked.length >= 10) return picked.slice(0, 30);
+  return catalog.filter(c => c.franchise_available && c.status === 'franchise_available').slice(0, 30);
+}
+function cityPickerRow(c) {
+  const isSel = (c.id === selectedCityId && !viewingCityId) || c.id === viewingCityId;
+  if (c.status === 'live') return `<button class="cityrow ${isSel ? 'sel' : ''}" onclick="selectCity('${escHtml(c.id)}')">
+    <span class="cityinfo"><b>🏙️ ${escHtml(c.name)}</b><small>🟢 Live hai · abhi order kar sakte ho${c.state ? ' · ' + escHtml(c.state) : ''}</small></span>
+    <span class="citycheck">${isSel ? '✓' : ''}</span></button>`;
+  if (c.status === 'coming_soon') return `<div class="cityrow soon ${isSel ? 'sel' : ''}">
+    <button class="citymain" onclick="selectCity('${escHtml(c.id)}')">
+      <span class="cityinfo"><b>🏙️ ${escHtml(c.name)}</b><small>🚀 Jald aa raha hai · Franchise lo${c.state ? ' · ' + escHtml(c.state) : ''}</small></span>
+    </button>
+    ${c.franchise_available === false ? '' : `<a class="cityfran" href="/franchise?city=${encodeURIComponent(c.id)}">Franchise →</a>`}
+  </div>`;
+  // Franchise city: sirf franchise page ka link — ordering city kabhi nahi banti.
+  const inv = (c.investment && c.investment.label) || TIER_INVESTMENT[c.tier] || '';
+  const tierLabel = c.tier_label || TIER_LABELS[c.tier] || '';
+  return `<a class="cityrow franchiserow" href="/franchise?city=${encodeURIComponent(c.id)}">
+    <span class="cityinfo"><b>🏙️ ${escHtml(c.name)}</b><small>${escHtml(c.state || '')}${tierLabel ? ' · ' + escHtml(tierLabel) : ''}${inv ? ' · ' + escHtml(inv) : ''}</small></span>
+    <span class="franbadge">Franchise available</span></a>`;
+}
+function renderCityPickerList() {
+  const box = document.querySelector('#cityPickerList');
+  if (!box) return;
+  const inp = document.querySelector('#citySearch');
+  const q = (inp ? inp.value : '').trim().toLowerCase();
+  if (q) { // search: poore catalog me dhoondho (live + jald aa rahe + franchise)
+    const catalog = franchiseCatalog();
+    const seen = new Set(catalog.map(c => c.id));
+    const all = [...catalog, ...cities.filter(c => !seen.has(c.id))];
+    const hits = all.filter(c => (c.name + ' ' + (c.state || '') + ' ' + c.id).toLowerCase().includes(q));
+    if (!hits.length) {
+      box.innerHTML = `<div class="citynoresult">😅 “${escHtml(q)}” naam ki koi city nahi mili.<br>
+        Spelling check karke dobara try karo — ya franchise page par apni city likh kar enquiry bhej do, hum waha bhi pahunchenge! 🏙️
+        <a class="ghost franchisebtn" href="/franchise">Franchise page kholo →</a></div>`;
+      return;
+    }
+    box.innerHTML = `<p class="citycount">${hits.length} city mili${hits.length > 50 ? ' — pehli 50 dikha rahe hain, naam thoda aur specific likho' : ''}</p>`
+      + hits.slice(0, 50).map(cityPickerRow).join('');
+    return;
+  }
   const live = cities.filter(c => c.status === 'live'), soon = cities.filter(c => c.status !== 'live');
-  const row = c => {
-    const isSel = (c.id === selectedCityId && !viewingCityId) || c.id === viewingCityId;
-    if (c.status === 'live') return `<button class="cityrow ${isSel ? 'sel' : ''}" onclick="selectCity('${c.id}')">
-      <span class="cityinfo"><b>🏙️ ${escHtml(c.name)}</b><small>🟢 Live hai · abhi order kar sakte ho</small></span>
-      <span class="citycheck">${isSel ? '✓' : ''}</span></button>`;
-    return `<div class="cityrow soon ${isSel ? 'sel' : ''}">
-      <button class="citymain" onclick="selectCity('${c.id}')">
-        <span class="cityinfo"><b>🏙️ ${escHtml(c.name)}</b><small>🚀 Jald aa raha hai · Franchise lo</small></span>
-      </button>
-      ${c.franchise_available === false ? '' : `<a class="cityfran" href="/franchise?city=${encodeURIComponent(c.id)}">Franchise →</a>`}
-    </div>`;
-  };
+  box.innerHTML = `<h3 class="citysec">Live cities</h3>
+    ${live.map(cityPickerRow).join('') || '<p class="meta">Abhi koi live city nahi hai</p>'}
+    ${soon.length ? `<h3 class="citysec">Jald aa rahe hain 🚀</h3>` + soon.map(cityPickerRow).join('') : ''}
+    <h3 class="citysec">🤝 Apni city me franchise lo</h3>
+    <p class="meta" style="margin-bottom:10px">Popular cities neeche hain — apni city upar search karo, poore India ki cities milengi. Franchise city se order nahi hota, waha Parcelwalaa tum la sakte ho!</p>
+    ${popularFranchiseCities().map(cityPickerRow).join('')}
+    <a class="ghost franchisebtn" href="/franchise">🏙️ Apne city me Parcelwalaa franchise lo</a>`;
+}
+window.openCityPicker = () => {
   sheet(`<h2>🏙️ Apna City Chuno</h2>
     <p class="meta" style="margin-bottom:12px">Abhi tum <b>${escHtml(displayCity().name)}</b> dekh rahe ho${viewingCity() ? ' (jald aa raha hai) — order ' + escHtml(selectedCity().name) + ' se hoga' : ''}.</p>
     <button class="cta" style="margin-top:0" onclick="detectLocation(true)">📍 Meri GPS location use karo</button>
-    <h3 class="citysec">Live cities</h3>
-    ${live.map(row).join('') || '<p class="meta">Abhi koi live city nahi hai</p>'}
-    ${soon.length ? `<h3 class="citysec">Jald aa rahe hain 🚀</h3>` + soon.map(row).join('') : ''}
-    <a class="ghost franchisebtn" href="/franchise">🏙️ Apne city me Parcelwalaa franchise lo</a>`);
+    <div class="citysearch"><span>⌕</span><input id="citySearch" type="search" autocomplete="off"
+      placeholder="Apni city search karo — jaise Mumbai, Surat, Patna…" oninput="renderCityPickerList()"></div>
+    <div id="cityPickerList"></div>`);
+  renderCityPickerList(); // fallback/popular turant dikhao, API ka wait nahi
+  // Poora catalog lazily lao + cache karo; aa jaye to sirf list refresh karo
+  // (search input sheet me waisa hi rehta hai — focus/value nahi udta).
+  loadFranchiseCities().then(() => renderCityPickerList());
 };
 function updateLocHeader() {
   const t = document.querySelector('#locTitle'), el = document.querySelector('#locSmall');
@@ -388,6 +475,7 @@ function dishRow(d) {
     <div class="dside"><div class="dthumb">🍽️${imgTag(dishImg(d), d.name)}</div>${stepper(d)}</div></div>`;
 }
 const franchiseFooter = () => `<div class="homefoot">
+  <img class="brandlogo footlogo" src="/logo.png" alt="Parcelwalaa logo">
   <a href="/franchise">🏙️ Apne city me Parcelwalaa franchise lo →</a>
   <small>Smart Food. Fast Delivery. · ${escHtml(selectedCity().name)} se order kar rahe ho</small></div>`;
 function showHome(list) {
@@ -561,7 +649,7 @@ function showTracking(o) {
     put('rider', rider, L.divIcon({ className: '', html: '<div class="ridermarker">🛵</div>', iconSize: [38, 38], iconAnchor: [19, 19] }), '🛵 Rider yaha hai' + (cur.rider_name ? ' — ' + cur.rider_name : ''));
     const pts = [rest, cust, rider].filter(Boolean);
     if (line) { map.removeLayer(line); line = null; }
-    if (pts.length > 1) line = L.polyline(pts, { color: '#ff6a00', weight: 3, dashArray: '6 6', opacity: .8 }).addTo(map);
+    if (pts.length > 1) line = L.polyline(pts, { color: '#f5a800', weight: 3, dashArray: '6 6', opacity: .8 }).addTo(map);
     if (!fitted && pts.length > 1) { map.fitBounds(pts, { padding: [36, 36] }); fitted = true; }
     else if (rider && cur.status === 'picked_up') map.panTo(rider);
     // Rider wali line: distance + status text
@@ -677,7 +765,7 @@ window.showProfile = async () => {
   const walletBal = account ? Number(account.wallet || 0) : 0;
   const refCode = account ? (account.referral_code || '') : '';
   const referredBy = account ? account.referred_by : null;
-  $('#view').innerHTML = `<div class="profilehead"><div class="avatar">👤</div>
+  $('#view').innerHTML = `<div class="profilehead"><div class="avatar"><img class="avatarlogo" src="/logo.png" alt="Parcelwalaa logo"></div>
     <div><h3 style="color:var(--text)">Namaste!</h3><div class="meta">Mobile: ${phone}</div>
     <div class="meta">🏙️ ${escHtml(selectedCity().name)}${userLoc ? ' · 📍 ' + escHtml(userLoc.label || 'Meri Location') : ''}</div></div></div>
     <div class="walletcard">
@@ -702,7 +790,7 @@ window.showProfile = async () => {
 };
 
 // Login (OTP demo mode)
-window.showLogin = () => sheet(`<h2>📱 OTP Login</h2>
+window.showLogin = () => sheet(`<div class="sheetbrand"><img class="brandlogo sheetlogo" src="/logo.png" alt="Parcelwalaa logo"><h2>OTP Login</h2></div>
   ${pendingCheckout ? '<div class="demo">🛒 Tumhara order ready hai — <b>login hote hi order apne aap place ho jayega</b>, dobara dabana nahi padega.</div>' : ''}
   <div class="demo"><b>Demo mode:</b> SMS provider abhi connected nahi hai, OTP screen par hi dikhega. Real launch par SMS aayega.</div>
   <input id="ph" inputmode="numeric" maxlength="10" placeholder="10 digit mobile number">
@@ -736,9 +824,11 @@ $('#loginBtn').onclick = () => token ? showProfile() : showLogin();
 window.logout = () => { token = ''; phone = ''; account = null; useWallet = false; viewingCityId = null; const _pwTheme = localStorage.getItem('pw_theme'), _pwCity = localStorage.getItem('pw_city'); localStorage.clear(); if (_pwTheme) localStorage.setItem('pw_theme', _pwTheme); if (_pwCity) localStorage.setItem('pw_city', _pwCity); favourites.clear(); updateLoginBtn(); updateLocHeader(); closeSheet(); showHome(); };
 async function loadAccount() { if (!token) return; try { const a = await api('/api/account'); favourites = new Set(a.favourites || []); account = a.user || a; } catch { token = ''; account = null; updateLoginBtn(); } }
 
-// Parcel AI
+// Parcel AI — FAB icon me bhi logo (index.html ka ✦ badal kar)
+const aiIco = document.querySelector('#aiFab .ai-ico');
+if (aiIco) aiIco.innerHTML = '<img class="ailogo" src="/logo.png" alt="Parcelwalaa logo">';
 $('#aiFab').onclick = () => {
-  sheet(`<h2>✦ Parcel AI</h2><div class="chat" id="chat">
+  sheet(`<div class="sheetbrand"><img class="brandlogo sheetlogo" src="/logo.png" alt="Parcelwalaa logo"><h2>Parcel AI</h2></div><div class="chat" id="chat">
     <div class="msg ai">Namaste! Main Parcel AI hu 🙏 Batao kya khana hai? Jaise: "300 me 2 logo ke liye veg khana" ya "best biryani batao"</div></div>
     <div class="ai-chips">${['300 me 2 logo ke liye veg khana', 'Best biryani batao', '200 ke andar pizza'].map(q => `<button onclick="document.querySelector('#aiIn').value='${q}';askAI()">${q}</button>`).join('')}</div>
     <input id="aiIn" placeholder="Parcel AI se poochho…" onkeydown="if(event.key==='Enter')askAI()">
