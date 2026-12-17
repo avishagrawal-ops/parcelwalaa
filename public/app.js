@@ -12,6 +12,15 @@ pwSyncThemeBtn();
 
 // ---- Location (customer ki GPS location, localStorage me yaad rehti hai) ----
 let userLoc = null; try { userLoc = JSON.parse(localStorage.getItem('pw_loc') || 'null'); } catch {}
+if (!userLoc || !Number.isFinite(Number(userLoc.lat)) || !Number.isFinite(Number(userLoc.lng))) userLoc = null;
+else userLoc = { lat: Number(userLoc.lat), lng: Number(userLoc.lng), label: userLoc.label || 'Meri Location', ts: userLoc.ts || null };
+// Auto-location state: app khulte hi GPS fetch hota hai (bina tap kiye).
+// Pehli baar browser apna permission popup dikhayega — woh bypass nahi ho sakta.
+// Denied ho to is session me dobara auto-nahi maangte (banner se retry ho sakta hai).
+let locState = 'idle'; // idle | loading | granted | denied | unavailable
+let locRequesting = false, locWatchId = null, lastWatchApply = 0;
+let appReady = false, pendingAutoPos = null; // data load se pehle GPS aa jaye to yaha rakho
+try { if (sessionStorage.getItem('pw_loc_denied')) locState = 'denied'; } catch {}
 const VIJAY_NAGAR = { lat: 22.7533, lng: 75.8937, label: 'Vijay Nagar, Indore' };
 function haversineKm(lat1, lng1, lat2, lng2) {
   const R = 6371, rad = x => x * Math.PI / 180;
@@ -216,45 +225,138 @@ function updateLocHeader() {
   if (t) t.innerHTML = 'Deliver to ' + escHtml(d.name) + ' <span class="chev">⌄</span>';
   if (!el) return;
   if (viewingCity()) el.textContent = d.name + ' · jald aa raha hai 🚀';
+  else if (locState === 'loading') el.textContent = '📍 Tumhari location dhoondh rahe hain…';
   else if (userLoc) el.textContent = (userLoc.label || 'Meri Location') + ' · paas wale pehle';
   else el.textContent = (selectedCityId === 'indore' ? 'Vijay Nagar, Indore' : d.name) + ' · 10-35 min';
 }
-window.detectLocation = (fromPicker) => {
-  if (!navigator.geolocation) return toast('Is browser me location support nahi hai 📍 ' + selectedCity().name + ' se dikha rahe hain');
-  toast('Location dhoondh rahe hain… 📍');
-  navigator.geolocation.getCurrentPosition(async pos => {
-    const lat = pos.coords.latitude, lng = pos.coords.longitude;
-    let label = 'Meri Location';
-    try { // OpenStreetMap se area ka naam (free, bina API key) — fail ho to label wahi rahega
-      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=14`);
-      const j = await r.json(); const ad = j.address || {};
-      const area = ad.suburb || ad.neighbourhood || ad.village || ad.town || ad.city_district || ad.city;
-      if (area) label = area + (ad.city && area !== ad.city ? ', ' + ad.city : '');
-    } catch {}
-    userLoc = { lat, lng, label };
-    localStorage.setItem('pw_loc', JSON.stringify(userLoc));
-    // Sabse paas wala LIVE city 60 km ke andar ho aur alag ho to wahi select kar do
+// ---- Auto location: app khulte hi GPS, manual button bhi wahi flow ----
+function locBannerHtml() {
+  let dismissed = false;
+  try { dismissed = !!sessionStorage.getItem('pw_loc_banner_dismissed'); } catch {}
+  if (locState === 'loading')
+    return `<div class="locbanner loading" role="status"><span class="locspin" aria-hidden="true">📍</span>
+      <span><b>Tumhari location dhoondh rahe hain…</b><small>${userLoc ? 'Purani location (' + escHtml(userLoc.label || 'Meri Location') + ') se paas wale pehle dikha rahe hain' : 'Paas ke restaurant sabse pehle dikhenge'}</small></span></div>`;
+  if ((locState === 'denied' || locState === 'unavailable') && !dismissed)
+    return `<div class="locbanner"><span aria-hidden="true">📍</span>
+      <span><b>Location on karo</b><small>${locState === 'denied' ? 'Permission nahi mili — ' : 'Location nahi mil payi — '}${userLoc ? 'purani location se dikha rahe hain' : escHtml(selectedCity().name) + ' se dikha rahe hain'}. On karne se paas ke restaurant pehle aayenge.</small></span>
+      <button class="locbannerbtn" onclick="detectLocation()">Location on karo</button>
+      <button class="locbannerx" aria-label="Banner band karo" onclick="dismissLocBanner()">✕</button></div>`;
+  return '';
+}
+window.dismissLocBanner = () => {
+  try { sessionStorage.setItem('pw_loc_banner_dismissed', '1'); } catch {}
+  if (!currentRest && !viewingCityId) showHome();
+};
+function refreshLocUi() {
+  updateLocHeader();
+  const b = document.querySelector('#locBanner');
+  if (b) b.innerHTML = locBannerHtml();
+}
+async function reverseLocLabel(lat, lng, fallback) {
+  try { // OpenStreetMap se area ka naam (free, bina API key) — fail ho to fallback label
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=14`);
+    const j = await r.json(); const ad = j.address || {};
+    const area = ad.suburb || ad.neighbourhood || ad.village || ad.town || ad.city_district || ad.city;
+    if (area) return area + (ad.city && area !== ad.city ? ', ' + ad.city : '');
+  } catch {}
+  return fallback || 'Meri Location';
+}
+async function applyPosition(pos, opts = {}) {
+  const lat = pos.coords.latitude, lng = pos.coords.longitude;
+  const movedKm = userLoc ? haversineKm(userLoc.lat, userLoc.lng, lat, lng) : Infinity;
+  // Watch update me chhoti movement par label dobara mat maango (Nominatim par bojh kam)
+  const label = (opts.watch && userLoc && movedKm < 0.5 && userLoc.label)
+    ? userLoc.label
+    : await reverseLocLabel(lat, lng, userLoc && userLoc.label);
+  userLoc = { lat, lng, label, ts: Date.now() };
+  try { localStorage.setItem('pw_loc', JSON.stringify(userLoc)); } catch {}
+  locState = 'granted';
+  try { sessionStorage.removeItem('pw_loc_denied'); sessionStorage.removeItem('pw_loc_banner_dismissed'); } catch {}
+  startLocWatch();
+  // Sabse paas wala LIVE city 60 km ke andar ho aur alag ho to wahi select kar do
+  // (watch update par city nahi badalte — user jaha dekh raha hai wahi rahe)
+  if (!opts.watch) {
     let nearest = null, nd = Infinity;
     cities.filter(c => c.status === 'live' && c.lat && c.lng).forEach(c => {
       const d = haversineKm(lat, lng, c.lat, c.lng);
       if (d < nd) { nd = d; nearest = c; }
     });
     if (nearest && nd <= 60 && (nearest.id !== selectedCityId || viewingCityId)) {
-      await selectCity(nearest.id, { toastMsg: 'Location mil gayi 📍 ' + label + ' — ' + nearest.name + ' select ho gaya 🏙️' });
+      await selectCity(nearest.id, { toastMsg: opts.silent ? '' : 'Location mil gayi 📍 ' + label + ' — ' + nearest.name + ' select ho gaya 🏙️', silent: !!opts.silent });
+      refreshLocUi();
       return;
     }
-    if (fromPicker) closeSheet();
-    updateLocHeader();
-    toast('Location mil gayi 📍 ' + label + (nearest && nd > 60
+    if (opts.fromPicker) closeSheet();
+    refreshLocUi();
+    if (!opts.silent) toast('Location mil gayi 📍 ' + label + (nearest && nd > 60
       ? ' — abhi ' + selectedCity().name + ' se dikha rahe hain'
       : ' — paas wale restaurant pehle dikhenge'));
     if (!currentRest && !viewingCityId) showHome();
+    return;
+  }
+  refreshLocUi();
+  // Kaafi movement ho aur home khula ho (koi sheet nahi) tabhi list re-sort karo
+  const sheetOpen = $('#sheet') && !$('#sheet').classList.contains('hidden');
+  if (movedKm >= 0.25 && !currentRest && !viewingCityId && !sheetOpen && document.querySelector('#search')) showHome();
+}
+function handleLocError(err, opts = {}) {
+  locState = (err && err.code === 1) ? 'denied' : 'unavailable';
+  if (locState === 'denied') { try { sessionStorage.setItem('pw_loc_denied', '1'); } catch {} }
+  refreshLocUi();
+  if (!opts.auto) toast(locState === 'denied'
+    ? 'Location permission nahi mili 🙏 Browser settings me location allow karo — abhi ' + selectedCity().name + ' se dikha rahe hain'
+    : 'Location nahi mil payi 📍 ' + selectedCity().name + ' se dikha rahe hain, dobara try karo');
+  else if (!currentRest && !viewingCityId && document.querySelector('#search')) showHome(); // banner dikhane ke liye
+}
+function requestLocation(opts = {}) {
+  if (!navigator.geolocation) {
+    locState = 'unavailable'; refreshLocUi();
+    if (!opts.auto) toast('Is browser me location support nahi hai 📍 ' + selectedCity().name + ' se dikha rahe hain');
+    return;
+  }
+  if (locRequesting) return; // ek hi request ek time par
+  locRequesting = true;
+  locState = 'loading';
+  refreshLocUi();
+  if (!opts.auto && !opts.silent) toast('📍 Tumhari location dhoondh rahe hain…');
+  navigator.geolocation.getCurrentPosition(pos => {
+    locRequesting = false;
+    if (opts.auto && !appReady) { pendingAutoPos = pos; return; } // cities load hone ke baad apply
+    applyPosition(pos, opts);
   }, err => {
-    toast(err.code === 1
-      ? 'Location permission nahi mili 🙏 Browser settings me location allow karo — abhi ' + selectedCity().name + ' se dikha rahe hain'
-      : 'Location nahi mil payi 📍 ' + selectedCity().name + ' se dikha rahe hain, dobara try karo');
+    locRequesting = false;
+    handleLocError(err, opts);
   }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+}
+function startLocWatch() {
+  if (locWatchId != null || !navigator.geolocation || !navigator.geolocation.watchPosition) return;
+  try {
+    locWatchId = navigator.geolocation.watchPosition(pos => {
+      const now = Date.now();
+      const movedKm = userLoc ? haversineKm(userLoc.lat, userLoc.lng, pos.coords.latitude, pos.coords.longitude) : Infinity;
+      if (now - lastWatchApply < 30000 && movedKm < 0.5) return; // throttle: 30s ya 500m
+      lastWatchApply = now;
+      if (appReady) applyPosition(pos, { watch: true, silent: true });
+    }, () => {}, { enableHighAccuracy: false, timeout: 20000, maximumAge: 30000 });
+  } catch {}
+}
+// App khulte hi auto-fetch. Permission pehle se granted ho to chup-chaap,
+// pehli baar browser ka apna permission popup aayega (bypass nahi ho sakta).
+// Is session me denied ho chuka ho to dobara auto nahi maangte.
+window.autoDetectLocation = () => {
+  if (locState === 'denied') { refreshLocUi(); return; }
+  const go = () => requestLocation({ auto: true, silent: true });
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'geolocation' }).then(st => {
+      if (st.state === 'denied') { locState = 'denied'; try { sessionStorage.setItem('pw_loc_denied', '1'); } catch {} refreshLocUi(); return; }
+      go(); // granted = silent fetch, prompt = pehli baar popup ke saath fetch
+      if (st.addEventListener) st.addEventListener('change', () => {
+        if (st.state === 'granted' && locState !== 'granted') requestLocation({ auto: true, silent: true });
+      });
+    }).catch(go);
+  } else go();
 };
+window.detectLocation = (fromPicker) => requestLocation({ fromPicker: !!fromPicker });
 window.showMap = () => {
   if (viewingCityId) return openCityPicker();
   const list = byNearest(restaurants);
@@ -392,8 +494,9 @@ function homeTop() {
     <h1>Aaj kya khaoge? <span class="org">Parcelwalaa</span> laayega.</h1></div></section>
   <div class="search"><span>⌕</span><input id="search" placeholder='Search for "momos" in ${escHtml(selectedCity().name)}' value="${searchQ.replace(/"/g, '&quot;')}"></div>
   <div class="locbar"><button class="locbtn" onclick="openCityPicker()">🏙️ ${escHtml(selectedCity().name)} ⌄</button>
-  <button class="locbtn" onclick="detectLocation()">📍 GPS</button>
+  <button class="locbtn" onclick="detectLocation()">${locState === 'loading' ? '📍 Dhoondh rahe…' : '📍 GPS'}</button>
   <button class="locbtn map" onclick="showMap()">🗺️ Map par dekho</button></div>
+  <div id="locBanner">${locBannerHtml()}</div>
   ${offerCarousel()}
   <h2 class="sec">What's on your mind?</h2>
   <nav class="cats">${CATS.map(([c, e]) => `<button class="cat ${activeCat === c ? 'active' : ''}" onclick="pickCat('${c}')">
@@ -570,7 +673,7 @@ async function showCart() {
       : '<div class="demo">👛 Login karne par wallet balance bill me use kar sakte ho + referral se ₹50 bonus milega.</div>'}
     <h3 style="margin-top:16px">Delivery address</h3>
     <textarea id="addr" rows="2" placeholder="Ghar ka address, ${escHtml(selectedCity().name)}">${userLoc && userLoc.label ? escHtml(userLoc.label) : ''}</textarea>
-    ${userLoc ? '<div class="demo">📍 Tumhari GPS location order ke saath jayegi — rider ko ghar dhoondhne me asani hogi.</div>' : '<button class="ghost" onclick="detectLocation()">📍 Meri Location Add Karo (rider ke liye asaan)</button>'}
+    ${locState === 'loading' ? '<div class="demo">📍 Tumhari location dhoondh rahe hain… milte hi order ke saath apne aap jud jayegi.</div>' : userLoc ? '<div class="demo">📍 Tumhari GPS location (' + escHtml(userLoc.label || 'Meri Location') + ') order ke saath jayegi — rider ko ghar dhoondhne me asani hogi.</div>' : '<button class="ghost" onclick="detectLocation()">📍 Location on karo (rider ke liye asaan)</button>'}
     <h3 style="margin-top:10px">Payment</h3>
     <div class="pay">${[['cod','💵 COD'],['upi','📱 UPI'],['card','💳 Card']].map(([v, l]) =>
       `<button class="${payment === v ? 'active' : ''}" onclick="setPay('${v}')">${l}</button>`).join('')}</div>
@@ -829,7 +932,7 @@ window.verifyOtp = async () => {
 };
 function updateLoginBtn() { $('#loginBtn').innerHTML = token ? '👤 ' + phone.slice(-4) : '👤 Login'; }
 $('#loginBtn').onclick = () => token ? showProfile() : showLogin();
-window.logout = () => { token = ''; phone = ''; account = null; useWallet = false; viewingCityId = null; const _pwTheme = localStorage.getItem('pw_theme'), _pwCity = localStorage.getItem('pw_city'); localStorage.clear(); if (_pwTheme) localStorage.setItem('pw_theme', _pwTheme); if (_pwCity) localStorage.setItem('pw_city', _pwCity); favourites.clear(); updateLoginBtn(); updateLocHeader(); closeSheet(); showHome(); };
+window.logout = () => { token = ''; phone = ''; account = null; useWallet = false; viewingCityId = null; const _pwTheme = localStorage.getItem('pw_theme'), _pwCity = localStorage.getItem('pw_city'), _pwLoc = localStorage.getItem('pw_loc'); localStorage.clear(); if (_pwTheme) localStorage.setItem('pw_theme', _pwTheme); if (_pwCity) localStorage.setItem('pw_city', _pwCity); if (_pwLoc) localStorage.setItem('pw_loc', _pwLoc); favourites.clear(); updateLoginBtn(); updateLocHeader(); closeSheet(); showHome(); };
 async function loadAccount() { if (!token) return; try { const a = await api('/api/account'); favourites = new Set(a.favourites || []); account = a.user || a; } catch { token = ''; account = null; updateLoginBtn(); } }
 
 // Parcel AI — FAB icon me bhi logo (index.html ka ✦ badal kar)
@@ -870,7 +973,8 @@ document.querySelectorAll('.bottom button').forEach(b => b.onclick = () => {
 });
 
 (async () => {
-  updateLocHeader(); // saved city header me turant dikhe, API ka wait nahi
+  updateLocHeader(); // saved city + purani location header me turant dikhe, API/GPS ka wait nahi
+  autoDetectLocation(); // app khulte hi GPS auto-fetch (data load ke saath-saath)
   const [cityChanged, , coupJ] = await Promise.all([
     loadCities(),
     loadRestaurants(),
@@ -879,4 +983,7 @@ document.querySelectorAll('.bottom button').forEach(b => b.onclick = () => {
   if (cityChanged) await loadRestaurants(); // saved city API me live nahi tha
   coupons = coupJ.coupons || [];
   await loadAccount(); updateLoginBtn(); updateLocHeader(); showHome(); renderCartBar();
+  appReady = true;
+  if (pendingAutoPos) { const pos = pendingAutoPos; pendingAutoPos = null; applyPosition(pos, { auto: true, silent: true }); }
+  else if (locState === 'granted') startLocWatch();
 })();
