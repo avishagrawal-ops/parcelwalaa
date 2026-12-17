@@ -322,3 +322,7 @@ Swiggy/Zomato/Blinkit ke public feature patterns se compare karke (design/text c
 - Minimalistic UI: saaf spacing, sirf yellow accent, kam badge/animation — app + website dono.
 
 - Admin tabs slide fix: phone par touch slide, desktop par drag/wheel/‹ › arrows, active tab apne aap beech me aata hai.
+
+
+## User-friendly app
+Bade tap button (48px), sticky search/filter, home par Top Rated + Jaldi Delivery sections, menu me sticky category nav + Sirf Veg, ek-screen checkout numbered steps ke saath, sahi size 360-430px phone aur desktop column par.
