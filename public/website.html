@@ -241,6 +241,27 @@ footer a:hover{color:var(--yellow)}
   .reveal{opacity:1;transform:none}
   .badge{animation:none}
 }
+
+/* Minimalistic */
+:root{--shadow:none;--line:rgba(255,255,255,.12)}
+html[data-theme="light"]{--shadow:none;--line:rgba(23,19,7,.14);--bg:#fbf8f1;--bg2:#f4efe3}
+section{padding:104px 0}
+.hero{background:var(--bg);padding:88px 0 80px}
+.dot{animation:none;box-shadow:none;background:var(--yellow)}
+.btn{box-shadow:none;border-width:1px;padding:14px 24px}
+.btn:hover{transform:none}
+header{backdrop-filter:none;background:var(--bg)}
+.phone{transform:none;border-width:8px;box-shadow:none;border-radius:38px}
+.badge{animation:none;box-shadow:none;border:1px solid var(--line2)}
+.b2,.b3{display:none}
+.stats{background:transparent;color:var(--text);border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.stat{border-right:1px solid var(--line2)}
+.card{transition:none;padding:34px}
+.card:hover{transform:none;border-color:var(--line2)}
+.cat img{transition:none}.cat:hover img{transform:none}
+.eyebrow::before{display:none}
+h1{font-size:clamp(38px,5.4vw,62px)}h2{font-size:clamp(28px,3.8vw,42px)}
+@media(max-width:760px){section{padding:64px 0}.hero{padding:56px 0}}
 </style>
 </head>
 <body>
