@@ -272,3 +272,9 @@ nahi — selected city se dikhata hai aur chhota "Location on karo" banner aata 
 usi session me dobara auto nahi maangta. Aakhri location phone me yaad rehti hai,
 isliye agli baar app khulte hi purani location turant dikhti hai jab tak fresh
 GPS aaye. Checkout me GPS location order ke saath apne aap jati hai.
+**Default location Rau, Indore hai** (22.630, 75.805): GPS na mile/cached location
+na ho to header me "Rau, Indore" dikhta hai, Rau ke restaurant sabse pehle aate
+hain aur checkout address me Rau prefill rehta hai. Asli GPS milte hi wahi
+location default ko override kar deti hai; doosra city select karne par Rau
+default nahi lagta. Order ke saath GPS coordinates sirf asli GPS se jate hain,
+default Rau ke coordinates order me nahi bheje jate.
