@@ -211,129 +211,648 @@ html[data-theme=light] .enqcard{background:linear-gradient(165deg,#ffffff,#fffaf
 .enqcard h3{color:var(--text);font-size:15.5px;letter-spacing:-.2px}
 .enqmsg{margin-top:8px;font-size:14px;line-height:1.55;color:var(--text);background:rgba(255,196,0,.06);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .callbtn{display:inline-block;margin-top:10px;background:linear-gradient(120deg,#22c55e,#16a34a);color:#fff;text-decoration:none;padding:10px 16px;border-radius:12px;font-weight:900;font-size:13.5px;box-shadow:0 7px 18px rgba(34,197,94,.28)}
+
+/* ---- Strong admin additions ---- */
+.tabs{position:sticky;top:67px;z-index:900;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;background:rgba(16,16,19,.82);backdrop-filter:blur(14px);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+html[data-theme=light] .tabs{background:rgba(255,248,241,.88)}
+.tabbtn{flex:0 0 auto;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);padding:10px 15px;border-radius:999px;font-weight:900;font-size:13.5px}
+.tabbtn.active{background:linear-gradient(120deg,#ffd23f,#ffc400);color:#17130a;border-color:transparent;box-shadow:0 8px 20px rgba(255,196,0,.35)}
+html[data-theme=light] .tabbtn{background:#fff;border-color:#e5d3bf}
+html[data-theme=light] .tabbtn.active{background:linear-gradient(120deg,#ffd23f,#ffc400);color:#17130a}
+.tabpane{display:none}.tabpane.active{display:block;animation:fadeUp .35s ease both}
+.toolbar{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+@media(min-width:640px){.toolbar{grid-template-columns:2fr 1fr 1fr 1fr}.toolbar2{grid-template-columns:2fr 1fr auto auto}}
+.toolbar input,.toolbar select{margin:0}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.formgrid .full{grid-column:1/-1}
+@media(max-width:520px){.formgrid{grid-template-columns:1fr}}
+textarea{width:100%;padding:14px 15px;border:1px solid rgba(255,255,255,.13);border-radius:14px;margin:7px 0;font-size:16px;background:rgba(255,255,255,.045);color:var(--text);outline:0;font-family:inherit}
+html[data-theme=light] textarea{background:#fffaf4;border-color:#e5d3bf}
+textarea:focus{border-color:var(--orange);box-shadow:0 0 0 4px rgba(255,196,0,.17)}
+.smallbtn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);padding:9px 13px;border-radius:11px;font-weight:900;font-size:13px;text-decoration:none;display:inline-block}
+.smallbtn.yellow{background:linear-gradient(120deg,#ffd23f,#ffc400);color:#17130a;border:0}
+.smallbtn.green{background:linear-gradient(120deg,#22c55e,#16a34a);color:#fff;border:0}
+.smallbtn.red{background:rgba(239,68,68,.1);color:#fca5a5;border-color:rgba(239,68,68,.4)}
+html[data-theme=light] .smallbtn{background:#fff;border-color:#e5d3bf}
+html[data-theme=light] .smallbtn.yellow{background:linear-gradient(120deg,#ffd23f,#ffc400)}
+html[data-theme=light] .smallbtn.red{background:#fef2f2;color:#dc2626}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);z-index:3000;background:#17130a;color:#ffe9a8;border:1px solid rgba(255,210,63,.55);padding:13px 18px;border-radius:14px;font-weight:800;font-size:14px;max-width:92vw;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.55);transition:transform .3s ease;pointer-events:none}
+#toast.show{transform:translate(-50%,0)}
+#toast.bad{background:#2a0d0d;color:#fecaca;border-color:rgba(239,68,68,.6)}
+.modalwrap{position:fixed;inset:0;z-index:2500;background:rgba(0,0,0,.66);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center}
+.modalwrap.show{display:flex}
+.modal{background:var(--bg);color:var(--text);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px;border:1px solid var(--line);animation:fadeUp .3s ease both}
+@media(min-width:640px){.modalwrap{align-items:center}.modal{border-radius:24px}}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.kv b{text-align:right}
+.checkline{display:flex;align-items:center;gap:9px;font-weight:800;color:var(--text);font-size:14px;margin-top:12px}
+.checkline input{width:20px;height:20px;margin:0;accent-color:#ffc400}
+.warn{background:linear-gradient(150deg,rgba(245,197,66,.13),rgba(245,197,66,.05));border:1px solid rgba(245,197,66,.35);color:#fde68a;padding:12px 14px;border-radius:14px;font-size:13px;margin:12px 0;line-height:1.6}
+html[data-theme=light] .warn{background:#fff8e1;color:#8a6100;border-color:#f5d67a}
+select option{color:#17130a}
 </style></head><body>
 <div class="wrap">
-<header><div class="brand"><img class="logo" src="/logo.png" alt="Parcelwalaa logo"><div><b>Parcel<span>walaa</span></b><small>ADMIN PANEL · DASHBOARD</small></div></div>
-<div class="headright"><span class="dbpill" id="dbpill"></span><button class="themebtn" onclick="pwToggleTheme()" aria-label="Light mode karo" title="Light mode karo">☀️</button></div></header>
+<header><div class="brand"><img class="logo" src="/logo.png" alt="Parcelwalaa logo"><div><b>Parcel<span>walaa</span></b><small>ADMIN PANEL · OWNER</small></div></div>
+<div class="headright"><span class="dbpill" id="dbpill"></span><button class="themebtn" onclick="pwToggleTheme()" aria-label="Light mode karo" title="Light mode karo">☀️</button><button class="logout" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div></header>
 <main>
 <div id="loginbox">
 <div class="hero"><img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1000&q=80&auto=format&fit=crop" onerror="this.remove()" alt="">
 <div class="shade"></div><div class="htext"><div class="tag">OWNER DASHBOARD</div><h1>Namaste Boss! Pura business <span>yaha hai.</span></h1></div></div>
 <div class="card"><img class="loginlogo" src="/logo.png" alt="Parcelwalaa logo"><h2>Admin Login</h2>
-<div class="demo">🔐 Admin key daalo. Demo default key README me hai — real launch par <b>ADMIN_KEY</b> badalna hai.</div>
-<label>Admin key</label><input id="k" type="password" placeholder="••••••••">
+<div class="demo">🔐 Admin key daalo. Real launch par <b>ADMIN_KEY</b> strong rakhna hai.</div>
+<label>Admin key</label><input id="k" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')loadAll()">
 <button class="cta" onclick="loadAll()">Panel Kholo →</button>
 <p id="out" class="err"></p></div></div>
 
 <div id="dash" style="display:none">
-<div class="sec" style="margin-top:2px"><h2>📊 Dashboard</h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
-<div class="stats" id="stats"><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div></div>
-<div class="card" style="margin-top:13px"><b style="color:var(--text)">Status ke hisaab se orders</b><div class="chips" id="byStatus"></div></div>
+<nav class="tabs" id="tabs">
+<button class="tabbtn active" data-tab="dashboard" onclick="showTab('dashboard')">📊 Dashboard</button>
+<button class="tabbtn" data-tab="orders" onclick="showTab('orders')">🧾 Orders</button>
+<button class="tabbtn" data-tab="restaurants" onclick="showTab('restaurants')">🍽️ Restaurants</button>
+<button class="tabbtn" data-tab="menu" onclick="showTab('menu')">🍔 Menu</button>
+<button class="tabbtn" data-tab="riders" onclick="showTab('riders')">🛵 Riders</button>
+<button class="tabbtn" data-tab="customers" onclick="showTab('customers')">👥 Customers</button>
+<button class="tabbtn" data-tab="coupons" onclick="showTab('coupons')">🎟️ Coupons</button>
+<button class="tabbtn" data-tab="enquiries" onclick="showTab('enquiries')">🤝 Enquiries</button>
+<button class="tabbtn" data-tab="cities" onclick="showTab('cities')">🏙️ Cities</button>
+<button class="tabbtn" data-tab="settings" onclick="showTab('settings')">⚙️ Settings</button>
+</nav>
+
+<section class="tabpane active" id="tab-dashboard">
+<div class="sec" style="margin-top:4px"><h2>📊 Dashboard</h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
+<div class="stats" id="stats"></div>
+<div class="card" style="margin-top:13px"><b>Status ke hisaab se orders</b><div class="chips" id="byStatus"></div></div>
 <div class="dashgrid">
-<div class="card"><b style="color:var(--text)">📈 Pichle 7 din ke orders</b><div id="byDayChart"><div class="muted" style="margin-top:12px">Data load ho raha hai…</div></div></div>
-<div class="card"><b style="color:var(--text)">🏆 Top restaurants</b><div id="topRests" style="margin-top:6px"><div class="muted" style="margin-top:12px">Data load ho raha hai…</div></div></div>
+<div class="card"><b>📈 Pichle 7 din ke orders</b><div id="byDayChart"></div></div>
+<div class="card"><b>🏆 Top restaurants</b><div id="topRests" style="margin-top:6px"></div></div>
 </div>
+<div class="dashgrid">
+<div class="card"><b>🍔 Top dishes</b><div id="topDishes" style="margin-top:6px"></div></div>
+<div class="card"><b>🏙️ City-wise performance</b><div id="byCity" style="margin-top:6px"></div></div>
+</div>
+<div class="sec"><h2>🕐 Recent Orders</h2><button class="refresh" onclick="showTab('orders')">Saare orders →</button></div>
+<div id="recentOrders"></div>
+</section>
 
-<div class="sec"><h2>🏙️ City-wise Performance</h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
-<div class="card" style="margin-bottom:0"><div id="byCity"><div class="muted">Data load ho raha hai…</div></div>
-<div class="muted" style="margin-top:10px">Har city ka franchise partner sirf apni city ka data <a style="color:var(--orange2);font-weight:900;text-decoration:none" href="/city-admin">/city-admin</a> par dekhta hai — yaha tumhe saari cities ek saath dikhti hain. 👑</div></div>
+<section class="tabpane" id="tab-orders">
+<div class="sec" style="margin-top:4px"><h2>🧾 Orders</h2><span><button class="refresh" onclick="exportCsv()">⬇️ CSV Export</button> <button class="refresh" onclick="loadOrders()">↻ Refresh</button></span></div>
+<div class="toolbar">
+<input id="oSearch" placeholder="🔎 Search: order id, phone, restaurant, dish…" oninput="renderOrders()">
+<select id="oStatus" onchange="loadOrders()"><option value="">Sab status</option><option value="placed">🆕 Placed</option><option value="accepted">✅ Accepted</option><option value="preparing">🍳 Preparing</option><option value="ready">📦 Ready</option><option value="picked_up">🛵 Picked up</option><option value="delivered">🎉 Delivered</option><option value="rejected">❌ Rejected</option><option value="cancelled">🚫 Cancelled</option></select>
+<select id="oCity" onchange="loadOrders()"><option value="">Sab cities</option></select>
+<input id="oDate" type="date" onchange="loadOrders()">
+</div>
+<div class="btnrow" style="margin:0 0 12px"><button class="smallbtn" onclick="clearOrderFilters()">✕ Filter saaf karo</button><span class="muted" id="oCount"></span></div>
+<div id="orders"></div>
+</section>
 
-<div class="sec"><h2>🤝 Franchise Enquiries <span class="citychip" id="enqCount" style="display:none"></span></h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
-<div id="enquiries"><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div></div>
+<section class="tabpane" id="tab-restaurants">
+<div class="sec" style="margin-top:4px"><h2>🍽️ Restaurants</h2><button class="refresh" onclick="loadRestaurants()">↻ Refresh</button></div>
+<div class="card"><h2 id="restFormTitle">➕ Naya Restaurant</h2>
+<form id="restForm" onsubmit="saveRestaurant(event)"><input type="hidden" id="rId">
+<div class="formgrid">
+<div><label>Naam *</label><input id="rName" required placeholder="Jaise: Sharma Dhaba"></div>
+<div><label>City *</label><select id="rCity"></select></div>
+<div><label>Area</label><input id="rArea" placeholder="Jaise: Vijay Nagar"></div>
+<div><label>Cuisines</label><input id="rCuisines" placeholder="North Indian, Thali"></div>
+<div><label>Emoji</label><input id="rEmoji" placeholder="🍽️" maxlength="4"></div>
+<div><label>Offer text</label><input id="rOffer" placeholder="50% OFF up to ₹120"></div>
+<div><label>Delivery fee ₹</label><input id="rFee" type="number" min="0" value="25"></div>
+<div><label>Min order ₹</label><input id="rMin" type="number" min="0" value="0"></div>
+<div><label>Delivery time (min)</label><input id="rMins" type="number" min="1" value="25"></div>
+<div><label>Cost for two ₹</label><input id="rCost" type="number" min="0" value="299"></div>
+<div><label>Rating (0–5)</label><input id="rRating" type="number" step="0.1" min="0" max="5" value="4.5"></div>
+<div><label>Restaurant PIN</label><input id="rPin" placeholder="1234 (khali = purana/default)"></div>
+</div>
+<label class="checkline"><input type="checkbox" id="rOpen" checked> Open hai</label>
+<label class="checkline"><input type="checkbox" id="rBusy"> Busy mode</label>
+<label class="checkline"><input type="checkbox" id="rDisabled"> Disabled (customer ko nahi dikhega)</label>
+<button class="cta" type="submit">💾 Restaurant Save Karo</button>
+<button class="smallbtn" type="button" style="margin-top:10px" onclick="resetRestForm()">✕ Form saaf karo</button>
+</form></div>
+<div class="toolbar toolbar2"><input id="restSearch" placeholder="🔎 Restaurant search…" oninput="renderRestaurants()"><select id="restCityFilter" onchange="renderRestaurants()"><option value="">Sab cities</option></select></div>
+<div class="grid" id="rests"></div>
+</section>
 
-<div class="sec"><h2>🧾 Saare Orders</h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
-<div id="orders"><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div></div>
+<section class="tabpane" id="tab-menu">
+<div class="sec" style="margin-top:4px"><h2>🍔 Menu / Dishes</h2><button class="refresh" onclick="loadDishes()">↻ Refresh</button></div>
+<div class="card"><h2 id="dishFormTitle">➕ Nayi Dish</h2>
+<form id="dishForm" onsubmit="saveDish(event)"><input type="hidden" id="dId">
+<div class="formgrid">
+<div><label>Restaurant *</label><select id="dRest" required></select></div>
+<div><label>Dish naam *</label><input id="dName" required placeholder="Jaise: Paneer Butter Masala"></div>
+<div><label>Price ₹ *</label><input id="dPrice" type="number" min="1" required placeholder="199"></div>
+<div><label>Category</label><input id="dCat" placeholder="North Indian"></div>
+<div class="full"><label>Description</label><input id="dDesc" placeholder="Creamy tomato gravy"></div>
+</div>
+<label class="checkline"><input type="checkbox" id="dVeg" checked> Veg hai 🟢</label>
+<label class="checkline"><input type="checkbox" id="dBest"> Bestseller ⭐</label>
+<label class="checkline"><input type="checkbox" id="dAvail" checked> Available hai</label>
+<button class="cta" type="submit">💾 Dish Save Karo</button>
+<button class="smallbtn" type="button" style="margin-top:10px" onclick="resetDishForm()">✕ Form saaf karo</button>
+</form></div>
+<div class="toolbar toolbar2"><input id="dishSearch" placeholder="🔎 Dish search…" oninput="renderDishes()"><select id="dishRestFilter" onchange="renderDishes()"><option value="">Sab restaurants</option></select></div>
+<div id="dishes"></div>
+</section>
 
-<div class="sec"><h2>🍽️ Restaurants</h2></div>
-<div class="grid" id="rests"><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div></div>
+<section class="tabpane" id="tab-riders">
+<div class="sec" style="margin-top:4px"><h2>🛵 Riders</h2><button class="refresh" onclick="loadRiders()">↻ Refresh</button></div>
+<div class="card"><h2 id="riderFormTitle">➕ Naya Rider</h2>
+<form id="riderForm" onsubmit="saveRider(event)"><input type="hidden" id="rdId">
+<div class="formgrid">
+<div><label>Naam *</label><input id="rdName" required placeholder="Jaise: Rahul Verma"></div>
+<div><label>Phone (10 digit)</label><input id="rdPhone" inputmode="numeric" placeholder="98XXXXXXXX"></div>
+<div><label>City *</label><select id="rdCity"></select></div>
+<div><label>Vehicle</label><input id="rdVehicle" placeholder="Bike · MP09 AB 1234"></div>
+<div><label>PIN (naye rider ke liye zaroori)</label><input id="rdPin" inputmode="numeric" placeholder="5555"></div>
+</div>
+<label class="checkline"><input type="checkbox" id="rdOnline" checked> Online hai</label>
+<label class="checkline"><input type="checkbox" id="rdDisabled"> Disabled (login band)</label>
+<button class="cta" type="submit">💾 Rider Save Karo</button>
+<button class="smallbtn" type="button" style="margin-top:10px" onclick="resetRiderForm()">✕ Form saaf karo</button>
+</form></div>
+<div class="grid" id="riders"></div>
+</section>
 
-<div class="sec"><h2>🛵 Riders</h2></div>
-<div class="grid" id="riders"><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div></div>
+<section class="tabpane" id="tab-customers">
+<div class="sec" style="margin-top:4px"><h2>👥 Customers</h2><button class="refresh" onclick="loadCustomers()">↻ Refresh</button></div>
+<div class="toolbar toolbar2"><input id="custSearch" placeholder="🔎 Naam / phone / referral code search…" oninput="renderCustomers()"></div>
+<div id="customers"></div>
+</section>
+
+<section class="tabpane" id="tab-coupons">
+<div class="sec" style="margin-top:4px"><h2>🎟️ Coupons</h2><button class="refresh" onclick="loadCoupons()">↻ Refresh</button></div>
+<div class="card"><h2 id="couponFormTitle">➕ Naya Coupon</h2>
+<form id="couponForm" onsubmit="saveCoupon(event)"><input type="hidden" id="cOldCode">
+<div class="formgrid">
+<div><label>Code *</label><input id="cCode" required placeholder="WELCOME100" style="text-transform:uppercase"></div>
+<div><label>Type</label><select id="cType"><option value="percent">Percent OFF (%)</option><option value="flat">Flat OFF (₹)</option><option value="free_delivery">Free delivery</option></select></div>
+<div><label>Value (% ya ₹)</label><input id="cValue" type="number" min="0" value="50"></div>
+<div><label>Max discount ₹ (percent par)</label><input id="cMax" type="number" min="0" placeholder="120"></div>
+<div><label>Min order ₹</label><input id="cMin" type="number" min="0" value="149"></div>
+<div><label>Description</label><input id="cDesc" placeholder="50% OFF up to ₹120"></div>
+</div>
+<label class="checkline"><input type="checkbox" id="cActive" checked> Active hai</label>
+<button class="cta" type="submit">💾 Coupon Save Karo</button>
+<button class="smallbtn" type="button" style="margin-top:10px" onclick="resetCouponForm()">✕ Form saaf karo</button>
+</form></div>
+<div class="grid" id="coupons"></div>
+</section>
+
+<section class="tabpane" id="tab-enquiries">
+<div class="sec" style="margin-top:4px"><h2>🤝 Franchise Enquiries <span class="citychip" id="enqCount" style="display:none"></span></h2><button class="refresh" onclick="loadEnquiries()">↻ Refresh</button></div>
+<div class="toolbar toolbar2"><select id="enqStatusFilter" onchange="loadEnquiries()"><option value="">Sab status</option><option value="new">🆕 New</option><option value="contacted">📞 Contacted</option><option value="converted">🎉 Converted</option><option value="rejected">❌ Rejected</option></select></div>
+<div id="enquiries"></div>
+</section>
+
+<section class="tabpane" id="tab-cities">
+<div class="sec" style="margin-top:4px"><h2>🏙️ Cities</h2><button class="refresh" onclick="loadCities()">↻ Refresh</button></div>
+<div class="warn">City ko <b>LIVE</b> karne se pehle waha restaurants + riders jod do. City-admin PIN yaha se badal sakte ho — agar Render env var <b>CITY_ADMIN_PIN_&lt;CITY&gt;</b> set hai to login par wahi chalega.</div>
+<div id="cities"></div>
+</section>
+
+<section class="tabpane" id="tab-settings">
+<div class="sec" style="margin-top:4px"><h2>⚙️ Settings / System</h2><button class="refresh" onclick="loadSettings()">↻ Refresh</button></div>
+<div class="card"><h2>System status</h2><div id="settingsBox"><div class="muted">Load ho raha hai…</div></div>
+<div class="btnrow">
+<button class="smallbtn yellow" onclick="testMail()">📧 Test Mail Bhejo</button>
+<button class="smallbtn" onclick="healthCheck()">💚 Health Check</button>
+<button class="smallbtn" onclick="loadAll()">↻ Sab Refresh Karo</button>
+<button class="smallbtn red" onclick="logout()">🚪 Logout</button>
+</div><p class="muted" id="settingsOut" style="margin-top:12px"></p></div>
+<div class="card"><h2>Panels ke link</h2>
+<div class="btnrow">
+<a class="smallbtn" href="/" target="_blank">👤 Customer App</a>
+<a class="smallbtn" href="/restaurant" target="_blank">🍽️ Restaurant Panel</a>
+<a class="smallbtn" href="/rider" target="_blank">🛵 Rider Panel</a>
+<a class="smallbtn" href="/city-admin" target="_blank">🏙️ City Admin</a>
+<a class="smallbtn" href="/franchise" target="_blank">🤝 Franchise Page</a>
+</div></div>
+</section>
 </div>
 <div class="foot">Parcel<span>walaa</span> · Smart Food. Fast Delivery.</div>
 </main></div>
+<div id="toast"></div>
+<div class="modalwrap" id="modalWrap" onclick="if(event.target===this)closeModal()"><div class="modal" id="modalBox"></div></div>
 <script>
 const $=id=>document.getElementById(id);
 let key=sessionStorage.getItem('pw_admin_key')||''; if(key)$('k').value=key;
-async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json','x-admin-key':key},...o});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error');return j}
+let DATA={stats:null,orders:[],restaurants:[],dishes:[],riders:[],customers:[],coupons:[],enquiries:[],cities:[],settings:null};
+let currentTab='dashboard';
+async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json','x-admin-key':key},...o});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return j}
 const LABEL={placed:'🆕 Placed',accepted:'✅ Accepted',preparing:'🍳 Preparing',ready:'📦 Ready',picked_up:'🛵 Picked up',delivered:'🎉 Delivered',rejected:'❌ Rejected',cancelled:'🚫 Cancelled'};
 const NEXT={placed:['accepted','rejected','cancelled'],accepted:['preparing','cancelled'],preparing:['ready','cancelled'],ready:['picked_up','cancelled'],picked_up:['delivered']};
-
 const fmtRs=v=>v==null?'—':'₹'+Math.round(+v||0).toLocaleString('en-IN');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cityLabel=c=>c?String(c).charAt(0).toUpperCase()+String(c).slice(1):'Indore';
-function renderByCity(list){const el=$('byCity');if(!el)return;
- const rows=Array.isArray(list)?list.filter(Boolean):[];
- if(!rows.length){el.innerHTML='<div class="muted">Abhi city-wise data nahi hai.</div>';return}
- el.innerHTML=rows.map(c=>`<div class="rankrow">
-  <span class="rankno">${c.status==='live'?'🟢':'🟠'}</span>
-  <span class="rankname">${esc(c.name||cityLabel(c.city))} <span class="citychip">${c.status==='live'?'LIVE':'Jald aa raha hai'}</span>
-  <small>🧾 ${+c.orders||0} orders · 🍽️ ${+c.restaurants||0} restaurants · 🛵 ${+c.riders||0} riders</small></span>
-  <span class="rankrev">${fmtRs(c.revenue)}</span></div>`).join('')}
-function renderEnquiries(list){const el=$('enquiries');if(!el)return;
- const rows=Array.isArray(list)?list.filter(Boolean):[];
- const chip=$('enqCount');if(chip){chip.style.display=rows.length?'inline-block':'none';chip.textContent=rows.length+' enquiry'}
- if(!rows.length){el.innerHTML='<div class="empty"><span class="big">🤝</span>Abhi koi franchise enquiry nahi aayi hai.<br><a style="color:var(--orange2);font-weight:900;text-decoration:none" href="/franchise">/franchise</a> page share karo — enquiry aate hi yaha dikhegi aur mail bhi aayega 📧</div>';return}
- el.innerHTML=rows.map(e=>`<div class="enqcard"><div class="row"><h3>🤝 ${esc(e.name||'Naam nahi diya')}</h3><span class="citychip">📍 ${esc(cityLabel(e.city))}</span></div>
-  <div class="muted" style="margin-top:6px">📱 ${esc(e.phone||'—')}${e.budget?' · 💰 Budget: '+esc(e.budget):''}<br>🕐 ${e.created_at?new Date(e.created_at).toLocaleString('en-IN'):'—'}</div>
-  ${e.message?`<div class="enqmsg">💬 ${esc(e.message)}</div>`:''}
-  ${e.phone?`<a class="callbtn" href="tel:${esc(e.phone)}">📞 Call karo</a>`:''}</div>`).join('')}
-function renderChart(byDay){const el=$('byDayChart');if(!el)return;
- const days=Array.isArray(byDay)?byDay.filter(Boolean):[];
- if(!days.length){el.innerHTML='<div class="muted" style="margin-top:12px">Abhi 7 din ka data nahi hai. Orders aayenge to chart yaha dikhega 📈</div>';return}
- const max=Math.max(1,...days.map(d=>+d.orders||0));
- el.innerHTML='<div class="chart">'+days.map((d,i)=>{const n=+d.orders||0;
-  const h=n?Math.max(7,Math.round(n/max*100)):2;
-  const label=d.label||d.date||('Din '+(i+1));
-  return `<div class="barcol" title="${label} · ${n} orders · ${fmtRs(d.revenue)}">
-   <span class="barval">${n}</span>
-   <div class="bar${i===days.length-1?' today':''}" style="height:${h}%"></div>
-   <span class="barlabel">${label}</span><span class="barrev">${fmtRs(d.revenue)}</span></div>`}).join('')+'</div>'}
-function renderTopRests(list){const el=$('topRests');if(!el)return;
- const rows=Array.isArray(list)?list.filter(Boolean):[];
- if(!rows.length){el.innerHTML='<div class="muted" style="margin-top:12px">Abhi koi restaurant ranking nahi hai. Orders aayenge to top restaurants yaha dikhenge 🏆</div>';return}
- el.innerHTML=rows.map((r,i)=>`<div class="rankrow${i===0?' first':''}">
-  <span class="rankno">${i+1}</span>
-  <span class="rankname">${r.name||('Restaurant '+(r.id!=null?r.id:''))}<small>🧾 ${+r.orders||0} orders</small></span>
-  <span class="rankrev">${fmtRs(r.revenue)}</span></div>`).join('')}
-async function loadAll(){key=$('k').value;sessionStorage.setItem('pw_admin_key',key);
+const cityLabel=c=>{const f=DATA.cities.find(x=>x.id===c);return f?f.name:(c?String(c).charAt(0).toUpperCase()+String(c).slice(1):'Indore')};
+let toastTimer=null;
+function toast(msg,bad){const t=$('toast');t.textContent=msg;t.className='show'+(bad?' bad':'');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.className='',3400)}
+function openModal(html){$('modalBox').innerHTML=html;$('modalWrap').classList.add('show')}
+function closeModal(){$('modalWrap').classList.remove('show')}
+let confirmResolve=null;
+function confirmBox(msg){return new Promise(res=>{confirmResolve=res;
+ openModal('<h2 style="margin-bottom:10px">Pakka?</h2><p class="muted" style="font-size:15px">'+esc(msg)+'</p>'+
+ '<div class="btnrow"><button class="smallbtn red" onclick="confirmDone(true)">Haan, karo</button>'+
+ '<button class="smallbtn" onclick="confirmDone(false)">Nahi, rehne do</button></div>')})}
+function confirmDone(v){closeModal();if(confirmResolve)confirmResolve(v);confirmResolve=null}
+function showTab(tab){currentTab=tab;
+ document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active',p.id==='tab-'+tab));
+ window.scrollTo({top:0,behavior:'smooth'})}
+function logout(){key='';sessionStorage.removeItem('pw_admin_key');$('k').value='';
+ $('dash').style.display='none';$('loginbox').style.display='block';$('logoutBtn').style.display='none';
+ $('dbpill').style.display='none';toast('Logout ho gaya 👋')}
+
+async function loadAll(){key=$('k').value.trim();sessionStorage.setItem('pw_admin_key',key);
  try{
-  const s=await api('/api/admin/stats');
+  const s=await api('/api/admin/stats');DATA.stats=s;
   $('out').textContent='';$('loginbox').style.display='none';$('dash').style.display='block';
+  $('logoutBtn').style.display='inline-block';
   $('dbpill').style.display='inline-block';$('dbpill').textContent='🟢 '+s.database;
-  $('stats').innerHTML=[['🧾','Total Orders',s.total_orders!=null?s.total_orders:'—',''],['💰','Revenue (delivered)',fmtRs(s.revenue),'hot'],
-    ['📅','Aaj ki revenue',fmtRs(s.revenue_today),''],['📆','7 din ki revenue',fmtRs(s.revenue_7d),''],
-    ['🆕','Aaj ke orders',s.orders_today!=null?s.orders_today:'—',''],
-    ['👥','Customers',s.users!=null?s.users:'—',''],['🍽️','Restaurants',s.restaurants!=null?s.restaurants:'—',''],['🛵','Riders',s.riders!=null?s.riders:'—',''],
-    ['🤝','Franchise Enquiries',(s.franchise_enquiries!=null?s.franchise_enquiries:(s.enquiries_count!=null?s.enquiries_count:'—')),'']]
-    .map(([i,l,v,c])=>`<div class="stat ${c}"><span class="ico">${i}</span><b>${v}</b><span>${l}</span></div>`).join('');
-  renderChart(s.by_day);renderTopRests(s.top_restaurants);renderByCity(s.by_city);
-  try{const enq=await api('/api/admin/franchise-enquiries');renderEnquiries(enq.enquiries)}
-  catch(e){renderEnquiries([])}
-  const bs=Object.entries(s.by_status||{});
-  $('byStatus').innerHTML=bs.length?bs.map(([k,v])=>`<span class="badge st-${k}">${LABEL[k]||k}: ${v}</span>`).join(''):'<span class="muted">Abhi koi order nahi</span>';
-  const o=await api('/api/admin/orders');
-  $('orders').innerHTML=o.orders.length?o.orders.map(x=>`<div class="ordercard"><div class="row"><h3>Order #${x.id}</h3><span class="badge st-${x.status}">${LABEL[x.status]||x.status}</span></div>
-   <div class="restname">🍽️ ${x.restaurant_name||('Restaurant '+x.restaurant_id)} <span class="citychip">📍 ${cityLabel(x.city)}</span>${x.rider_name?' <span class="muted">· 🛵 '+x.rider_name+'</span>':''}</div>
-   <div class="items">${Array.isArray(x.items)?x.items.map(i=>i.name+' × '+i.quantity).join(', '):''}</div>
-   <div class="muted">👤 ${x.phone} · 💳 ${x.payment} · 📍 ${x.address||'—'}${x.customer_lat&&x.customer_lng?' · <a style="color:var(--link)" target="_blank" href="https://www.google.com/maps?q='+x.customer_lat+','+x.customer_lng+'">🗺️ Customer location</a>':''}${x.rider_lat&&x.rider_lng?' · <a style="color:var(--amber)" target="_blank" href="https://www.google.com/maps?q='+x.rider_lat+','+x.rider_lng+'">🛵 Rider location</a>':''}<br>🕐 ${new Date(x.created_at).toLocaleString('en-IN')}</div>
-   <div class="row" style="margin-top:11px"><span class="total">₹${x.total}</span><span class="actions">${(NEXT[x.status]||[]).map(n=>`<button class="btn ${n==='cancelled'||n==='rejected'?'red':''}" onclick="setStatus(${x.id},'${n}')">${LABEL[n]}</button>`).join('')}</span></div></div>`).join('')
-   :'<div class="empty"><span class="big">🧾</span>Abhi koi order nahi hai.<br>Customer order karega to yaha dikhega.</div>';
-  const r=await api('/api/admin/restaurants');
-  $('rests').innerHTML=r.restaurants.map(x=>`<div class="minicard"><div class="row"><div class="row" style="flex-wrap:nowrap"><div class="avatar">${x.emoji}</div>
-   <div><h3>${x.name}</h3><div class="muted">${x.cuisines}<br><span class="citychip">📍 ${cityLabel(x.city)}${x.area?' · '+x.area:''}</span> <span class="rating">★ ${x.rating}</span>${x.is_busy?'<br><span class="busybadge">🟠 Busy hai</span>':''}</div></div></div>
-   <button class="toggle ${x.is_open?'on':'off'}" onclick="toggleRest(${x.id})">${x.is_open?'🟢 Open':'🔴 Band'}</button></div></div>`).join('');
-  const rd=await api('/api/admin/riders');
-  $('riders').innerHTML=rd.riders.map(x=>`<div class="minicard"><div class="row"><div class="row" style="flex-wrap:nowrap"><div class="avatar">🛵</div>
-   <div><h3>${x.name}</h3><div class="muted">${x.vehicle}<br><span class="citychip">📍 ${cityLabel(x.city)}</span> ${x.phone}<br>${x.is_online===true?'<span class="onbadge on">🟢 Online</span>':x.is_online===false?'<span class="onbadge off">🔴 Offline</span>':'<span class="onbadge unknown">⚪ Status nahi pata</span>'}</div></div></div>
-   <div class="earn">₹${x.earnings}<div class="muted" style="font-weight:700">${x.delivered_count} deliveries</div></div></div></div>`).join('');
- }catch(e){$('out').textContent=e.message}}
-async function setStatus(id,s){try{await api('/api/admin/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadAll()}catch(e){alert(e.message)}}
-async function toggleRest(id){await api('/api/admin/restaurants/'+id+'/toggle-open',{method:'POST'});loadAll()}
+  renderStats();
+  await Promise.all([loadCities(true),loadOrders(true),loadRestaurants(true),loadDishes(true),
+    loadRiders(true),loadCustomers(true),loadCoupons(true),loadEnquiries(true),loadSettings(true)]);
+  fillCitySelects();renderStats();
+ }catch(e){$('out').textContent=e.message;if(/key/i.test(e.message)){$('dash').style.display='none';$('loginbox').style.display='block'}}}
+function fillCitySelects(){
+ const opts=DATA.cities.map(c=>'<option value="'+c.id+'">'+esc(c.name)+' ('+(c.status==='live'?'LIVE':'jald')+')</option>').join('');
+ const all='<option value="">Sab cities</option>'+opts;
+ for(const id of ['oCity','restCityFilter']){const el=$(id);const v=el.value;el.innerHTML=all;el.value=v}
+ for(const id of ['rCity','rdCity']){const el=$(id);const v=el.value;el.innerHTML=opts;if(v)el.value=v}
+ const ropts='<option value="">Sab restaurants</option>'+DATA.restaurants.map(r=>'<option value="'+r.id+'">'+esc(r.emoji||'🍽️')+' '+esc(r.name)+' · '+esc(cityLabel(r.city))+'</option>').join('');
+ const df=$('dishRestFilter');const dv=df.value;df.innerHTML=ropts;df.value=dv;
+ const dr=$('dRest');const drv=dr.value;dr.innerHTML=DATA.restaurants.map(r=>'<option value="'+r.id+'">'+esc(r.emoji||'🍽️')+' '+esc(r.name)+' · '+esc(cityLabel(r.city))+'</option>').join('');
+ if(drv)dr.value=drv;
+}
+/* ---------- Dashboard ---------- */
+function renderStats(){const s=DATA.stats;if(!s)return;
+ $('stats').innerHTML=[['💰','Aaj ki revenue',fmtRs(s.revenue_today),'hot'],['📅','7 din revenue',fmtRs(s.revenue_7d),''],
+  ['📆','30 din revenue',fmtRs(s.revenue_30d),''],['🧾','Aaj ke orders',s.orders_today,''],
+  ['🔥','Active orders',s.active_orders,''],['🎉','Delivered',s.delivered_orders,''],
+  ['🛒','Avg order',fmtRs(s.avg_order),''],['👥','Customers',s.customers,''],
+  ['🍽️','Restaurants',s.restaurants,''],['🛵','Riders online',s.riders_online+'/'+s.riders,''],
+  ['🎟️','Active coupons',s.coupons,''],['🤝','Franchise enquiries',s.franchise_enquiries,'']]
+  .map(([i,l,v,c])=>'<div class="stat '+c+'"><span class="ico">'+i+'</span><b>'+v+'</b><span>'+l+'</span></div>').join('');
+ const bs=Object.entries(s.by_status||{});
+ $('byStatus').innerHTML=bs.length?bs.map(([k,v])=>'<span class="badge st-'+k+'">'+(LABEL[k]||k)+': '+v+'</span>').join(''):'<span class="muted">Abhi koi order nahi</span>';
+ renderChart(s.by_day);renderTop($('topRests'),s.top_restaurants,'restaurant');
+ renderTop($('topDishes'),s.top_dishes,'dish');renderByCity(s.by_city);
+ $('recentOrders').innerHTML=(s.recent_orders||[]).length?s.recent_orders.map(orderCard).join('')
+  :'<div class="empty"><span class="big">🧾</span>Abhi koi order nahi hai.</div>';
+}
+function renderChart(byDay){const el=$('byDayChart');const days=Array.isArray(byDay)?byDay:[];
+ if(!days.length){el.innerHTML='<div class="muted" style="margin-top:12px">Data nahi hai 📈</div>';return}
+ const max=Math.max(1,...days.map(d=>+d.orders||0));
+ el.innerHTML='<div class="chart">'+days.map((d,i)=>{const n=+d.orders||0;const h=n?Math.max(7,Math.round(n/max*100)):2;
+  return '<div class="barcol" title="'+esc(d.label)+' · '+n+' orders · '+fmtRs(d.revenue)+'"><span class="barval">'+n+'</span>'+
+  '<div class="bar'+(i===days.length-1?' today':'')+'" style="height:'+h+'%"></div>'+
+  '<span class="barlabel">'+esc(d.label)+'</span><span class="barrev">'+fmtRs(d.revenue)+'</span></div>'}).join('')+'</div>'}
+function renderTop(el,list,kind){const rows=Array.isArray(list)?list:[];
+ if(!rows.length){el.innerHTML='<div class="muted" style="margin-top:12px">Orders aayenge to ranking yaha dikhegi 🏆</div>';return}
+ el.innerHTML=rows.map((r,i)=>'<div class="rankrow'+(i===0?' first':'')+'"><span class="rankno">'+(i+1)+'</span>'+
+  '<span class="rankname">'+esc(r.name)+'<small>'+(kind==='dish'?('🍽️ '+r.quantity+' baar order hua'):('🧾 '+r.orders+' orders · 📍 '+cityLabel(r.city)))+'</small></span>'+
+  '<span class="rankrev">'+fmtRs(r.revenue)+'</span></div>').join('')}
+function renderByCity(list){const rows=Array.isArray(list)?list:[];
+ $('byCity').innerHTML=rows.length?rows.map(c=>'<div class="rankrow"><span class="rankno">'+(c.status==='live'?'🟢':'🟠')+'</span>'+
+  '<span class="rankname">'+esc(c.name)+' <span class="citychip">'+(c.status==='live'?'LIVE':'Jald aa raha hai')+'</span>'+
+  '<small>🧾 '+c.orders+' orders · 🍽️ '+c.restaurants+' restaurants · 🛵 '+c.riders+' riders</small></span>'+
+  '<span class="rankrev">'+fmtRs(c.revenue)+'</span></div>').join(''):'<div class="muted">City data nahi hai.</div>'}
+/* ---------- Orders ---------- */
+async function loadOrders(silent){try{
+ const p=new URLSearchParams();if($('oStatus').value)p.set('status',$('oStatus').value);
+ if($('oCity').value)p.set('city',$('oCity').value);if($('oDate').value)p.set('date',$('oDate').value);
+ const j=await api('/api/admin/orders'+(p.toString()?'?'+p:''));DATA.orders=j.orders;renderOrders();
+}catch(e){if(!silent)toast(e.message,true)}}
+function renderOrders(){const q=($('oSearch').value||'').toLowerCase();
+ const list=DATA.orders.filter(o=>!q||[o.id,o.phone,o.restaurant_name,o.address,o.status,
+  Array.isArray(o.items)?o.items.map(i=>i.name).join(' '):''].join(' ').toLowerCase().includes(q));
+ $('oCount').textContent=list.length+' order dikh rahe hain';
+ $('orders').innerHTML=list.length?list.map(orderCard).join('')
+  :'<div class="empty"><span class="big">🧾</span>Is filter me koi order nahi hai.</div>'}
+function orderCard(x){const items=Array.isArray(x.items)?x.items.map(i=>esc(i.name)+' × '+i.quantity).join(', '):'';
+ const next=(NEXT[x.status]||[]).filter(n=>n!=='cancelled');
+ return '<div class="ordercard"><div class="row"><h3>Order #'+x.id+'</h3><span class="badge st-'+x.status+'">'+(LABEL[x.status]||x.status)+'</span></div>'+
+ '<div class="muted" style="margin-top:5px">🍽️ '+esc(x.restaurant_name||('Restaurant '+x.restaurant_id))+' <span class="citychip">📍 '+esc(cityLabel(x.city))+'</span>'+(x.rider_name?' · 🛵 '+esc(x.rider_name):'')+'</div>'+
+ '<div class="items">'+items+'</div>'+
+ '<div class="muted">👤 '+esc(x.phone)+' · 💳 '+esc(x.payment)+' · 📍 '+esc(x.address||'—')+'<br>🕐 '+new Date(x.created_at).toLocaleString('en-IN')+(x.rating?' · ⭐ '+x.rating:'')+'</div>'+
+ '<div class="row" style="margin-top:11px"><span class="total">₹'+x.total+'</span></div>'+
+ '<div class="btnrow"><button class="smallbtn yellow" onclick="orderDetail('+x.id+')">👁️ Detail</button>'+
+ next.map(n=>'<button class="smallbtn '+(n==='rejected'?'red':'green')+'" onclick="setOrderStatus('+x.id+',\''+n+'\')">'+LABEL[n]+'</button>').join('')+
+ (['placed','accepted','preparing','ready','picked_up'].includes(x.status)?'<button class="smallbtn red" onclick="cancelOrder('+x.id+')">🚫 Cancel</button>':'')+
+ '<a class="smallbtn" href="tel:'+esc(x.phone)+'">📞 Call</a></div></div>'}
+async function orderDetail(id){try{const j=await api('/api/admin/orders/'+id);const o=j.order;
+ const riders=DATA.riders.filter(r=>!r.disabled&&(r.city||'indore')===(o.city||'indore'));
+ openModal('<div class="row"><h2>🧾 Order #'+o.id+'</h2><span class="badge st-'+o.status+'">'+(LABEL[o.status]||o.status)+'</span></div>'+
+ '<div style="margin-top:12px">'+
+ kv('Restaurant',esc(o.restaurant_name||'')+' · '+esc(cityLabel(o.city)))+
+ kv('Customer',esc(o.phone))+kv('Address',esc(o.address||'—'))+kv('Payment',esc(o.payment))+
+ kv('Items',Array.isArray(o.items)?o.items.map(i=>esc(i.name)+' × '+i.quantity+' = ₹'+(i.price*i.quantity)).join('<br>'):'—')+
+ kv('Subtotal',fmtRs(o.subtotal))+kv('Delivery fee',fmtRs(o.delivery_fee))+kv('Taxes',fmtRs(o.taxes))+
+ kv('Discount','-'+fmtRs(o.discount)+(o.coupon?' ('+esc(o.coupon)+')':''))+
+ (Number(o.wallet_used)>0?kv('Wallet used','-'+fmtRs(o.wallet_used)):'')+
+ kv('TOTAL',fmtRs(o.total))+kv('Rider',esc(o.rider_name||'Assign nahi hai'))+
+ kv('Time',new Date(o.created_at).toLocaleString('en-IN'))+
+ (o.rating?kv('Rating','⭐ '+o.rating+(o.review?' — '+esc(o.review):'')):'')+
+ '</div>'+
+ ((o.customer_lat&&o.customer_lng)?'<div class="btnrow"><a class="smallbtn" target="_blank" href="https://www.google.com/maps?q='+o.customer_lat+','+o.customer_lng+'">🗺️ Customer location</a>'+
+ ((o.rider_lat&&o.rider_lng)?'<a class="smallbtn" target="_blank" href="https://www.google.com/maps?q='+o.rider_lat+','+o.rider_lng+'">🛵 Rider location</a>':'')+'</div>':'')+
+ '<label>Status badlo</label><select id="odStatus">'+Object.keys(LABEL).map(s=>'<option value="'+s+'"'+(s===o.status?' selected':'')+'>'+LABEL[s]+'</option>').join('')+'</select>'+
+ '<label class="checkline"><input type="checkbox" id="odForce"> Force update (beech ke step skip karo)</label>'+
+ '<div class="btnrow"><button class="smallbtn yellow" onclick="setOrderStatus('+o.id+',document.getElementById(\'odStatus\').value,document.getElementById(\'odForce\').checked,true)">💾 Status Save Karo</button></div>'+
+ '<label>Rider assign karo ('+esc(cityLabel(o.city))+')</label><select id="odRider"><option value="">— Rider chuno —</option>'+
+ riders.map(r=>'<option value="'+r.id+'"'+(r.id===o.rider_id?' selected':'')+'>'+esc(r.name)+(r.is_online?' 🟢':' 🔴')+'</option>').join('')+'</select>'+
+ '<div class="btnrow"><button class="smallbtn green" onclick="assignRider('+o.id+')">🛵 Rider Assign Karo</button>'+
+ '<button class="smallbtn" onclick="closeModal()">Band karo</button></div>');
+}catch(e){toast(e.message,true)}}
+function kv(k,v){return '<div class="kv"><span class="muted">'+k+'</span><b>'+v+'</b></div>'}
+async function setOrderStatus(id,status,force,fromModal){
+ if(status==='cancelled'||status==='rejected'){if(!await confirmBox('Order #'+id+' ko '+status+' karna hai? Wallet paisa refund ho jayega.'))return}
+ try{const j=await api('/api/admin/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status,force:!!force})});
+  toast(j.message||'Status update ho gaya ✅');if(fromModal)closeModal();
+  DATA.stats=await api('/api/admin/stats');renderStats();await loadOrders(true);
+ }catch(e){toast(e.message,true)}}
+async function cancelOrder(id){if(!await confirmBox('Order #'+id+' cancel karna hai? Wallet paisa customer ko refund ho jayega.'))return;
+ try{const j=await api('/api/admin/orders/'+id+'/cancel',{method:'POST',body:'{}'});toast(j.message);
+  DATA.stats=await api('/api/admin/stats');renderStats();await loadOrders(true);
+ }catch(e){toast(e.message,true)}}
+async function assignRider(id){const rid=$('odRider').value;if(!rid){toast('Pehle rider chuno 🛵',true);return}
+ try{const j=await api('/api/admin/orders/'+id+'/assign-rider',{method:'POST',body:JSON.stringify({riderId:Number(rid)})});
+  toast(j.message);closeModal();await loadOrders(true);
+ }catch(e){toast(e.message,true)}}
+function clearOrderFilters(){$('oSearch').value='';$('oStatus').value='';$('oCity').value='';$('oDate').value='';loadOrders()}
+async function exportCsv(){try{const r=await fetch('/api/admin/orders/export.csv',{headers:{'x-admin-key':key}});
+ if(!r.ok)throw new Error('CSV export fail hua');
+ const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='parcelwalaa-orders.csv';a.click();URL.revokeObjectURL(a.href);toast('CSV download ho gaya ⬇️');
+}catch(e){toast(e.message,true)}}
+/* ---------- Restaurants ---------- */
+async function loadRestaurants(silent){try{const j=await api('/api/admin/restaurants');
+ DATA.restaurants=j.restaurants;fillCitySelects();renderRestaurants();
+}catch(e){if(!silent)toast(e.message,true)}}
+function renderRestaurants(){const q=($('restSearch').value||'').toLowerCase();const city=$('restCityFilter').value;
+ const list=DATA.restaurants.filter(r=>(!city||r.city===city)&&(!q||(r.name+r.cuisines+r.area).toLowerCase().includes(q)));
+ $('rests').innerHTML=list.length?list.map(x=>'<div class="minicard"><div class="row"><div class="row" style="flex-wrap:nowrap"><div class="avatar">'+esc(x.emoji||'🍽️')+'</div>'+
+ '<div><h3>'+esc(x.name)+(x.disabled?' <span class="onbadge off">Disabled</span>':'')+'</h3><div class="muted">'+esc(x.cuisines)+'<br><span class="citychip">📍 '+esc(cityLabel(x.city))+(x.area?' · '+esc(x.area):'')+'</span> <span class="rating">★ '+x.rating+'</span><br>'+
+ '🛵 Fee ₹'+(x.delivery_fee==null?25:x.delivery_fee)+' · Min ₹'+(x.min_order||0)+' · 🍔 '+(x.dish_count||0)+' dishes · 🧾 '+(x.orders_count||0)+' orders'+
+ (x.is_busy?'<br><span class="busybadge">🟠 Busy hai</span>':'')+'</div></div></div>'+
+ '<button class="toggle '+(x.is_open?'on':'off')+'" onclick="toggleRest('+x.id+')">'+(x.is_open?'🟢 Open':'🔴 Band')+'</button></div>'+
+ '<div class="btnrow"><button class="smallbtn" onclick="toggleRestBusy('+x.id+')">'+(x.is_busy?'🟢 Busy band karo':'🟠 Busy karo')+'</button>'+
+ '<button class="smallbtn yellow" onclick="editRestaurant('+x.id+')">✏️ Edit</button>'+
+ '<button class="smallbtn" onclick="goMenu('+x.id+')">🍔 Menu</button>'+
+ (x.disabled?'<button class="smallbtn green" onclick="enableRestaurant('+x.id+')">✅ Enable</button>'
+  :'<button class="smallbtn red" onclick="disableRestaurant('+x.id+')">🚫 Disable</button>')+
+ '<button class="smallbtn red" onclick="deleteRestaurant('+x.id+')">🗑️ Delete</button></div></div>').join('')
+ :'<div class="empty"><span class="big">🍽️</span>Koi restaurant nahi mila.</div>'}
+function goMenu(rid){showTab('menu');$('dishRestFilter').value=String(rid);$('dRest').value=String(rid);renderDishes()}
+async function toggleRest(id){try{await api('/api/admin/restaurants/'+id+'/toggle-open',{method:'POST',body:'{}'});
+ toast('Restaurant open/band update ho gaya');await loadRestaurants(true)}catch(e){toast(e.message,true)}}
+async function toggleRestBusy(id){try{await api('/api/admin/restaurants/'+id+'/toggle-busy',{method:'POST',body:'{}'});
+ toast('Busy mode update ho gaya');await loadRestaurants(true)}catch(e){toast(e.message,true)}}
+function editRestaurant(id){const r=DATA.restaurants.find(x=>x.id===id);if(!r)return;
+ $('restFormTitle').textContent='✏️ Edit: '+r.name;$('rId').value=r.id;$('rName').value=r.name;
+ $('rCity').value=r.city;$('rArea').value=r.area||'';$('rCuisines').value=r.cuisines||'';
+ $('rEmoji').value=r.emoji||'';$('rOffer').value=r.offer_text||'';$('rFee').value=r.delivery_fee==null?25:r.delivery_fee;
+ $('rMin').value=r.min_order||0;$('rMins').value=r.delivery_mins||25;$('rCost').value=r.cost_for_two||299;
+ $('rRating').value=r.rating||4.5;$('rPin').value='';$('rOpen').checked=!!r.is_open;
+ $('rBusy').checked=!!r.is_busy;$('rDisabled').checked=!!r.disabled;
+ window.scrollTo({top:0,behavior:'smooth'});toast('Form me '+r.name+' bhar gaya — badal kar Save karo ✏️')}
+function resetRestForm(){$('restForm').reset();$('rId').value='';$('rFee').value=25;$('rMin').value=0;
+ $('rMins').value=25;$('rCost').value=299;$('rRating').value=4.5;$('rOpen').checked=true;
+ $('restFormTitle').textContent='➕ Naya Restaurant'}
+async function saveRestaurant(ev){ev.preventDefault();
+ const body={name:$('rName').value,city:$('rCity').value,area:$('rArea').value,cuisines:$('rCuisines').value,
+  emoji:$('rEmoji').value,offer_text:$('rOffer').value,delivery_fee:Number($('rFee').value),
+  min_order:Number($('rMin').value),delivery_mins:Number($('rMins').value),cost_for_two:Number($('rCost').value),
+  rating:Number($('rRating').value),pin:$('rPin').value,is_open:$('rOpen').checked,
+  is_busy:$('rBusy').checked,disabled:$('rDisabled').checked};
+ try{const id=$('rId').value;
+  const j=id?await api('/api/admin/restaurants/'+id,{method:'PATCH',body:JSON.stringify(body)})
+            :await api('/api/admin/restaurants',{method:'POST',body:JSON.stringify(body)});
+  toast(j.message);resetRestForm();await loadRestaurants(true);
+ }catch(e){toast(e.message,true)}}
+async function disableRestaurant(id){const r=DATA.restaurants.find(x=>x.id===id);
+ if(!await confirmBox((r?r.name:'Restaurant')+' disable karna hai? Customer ko nahi dikhega.'))return;
+ try{const j=await api('/api/admin/restaurants/'+id,{method:'DELETE'});toast(j.message);await loadRestaurants(true)}
+ catch(e){toast(e.message,true)}}
+async function enableRestaurant(id){try{const j=await api('/api/admin/restaurants/'+id,
+ {method:'PATCH',body:JSON.stringify({disabled:false,is_open:true})});toast(j.message);await loadRestaurants(true)}
+ catch(e){toast(e.message,true)}}
+async function deleteRestaurant(id){const r=DATA.restaurants.find(x=>x.id===id);
+ if(!await confirmBox((r?r.name:'Restaurant')+' hamesha ke liye DELETE karna hai? Uski saari dishes bhi delete hongi.'))return;
+ try{const j=await api('/api/admin/restaurants/'+id+'?hard=1',{method:'DELETE'});toast(j.message);
+  await loadRestaurants(true);await loadDishes(true)}
+ catch(e){toast(e.message,true)}}
+/* ---------- Dishes ---------- */
+async function loadDishes(silent){try{const j=await api('/api/admin/dishes');
+ DATA.dishes=j.dishes;renderDishes()}catch(e){if(!silent)toast(e.message,true)}}
+function renderDishes(){const q=($('dishSearch').value||'').toLowerCase();const rid=$('dishRestFilter').value;
+ const list=DATA.dishes.filter(d=>(!rid||String(d.restaurant_id)===rid)&&
+  (!q||(d.name+d.category+d.restaurant_name).toLowerCase().includes(q)));
+ $('dishes').innerHTML=list.length?list.map(d=>'<div class="minicard"><div class="row"><div><h3>'+(d.is_veg?'🟢':'🔴')+' '+esc(d.name)+(d.is_bestseller?' ⭐':'')+'</h3>'+
+ '<div class="muted">'+esc(d.restaurant_name)+' · '+esc(cityLabel(d.city))+' · '+esc(d.category)+'<br>'+esc(d.description||'')+'</div></div>'+
+ '<div class="earn">₹'+d.price+'</div></div>'+
+ '<div class="btnrow"><button class="smallbtn '+(d.available?'green':'red')+'" onclick="toggleDish('+d.id+')">'+(d.available?'✅ Available':'🚫 Band hai')+'</button>'+
+ '<button class="smallbtn yellow" onclick="editDish('+d.id+')">✏️ Edit</button>'+
+ '<button class="smallbtn red" onclick="deleteDish('+d.id+')">🗑️ Delete</button></div></div>').join('')
+ :'<div class="empty"><span class="big">🍔</span>Koi dish nahi mili.</div>'}
+function editDish(id){const d=DATA.dishes.find(x=>x.id===id);if(!d)return;
+ $('dishFormTitle').textContent='✏️ Edit: '+d.name;$('dId').value=d.id;$('dRest').value=String(d.restaurant_id);
+ $('dName').value=d.name;$('dPrice').value=d.price;$('dCat').value=d.category||'';$('dDesc').value=d.description||'';
+ $('dVeg').checked=!!d.is_veg;$('dBest').checked=!!d.is_bestseller;$('dAvail').checked=!!d.available;
+ window.scrollTo({top:0,behavior:'smooth'});toast('Form me '+d.name+' bhar gayi ✏️')}
+function resetDishForm(){$('dishForm').reset();$('dId').value='';$('dVeg').checked=true;$('dAvail').checked=true;
+ $('dishFormTitle').textContent='➕ Nayi Dish'}
+async function saveDish(ev){ev.preventDefault();
+ const body={restaurant_id:Number($('dRest').value),name:$('dName').value,price:Number($('dPrice').value),
+  category:$('dCat').value,description:$('dDesc').value,is_veg:$('dVeg').checked,
+  is_bestseller:$('dBest').checked,available:$('dAvail').checked};
+ try{const id=$('dId').value;
+  const j=id?await api('/api/admin/dishes/'+id,{method:'PATCH',body:JSON.stringify(body)})
+            :await api('/api/admin/dishes',{method:'POST',body:JSON.stringify(body)});
+  toast(j.message);resetDishForm();await loadDishes(true);await loadRestaurants(true);
+ }catch(e){toast(e.message,true)}}
+async function toggleDish(id){try{await api('/api/admin/dishes/'+id+'/toggle-available',{method:'POST',body:'{}'});
+ toast('Dish availability update ho gayi');await loadDishes(true)}catch(e){toast(e.message,true)}}
+async function deleteDish(id){const d=DATA.dishes.find(x=>x.id===id);
+ if(!await confirmBox((d?d.name:'Dish')+' delete karna hai?'))return;
+ try{const j=await api('/api/admin/dishes/'+id,{method:'DELETE'});toast(j.message);await loadDishes(true)}
+ catch(e){toast(e.message,true)}}
+/* ---------- Riders ---------- */
+async function loadRiders(silent){try{const j=await api('/api/admin/riders');
+ DATA.riders=j.riders;renderRiders()}catch(e){if(!silent)toast(e.message,true)}}
+function renderRiders(){$('riders').innerHTML=DATA.riders.length?DATA.riders.map(x=>'<div class="minicard"><div class="row"><div class="row" style="flex-wrap:nowrap"><div class="avatar">🛵</div>'+
+ '<div><h3>'+esc(x.name)+(x.disabled?' <span class="onbadge off">Disabled</span>':'')+'</h3><div class="muted">'+esc(x.vehicle||'')+'<br><span class="citychip">📍 '+esc(cityLabel(x.city))+'</span> '+esc(x.phone)+'<br>'+
+ (x.is_online?'<span class="onbadge on">🟢 Online</span>':'<span class="onbadge off">🔴 Offline</span>')+
+ (x.lat&&x.lng?' <a style="color:var(--link)" target="_blank" href="https://www.google.com/maps?q='+x.lat+','+x.lng+'">🗺️ Location</a>':'')+'</div></div></div>'+
+ '<div class="earn">₹'+x.earnings+'<div class="muted" style="font-weight:700">'+x.delivered_count+' deliveries</div></div></div>'+
+ '<div class="btnrow"><button class="smallbtn '+(x.is_online?'red':'green')+'" onclick="toggleRider('+x.id+')">'+(x.is_online?'🔴 Offline karo':'🟢 Online karo')+'</button>'+
+ '<button class="smallbtn yellow" onclick="editRider('+x.id+')">✏️ Edit</button>'+
+ '<a class="smallbtn" href="tel:'+esc(x.phone)+'">📞 Call</a>'+
+ (x.disabled?'<button class="smallbtn green" onclick="enableRider('+x.id+')">✅ Enable</button>'
+  :'<button class="smallbtn red" onclick="disableRider('+x.id+')">🚫 Disable</button>')+
+ '<button class="smallbtn red" onclick="deleteRider('+x.id+')">🗑️ Delete</button></div></div>').join('')
+ :'<div class="empty"><span class="big">🛵</span>Koi rider nahi hai.</div>'}
+function editRider(id){const r=DATA.riders.find(x=>x.id===id);if(!r)return;
+ $('riderFormTitle').textContent='✏️ Edit: '+r.name;$('rdId').value=r.id;$('rdName').value=r.name;
+ $('rdPhone').value=r.phone||'';$('rdCity').value=r.city||'indore';$('rdVehicle').value=r.vehicle||'';
+ $('rdPin').value='';$('rdOnline').checked=!!r.is_online;$('rdDisabled').checked=!!r.disabled;
+ window.scrollTo({top:0,behavior:'smooth'});toast('Form me '+r.name+' bhar gaya ✏️')}
+function resetRiderForm(){$('riderForm').reset();$('rdId').value='';$('rdOnline').checked=true;
+ $('riderFormTitle').textContent='➕ Naya Rider'}
+async function saveRider(ev){ev.preventDefault();
+ const body={name:$('rdName').value,phone:$('rdPhone').value,city:$('rdCity').value,
+  vehicle:$('rdVehicle').value,pin:$('rdPin').value,is_online:$('rdOnline').checked,disabled:$('rdDisabled').checked};
+ try{const id=$('rdId').value;
+  const j=id?await api('/api/admin/riders/'+id,{method:'PATCH',body:JSON.stringify(body)})
+            :await api('/api/admin/riders',{method:'POST',body:JSON.stringify(body)});
+  toast(j.message);resetRiderForm();await loadRiders(true);
+ }catch(e){toast(e.message,true)}}
+async function toggleRider(id){try{await api('/api/admin/riders/'+id+'/toggle-online',{method:'POST',body:'{}'});
+ toast('Rider online/offline update ho gaya');await loadRiders(true)}catch(e){toast(e.message,true)}}
+async function disableRider(id){const r=DATA.riders.find(x=>x.id===id);
+ if(!await confirmBox((r?r.name:'Rider')+' disable karna hai? Login nahi kar payega.'))return;
+ try{const j=await api('/api/admin/riders/'+id,{method:'DELETE'});toast(j.message);await loadRiders(true)}
+ catch(e){toast(e.message,true)}}
+async function enableRider(id){try{const j=await api('/api/admin/riders/'+id,
+ {method:'PATCH',body:JSON.stringify({disabled:false})});toast(j.message);await loadRiders(true)}
+ catch(e){toast(e.message,true)}}
+async function deleteRider(id){const r=DATA.riders.find(x=>x.id===id);
+ if(!await confirmBox((r?r.name:'Rider')+' hamesha ke liye DELETE karna hai?'))return;
+ try{const j=await api('/api/admin/riders/'+id+'?hard=1',{method:'DELETE'});toast(j.message);await loadRiders(true)}
+ catch(e){toast(e.message,true)}}
+/* ---------- Customers ---------- */
+async function loadCustomers(silent){try{const j=await api('/api/admin/customers');
+ DATA.customers=j.customers;renderCustomers()}catch(e){if(!silent)toast(e.message,true)}}
+function renderCustomers(){const q=($('custSearch').value||'').toLowerCase();
+ const list=DATA.customers.filter(c=>!q||(c.name+c.phone+(c.referral_code||'')).toLowerCase().includes(q));
+ $('customers').innerHTML=list.length?list.map(c=>'<div class="minicard"><div class="row"><div><h3>👤 '+esc(c.name)+'</h3>'+
+ '<div class="muted">📱 '+esc(c.phone)+' · 🎁 Code: <b>'+esc(c.referral_code||'—')+'</b>'+(c.referred_by?' · Dost ka code: '+esc(c.referred_by):'')+
+ '<br>🧾 '+c.orders_count+' orders · 💰 Kharch '+fmtRs(c.total_spent)+
+ (c.last_order_at?' · 🕐 '+new Date(c.last_order_at).toLocaleDateString('en-IN'):'')+'</div></div>'+
+ '<div class="earn">₹'+Math.round(c.wallet||0)+'<div class="muted" style="font-weight:700">wallet</div></div></div>'+
+ '<div class="btnrow"><input id="wal-'+c.phone+'" type="number" placeholder="₹ amount (jaise 100)" style="width:170px;margin:0;padding:10px 12px">'+
+ '<button class="smallbtn green" onclick="walletAdjust(\''+c.phone+'\',1)">➕ Wallet Add</button>'+
+ '<button class="smallbtn red" onclick="walletAdjust(\''+c.phone+'\',-1)">➖ Wallet Kaato</button>'+
+ '<a class="smallbtn" href="tel:'+esc(c.phone)+'">📞 Call</a>'+
+ '<a class="smallbtn" target="_blank" href="https://wa.me/91'+esc(c.phone)+'">💬 WhatsApp</a></div></div>').join('')
+ :'<div class="empty"><span class="big">👥</span>Koi customer nahi mila. Login/order hone par yaha dikhenge.</div>'}
+async function walletAdjust(phone,sign){const amt=Math.abs(Number($('wal-'+phone).value));
+ if(!amt){toast('Wallet amount daalo ₹',true);return}
+ if(!await confirmBox(phone+' ke wallet me '+(sign>0?'₹'+amt+' add':'₹'+amt+' kam')+' karna hai?'))return;
+ try{const j=await api('/api/admin/customers/'+phone+'/wallet',
+  {method:'POST',body:JSON.stringify({amount:sign*amt})});toast(j.message);await loadCustomers(true)}
+ catch(e){toast(e.message,true)}}
+/* ---------- Coupons ---------- */
+async function loadCoupons(silent){try{const j=await api('/api/admin/coupons');
+ DATA.coupons=j.coupons;renderCoupons()}catch(e){if(!silent)toast(e.message,true)}}
+function renderCoupons(){$('coupons').innerHTML=DATA.coupons.length?DATA.coupons.map(c=>'<div class="minicard"><div class="row"><div>'+
+ '<h3>🎟️ '+esc(c.code)+(c.active===false?' <span class="onbadge off">Band</span>':' <span class="onbadge on">Active</span>')+'</h3>'+
+ '<div class="muted">'+esc(c.description||'')+'<br>Type: '+esc(c.type)+' · Value: '+c.value+
+ (c.max?' · Max ₹'+c.max:'')+' · Min order ₹'+(c.min||0)+'</div></div></div>'+
+ '<div class="btnrow"><button class="smallbtn '+(c.active===false?'green':'red')+'" onclick="toggleCoupon(\''+esc(c.code)+'\')">'+(c.active===false?'✅ Chalu karo':'🚫 Band karo')+'</button>'+
+ '<button class="smallbtn yellow" onclick="editCoupon(\''+esc(c.code)+'\')">✏️ Edit</button>'+
+ '<button class="smallbtn red" onclick="deleteCoupon(\''+esc(c.code)+'\')">🗑️ Delete</button></div></div>').join('')
+ :'<div class="empty"><span class="big">🎟️</span>Koi coupon nahi hai.</div>'}
+function editCoupon(code){const c=DATA.coupons.find(x=>x.code===code);if(!c)return;
+ $('couponFormTitle').textContent='✏️ Edit: '+c.code;$('cOldCode').value=c.code;$('cCode').value=c.code;
+ $('cType').value=c.type;$('cValue').value=c.value;$('cMax').value=c.max==null?'':c.max;
+ $('cMin').value=c.min||0;$('cDesc').value=c.description||'';$('cActive').checked=c.active!==false;
+ window.scrollTo({top:0,behavior:'smooth'});toast('Form me '+c.code+' bhar gaya ✏️')}
+function resetCouponForm(){$('couponForm').reset();$('cOldCode').value='';$('cValue').value=50;$('cMin').value=149;
+ $('cActive').checked=true;$('couponFormTitle').textContent='➕ Naya Coupon'}
+async function saveCoupon(ev){ev.preventDefault();
+ const body={code:$('cCode').value.toUpperCase(),type:$('cType').value,value:Number($('cValue').value),
+  max:$('cMax').value===''?null:Number($('cMax').value),min:Number($('cMin').value),
+  description:$('cDesc').value,active:$('cActive').checked};
+ try{const old=$('cOldCode').value;
+  const j=old?await api('/api/admin/coupons/'+encodeURIComponent(old),{method:'PATCH',body:JSON.stringify(body)})
+             :await api('/api/admin/coupons',{method:'POST',body:JSON.stringify(body)});
+  toast(j.message);resetCouponForm();await loadCoupons(true);
+ }catch(e){toast(e.message,true)}}
+async function toggleCoupon(code){try{await api('/api/admin/coupons/'+encodeURIComponent(code)+'/toggle',{method:'POST',body:'{}'});
+ toast('Coupon '+code+' update ho gaya');await loadCoupons(true)}catch(e){toast(e.message,true)}}
+async function deleteCoupon(code){if(!await confirmBox('Coupon '+code+' delete karna hai?'))return;
+ try{const j=await api('/api/admin/coupons/'+encodeURIComponent(code),{method:'DELETE'});
+  toast(j.message);await loadCoupons(true)}catch(e){toast(e.message,true)}}
+/* ---------- Enquiries ---------- */
+const ENQ_LABEL={new:'🆕 New',contacted:'📞 Contacted',converted:'🎉 Converted',rejected:'❌ Rejected'};
+async function loadEnquiries(silent){try{const st=$('enqStatusFilter').value;
+ const j=await api('/api/admin/franchise-enquiries'+(st?'?status='+st:''));
+ DATA.enquiries=j.enquiries;renderEnquiries()}catch(e){if(!silent)toast(e.message,true)}}
+function renderEnquiries(){const rows=DATA.enquiries;
+ const chip=$('enqCount');chip.style.display=rows.length?'inline-block':'none';chip.textContent=rows.length+' enquiry';
+ $('enquiries').innerHTML=rows.length?rows.map(e=>'<div class="enqcard"><div class="row"><h3>🤝 '+esc(e.name||'Naam nahi diya')+'</h3>'+
+ '<span class="citychip">📍 '+esc(e.city_name||cityLabel(e.city))+'</span></div>'+
+ '<div class="muted" style="margin-top:6px">📱 '+esc(e.phone||'—')+(e.budget?' · 💰 Budget: '+esc(e.budget):'')+
+ (e.city_tier?' · Tier: '+esc(e.city_tier):'')+'<br>🕐 '+(e.created_at?new Date(e.created_at).toLocaleString('en-IN'):'—')+
+ ' · Status: <b>'+(ENQ_LABEL[e.status||'new'])+'</b></div>'+
+ (e.message?'<div class="enqmsg">💬 '+esc(e.message)+'</div>':'')+
+ '<label>Status badlo</label><select onchange="enquiryStatus('+e.id+',this.value)">'+
+ Object.keys(ENQ_LABEL).map(s=>'<option value="'+s+'"'+((e.status||'new')===s?' selected':'')+'>'+ENQ_LABEL[s]+'</option>').join('')+'</select>'+
+ '<div class="btnrow"><a class="smallbtn green" href="tel:'+esc(e.phone)+'">📞 Call karo</a>'+
+ '<a class="smallbtn" target="_blank" href="https://wa.me/91'+esc(e.phone)+'?text='+encodeURIComponent('Namaste '+e.name+', Parcelwalaa franchise ke baare me baat karni thi.')+'">💬 WhatsApp</a>'+
+ '<button class="smallbtn red" onclick="deleteEnquiry('+e.id+')">🗑️ Delete</button></div></div>').join('')
+ :'<div class="empty"><span class="big">🤝</span>Is status me koi enquiry nahi hai.<br><a style="color:var(--orange2);font-weight:900;text-decoration:none" href="/franchise">/franchise</a> page share karo 📧</div>'}
+async function enquiryStatus(id,status){try{const j=await api('/api/admin/franchise-enquiries/'+id,
+ {method:'PATCH',body:JSON.stringify({status})});toast('Enquiry: '+ENQ_LABEL[status]);
+ DATA.stats=await api('/api/admin/stats');renderStats();await loadEnquiries(true)}
+ catch(e){toast(e.message,true);await loadEnquiries(true)}}
+async function deleteEnquiry(id){if(!await confirmBox('Ye enquiry delete karna hai?'))return;
+ try{const j=await api('/api/admin/franchise-enquiries/'+id,{method:'DELETE'});toast(j.message);
+  DATA.stats=await api('/api/admin/stats');renderStats();await loadEnquiries(true)}
+ catch(e){toast(e.message,true)}}
+/* ---------- Cities ---------- */
+async function loadCities(silent){try{const j=await api('/api/admin/cities');
+ DATA.cities=j.cities;fillCitySelects();renderCities()}catch(e){if(!silent)toast(e.message,true)}}
+function renderCities(){$('cities').innerHTML=DATA.cities.map(c=>'<div class="minicard"><div class="row"><div>'+
+ '<h3>'+(c.status==='live'?'🟢':'🟠')+' '+esc(c.name)+' <span class="citychip">'+(c.status==='live'?'LIVE':'Jald aa raha hai')+'</span></h3>'+
+ '<div class="muted">🍽️ '+c.restaurants+' restaurants · 🛵 '+c.riders+' riders · 🤝 Franchise: '+(c.franchise_available?'Available hai':'Band / ja chuki')+
+ '<br>🔐 City-admin PIN source: '+(c.pin_source==='env'?'Render env var':'Admin panel / default')+'</div></div></div>'+
+ '<div class="btnrow"><button class="smallbtn '+(c.status==='live'?'red':'green')+'" onclick="cityStatus(\''+c.id+'\',\''+(c.status==='live'?'coming_soon':'live')+'\')">'+
+ (c.status==='live'?'🟠 Coming soon karo':'🟢 LIVE karo')+'</button>'+
+ '<button class="smallbtn" onclick="cityFranchise(\''+c.id+'\','+(!c.franchise_available)+')" '+(c.status==='live'?'disabled style="opacity:.45"':'')+'>🤝 Franchise '+(c.franchise_available?'band karo':'chalu karo')+'</button></div>'+
+ '<div class="btnrow"><input id="pin-'+c.id+'" inputmode="numeric" placeholder="Naya city-admin PIN (4–8 digit)" style="width:230px;margin:0;padding:10px 12px">'+
+ '<button class="smallbtn yellow" onclick="cityPin(\''+c.id+'\')">🔐 PIN Badlo</button></div></div>').join('')}
+async function cityStatus(id,status){if(status==='live'&&!await confirmBox(cityLabel(id)+' ko LIVE karna hai? Customer waha order kar payenge.'))return;
+ try{const j=await api('/api/admin/cities/'+id,{method:'PATCH',body:JSON.stringify({status})});
+  toast(j.message);await loadCities(true);DATA.stats=await api('/api/admin/stats');renderStats()}
+ catch(e){toast(e.message,true)}}
+async function cityFranchise(id,val){try{const j=await api('/api/admin/cities/'+id,
+ {method:'PATCH',body:JSON.stringify({franchise_available:val})});toast(j.message);await loadCities(true)}
+ catch(e){toast(e.message,true)}}
+async function cityPin(id){const pin=$('pin-'+id).value.trim();
+ if(!/^\d{4,8}$/.test(pin)){toast('PIN 4–8 digit ka rakho 🔐',true);return}
+ if(!await confirmBox(cityLabel(id)+' ka city-admin PIN badalna hai? Purana PIN band ho jayega.'))return;
+ try{const j=await api('/api/admin/cities/'+id+'/pin',{method:'POST',body:JSON.stringify({pin})});
+  toast(j.message);$('pin-'+id).value='';await loadCities(true)}
+ catch(e){toast(e.message,true)}}
+/* ---------- Settings ---------- */
+async function loadSettings(silent){try{const j=await api('/api/admin/settings');DATA.settings=j;
+ $('settingsBox').innerHTML=kv('Database',esc(j.database))+kv('Mail transport',esc(j.mail_transport))+
+ kv('Order mail jayega',esc(j.notify_email))+kv('App URL',esc(j.app_base_url))+
+ kv('Data save',esc(j.persistence))+kv('Server uptime',Math.floor(j.uptime_seconds/60)+' min')+
+ kv('Counts','🍽️ '+j.counts.restaurants+' · 🍔 '+j.counts.dishes+' · 🛵 '+j.counts.riders+' · 🎟️ '+j.counts.coupons+' · 🏙️ '+j.counts.cities)+
+ '<div class="warn">⚠️ '+(j.warnings||[]).map(esc).join('<br>⚠️ ')+'</div>';
+}catch(e){if(!silent)toast(e.message,true)}}
+async function testMail(){$('settingsOut').textContent='Test mail bhej raha hu… 📧';
+ try{const j=await api('/api/admin/test-mail',{method:'POST',body:'{}'});
+  $('settingsOut').textContent=j.ok?('✅ Test mail gaya '+j.to+' par ('+j.transport+'). Inbox/spam check karo.')
+   :('❌ Mail nahi gaya ('+j.transport+'): '+(j.detail||''));
+  toast(j.ok?'Test mail gaya 📧':'Mail fail hua ❌',!j.ok);
+ }catch(e){$('settingsOut').textContent='❌ '+e.message;toast(e.message,true)}}
+async function healthCheck(){try{const r=await fetch('/health');const j=await r.json();
+ $('settingsOut').textContent='💚 Health OK — DB: '+j.database+' · Mail: '+j.mail_transport+
+  ' · Restaurants: '+j.restaurants+' · Dishes: '+j.dishes+' · Cities: '+j.cities;
+ toast('Health OK 💚')}catch(e){$('settingsOut').textContent='❌ Health check fail: '+e.message;toast(e.message,true)}}
+
 if(key)loadAll();
-setInterval(()=>{if(key&&$('dash').style.display!=='none')loadAll()},8000);
+setInterval(()=>{if(key&&$('dash').style.display!=='none'&&currentTab==='dashboard'){
+ api('/api/admin/stats').then(s=>{DATA.stats=s;renderStats()}).catch(()=>{})}},20000);
 </script><script>
-// ---- Light / Dark mode (choice localStorage 'pw_theme' me yaad rehti hai) ----
 function pwSyncThemeBtn(){var light=document.documentElement.dataset.theme==='light';document.querySelectorAll('.themebtn').forEach(function(b){b.textContent=light?'🌙':'☀️';var label=light?'Dark mode karo':'Light mode karo';b.setAttribute('aria-label',label);b.title=label});var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=light?'#fff7ed':'#121212'}
 window.pwToggleTheme=function(){var next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem('pw_theme',next)}catch(e){}pwSyncThemeBtn()};
 pwSyncThemeBtn();
