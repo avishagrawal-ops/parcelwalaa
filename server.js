@@ -1736,6 +1736,7 @@ app.post('/api/parcel-ai', (req, res) => {
 app.get('/restaurant', (req, res) => res.sendFile(path.join(__dirname, 'public', 'restaurant.html')));
 app.get('/rider', (req, res) => res.sendFile(path.join(__dirname, 'public', 'rider.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+app.get('/website', (req, res) => res.sendFile(path.join(__dirname, 'public', 'website.html')));
 app.get('/franchise', (req, res) => res.sendFile(path.join(__dirname, 'public', 'franchise.html')));
 app.get('/city-admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'city-admin.html')));
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));

@@ -527,6 +527,7 @@ function restCard(r) {
     <div class="cover">${r.emoji}${imgTag(REST_IMG[r.id] || IMG.north, r.name)}<div class="shade"></div>
       <div class="ribbon">${r.offer_text}</div>
       ${r.is_busy && r.is_open !== false ? '<div class="busytag">🔥 Busy — delivery thoda late</div>' : ''}
+      ${Number(r.rating) >= 4.5 ? '<div class="toprated">⭐ Top Rated</div>' : ''}
       <div class="timepill">⏱ ${r.delivery_mins + (r.is_busy ? 10 : 0)} mins</div>
       ${r.is_open === false ? '<div class="closedtag">🔴 Abhi band hai</div>' : ''}
       <button class="heart" onclick="event.stopPropagation();toggleFav(${r.id})">${favourites.has(r.id) ? '❤️' : '🤍'}</button>
@@ -538,7 +539,8 @@ function restCard(r) {
 function homeTop() {
   return `<section class="hero">🍛${imgTag(IMG.hero, 'Indian thali')}<div class="shade"></div>
     <div class="htext"><div class="namaste">Namaste</div>
-    <h1>Aaj kya khaoge? <span class="org">Parcelwalaa</span> laayega.</h1></div></section>
+    <h1>Aaj kya khaoge? <span class="org">Parcelwalaa</span> laayega.</h1>
+    <div class="herobadges"><span>⚡ 30 min delivery</span><span>🎟️ Auto coupon</span><span>📍 Live tracking</span></div></div></section>
   <div class="search"><span>⌕</span><input id="search" placeholder='Search for "momos" in ${escHtml(selectedCity().name)}' value="${searchQ.replace(/"/g, '&quot;')}"></div>
   <div id="locBanner">${locBannerHtml()}</div>
   ${offerCarousel()}
@@ -625,6 +627,7 @@ function dishRow(d) {
 const franchiseFooter = () => `<div class="homefoot">
   <img class="brandlogo footlogo" src="/logo.png" alt="Parcelwalaa logo">
   <a href="/franchise">🏙️ Apni MP city me Parcelwalaa franchise lo →</a>
+  <a href="/website" style="margin-top:10px">🌐 Parcelwalaa Website dekho →</a>
   <small>Smart Food. Fast Delivery. · ${escHtml(selectedCity().name)} se order kar rahe ho</small></div>`;
 function showHome(list) {
   currentRest = null;
@@ -952,6 +955,7 @@ window.showProfile = async () => {
     <button class="menurow" onclick="showOffers()"><span>🎁 Offers & Coupons</span><span>›</span></button>
     <button class="menurow" onclick="openCityPicker()"><span>🏙️ City badlo — ${escHtml(selectedCity().name)}</span><span>›</span></button>
     <a class="menurow" href="/franchise"><span>🏙️ Apni MP city me Parcelwalaa franchise lo</span><span>›</span></a>
+    <a class="menurow" href="/website"><span>🌐 Parcelwalaa Website</span><span>›</span></a>
     <button class="menurow" onclick="logout()"><span>🚪 Logout</span><span>›</span></button>`;
   scrollTo(0, 0); animateView();
 };
