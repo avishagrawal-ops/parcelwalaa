@@ -252,6 +252,14 @@ html[data-theme=light] .smallbtn.red{background:#fef2f2;color:#dc2626}
 .warn{background:linear-gradient(150deg,rgba(245,197,66,.13),rgba(245,197,66,.05));border:1px solid rgba(245,197,66,.35);color:#fde68a;padding:12px 14px;border-radius:14px;font-size:13px;margin:12px 0;line-height:1.6}
 html[data-theme=light] .warn{background:#fff8e1;color:#8a6100;border-color:#f5d67a}
 select option{color:#17130a}
+/* External courier (Rapido/Porter) */
+.courierbadge{display:inline-block;padding:4px 11px;border-radius:999px;font-weight:900;font-size:12px;background:rgba(6,182,212,.14);color:#67e8f9;border:1px solid rgba(6,182,212,.55);white-space:nowrap}
+html[data-theme=light] .courierbadge{background:#cffafe;color:#0e7490;border-color:rgba(8,145,178,.5)}
+.copybox{white-space:pre-wrap;word-break:break-word;background:rgba(255,196,0,.06);border:1px solid var(--line);border-radius:14px;padding:12px 13px;font-size:14px;line-height:1.6;color:var(--text);margin-top:8px}
+html[data-theme=light] .copybox{background:#fffaf4}
+.couriersteps{margin:12px 0 0 20px;line-height:1.75;font-size:14.5px;color:var(--text)}
+.couriergrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:520px){.couriergrid{grid-template-columns:1fr}}
 </style></head><body>
 <div class="wrap">
 <header><div class="brand"><img class="logo" src="/logo.png" alt="Parcelwalaa logo"><div><b>Parcel<span>walaa</span></b><small>ADMIN PANEL · OWNER</small></div></div>
@@ -536,11 +544,12 @@ function renderOrders(){const q=($('oSearch').value||'').toLowerCase();
 function orderCard(x){const items=Array.isArray(x.items)?x.items.map(i=>esc(i.name)+' × '+i.quantity).join(', '):'';
  const next=(NEXT[x.status]||[]).filter(n=>n!=='cancelled');
  return '<div class="ordercard"><div class="row"><h3>Order #'+x.id+'</h3><span class="badge st-'+x.status+'">'+(LABEL[x.status]||x.status)+'</span></div>'+
- '<div class="muted" style="margin-top:5px">🍽️ '+esc(x.restaurant_name||('Restaurant '+x.restaurant_id))+' <span class="citychip">📍 '+esc(cityLabel(x.city))+'</span>'+(x.rider_name?' · 🛵 '+esc(x.rider_name):'')+'</div>'+
+ '<div class="muted" style="margin-top:5px">🍽️ '+esc(x.restaurant_name||('Restaurant '+x.restaurant_id))+' <span class="citychip">📍 '+esc(cityLabel(x.city))+'</span>'+(x.rider_name?' · 🛵 '+esc(x.rider_name):'')+(x.external_courier?' <span class="courierbadge">🛵 '+esc(x.external_courier)+(x.courier_ref?' · '+esc(x.courier_ref):'')+'</span>':'')+'</div>'+
  '<div class="items">'+items+'</div>'+
  '<div class="muted">👤 '+esc(x.phone)+' · 💳 '+esc(x.payment)+' · 📍 '+esc(x.address||'—')+'<br>🕐 '+new Date(x.created_at).toLocaleString('en-IN')+(x.rating?' · ⭐ '+x.rating:'')+'</div>'+
  '<div class="row" style="margin-top:11px"><span class="total">₹'+x.total+'</span></div>'+
  '<div class="btnrow"><button class="smallbtn yellow" onclick="orderDetail('+x.id+')">👁️ Detail</button>'+
+ (['ready','picked_up'].includes(x.status)&&!['delivered','cancelled','rejected'].includes(x.status)?'<button class="smallbtn green" onclick="openCourier('+x.id+')">🛵 Rapido se bhejo</button>':'')+
  next.map(n=>'<button class="smallbtn '+(n==='rejected'?'red':'green')+'" onclick="setOrderStatus('+x.id+',\''+n+'\')">'+LABEL[n]+'</button>').join('')+
  (['placed','accepted','preparing','ready','picked_up'].includes(x.status)?'<button class="smallbtn red" onclick="cancelOrder('+x.id+')">🚫 Cancel</button>':'')+
  '<a class="smallbtn" href="tel:'+esc(x.phone)+'">📞 Call</a></div></div>'}
@@ -555,6 +564,7 @@ async function orderDetail(id){try{const j=await api('/api/admin/orders/'+id);co
  kv('Discount','-'+fmtRs(o.discount)+(o.coupon?' ('+esc(o.coupon)+')':''))+
  (Number(o.wallet_used)>0?kv('Wallet used','-'+fmtRs(o.wallet_used)):'')+
  kv('TOTAL',fmtRs(o.total))+kv('Rider',esc(o.rider_name||'Assign nahi hai'))+
+ (o.external_courier?kv('External courier','🛵 '+esc(o.external_courier)+(o.courier_ref?' · Ref: '+esc(o.courier_ref):'')+(o.courier_fee!=null?' · Fee: '+fmtRs(o.courier_fee):'')):'')+
  kv('Time',new Date(o.created_at).toLocaleString('en-IN'))+
  (o.rating?kv('Rating','⭐ '+o.rating+(o.review?' — '+esc(o.review):'')):'')+
  '</div>'+
@@ -566,6 +576,7 @@ async function orderDetail(id){try{const j=await api('/api/admin/orders/'+id);co
  '<label>Rider assign karo ('+esc(cityLabel(o.city))+')</label><select id="odRider"><option value="">— Rider chuno —</option>'+
  riders.map(r=>'<option value="'+r.id+'"'+(r.id===o.rider_id?' selected':'')+'>'+esc(r.name)+(r.is_online?' 🟢':' 🔴')+'</option>').join('')+'</select>'+
  '<div class="btnrow"><button class="smallbtn green" onclick="assignRider('+o.id+')">🛵 Rider Assign Karo</button>'+
+ (['ready','picked_up'].includes(o.status)?'<button class="smallbtn yellow" onclick="openCourier('+o.id+')">🛵 Rapido / Porter se bhejo</button>':'')+
  '<button class="smallbtn" onclick="closeModal()">Band karo</button></div>');
 }catch(e){toast(e.message,true)}}
 function kv(k,v){return '<div class="kv"><span class="muted">'+k+'</span><b>'+v+'</b></div>'}
@@ -583,6 +594,72 @@ async function assignRider(id){const rid=$('odRider').value;if(!rid){toast('Pehl
  try{const j=await api('/api/admin/orders/'+id+'/assign-rider',{method:'POST',body:JSON.stringify({riderId:Number(rid)})});
   toast(j.message);closeModal();await loadOrders(true);
  }catch(e){toast(e.message,true)}}
+
+/* ---------- External courier: Rapido / Porter booking helper ---------- */
+let courierOrder=null,courierTexts={};
+function courierBuild(o){
+ const city=cityLabel(o.city);
+ const pickupMap=(o.restaurant_lat&&o.restaurant_lng)?'https://www.google.com/maps?q='+o.restaurant_lat+','+o.restaurant_lng:'';
+ const dropMap=(o.customer_lat&&o.customer_lng)?'https://www.google.com/maps?q='+o.customer_lat+','+o.customer_lng:'';
+ const items=Array.isArray(o.items)?o.items.map(i=>i.name+' x'+i.quantity).join(', '):'';
+ const cod=String(o.payment||'cod').toLowerCase()==='cod';
+ const collect=cod?('COD — customer se ₹'+o.total+' lene hain 💵'):('Payment ho gaya hai ('+String(o.payment||'').toUpperCase()+') — customer se paise NAHI lene hain ✅');
+ const pickup=(o.restaurant_name||'Restaurant')+'\n'+[o.restaurant_area,city].filter(Boolean).join(', ')+(pickupMap?'\nMap: '+pickupMap:'');
+ const drop=(o.customer_name?o.customer_name+'\n':'')+(o.address||'Address nahi diya')+', '+city+'\nPhone: '+o.phone+(dropMap?'\nMap: '+dropMap:'');
+ const full='🛵 Parcelwalaa Order #'+o.id+'\n\n📦 PICKUP (restaurant se khana lena hai):\n'+pickup+
+  '\n\n🏠 DROP (customer ko dena hai):\n'+drop+'\n\n🍔 Items: '+items+'\n💰 Total: ₹'+o.total+'\n'+collect+
+  '\n\nNote: Khana garam hai, dhyaan se le jana. Parcelwalaa order hai.';
+ return {pickup,drop,full,phone:String(o.phone||''),collect,items,pickupMap,dropMap};
+}
+async function copyCourierText(kind){
+ const text=courierTexts[kind]||''; if(!text){toast('Copy karne ko kuch nahi hai',true);return}
+ const labels={pickup:'Pickup copy ho gaya 📋 Rapido me paste karo',drop:'Drop copy ho gaya 📋 Rapido me paste karo',
+  full:'Poori details copy ho gayi 📋',phone:'Customer number copy ho gaya 📞'};
+ try{await navigator.clipboard.writeText(text);toast(labels[kind]||'Copy ho gaya 📋')}
+ catch(e){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(labels[kind]||'Copy ho gaya 📋')}
+  catch(e2){toast('Copy nahi hua — text dabakar khud copy karo',true)}ta.remove()}
+}
+async function openCourier(id){
+ try{const j=await api('/api/admin/orders/'+id);const o=j.order;courierOrder=o;courierTexts=courierBuild(o);
+  const waText='Namaste! 🙏 Parcelwalaa Order #'+o.id+' nikal gaya hai 🛵 '+(o.external_courier||'Rapido')+' rider khana lekar aa raha hai.'+
+   (o.courier_ref?' Booking ref: '+o.courier_ref+'.':'')+' Thodi der me pahunch jayega. Dhanyavaad!';
+  const wa='https://wa.me/91'+String(o.phone||'').replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent(waText);
+  openModal('<div class="row"><h2>🛵 Rapido / Porter se bhejo</h2><span class="badge st-'+o.status+'">'+(LABEL[o.status]||o.status)+'</span></div>'+
+  '<p class="muted" style="margin-top:8px">Order <b>#'+o.id+'</b> · '+esc(courierTexts.items)+' · <b>₹'+o.total+'</b><br>'+esc(courierTexts.collect)+'</p>'+
+  (o.external_courier?'<div class="warn">Ye order pehle se <b>'+esc(o.external_courier)+'</b> se bheja gaya hai'+(o.courier_ref?' · Ref: <b>'+esc(o.courier_ref)+'</b>':'')+(o.courier_fee!=null?' · Fee: <b>'+fmtRs(o.courier_fee)+'</b>':'')+'. Neeche se details badal sakte ho.</div>':'')+
+  '<label>📦 Pickup — restaurant</label><div class="copybox">'+esc(courierTexts.pickup)+'</div>'+
+  '<div class="btnrow"><button class="smallbtn yellow" onclick="copyCourierText(\'pickup\')">📋 Copy pickup</button>'+
+  (courierTexts.pickupMap?'<a class="smallbtn" target="_blank" href="'+courierTexts.pickupMap+'">🗺️ Pickup map</a>':'')+'</div>'+
+  '<label>🏠 Drop — customer</label><div class="copybox">'+esc(courierTexts.drop)+'</div>'+
+  '<div class="btnrow"><button class="smallbtn yellow" onclick="copyCourierText(\'drop\')">📋 Copy drop</button>'+
+  '<button class="smallbtn" onclick="copyCourierText(\'phone\')">📞 Copy customer phone</button>'+
+  (courierTexts.dropMap?'<a class="smallbtn" target="_blank" href="'+courierTexts.dropMap+'">🗺️ Drop map</a>':'')+'</div>'+
+  '<div class="btnrow"><button class="smallbtn green" onclick="copyCourierText(\'full\')">📋 Copy full details</button>'+
+  '<a class="smallbtn green" target="_blank" href="'+wa+'">💬 WhatsApp customer</a></div>'+
+  '<label>Kaise book karna hai</label><ol class="couriersteps">'+
+  '<li>Rapido app kholo → <b>Parcel</b> chuno (Porter hai to Porter app kholo)</li>'+
+  '<li>Pickup me upar wala <b>Copy pickup</b> paste karo</li>'+
+  '<li>Drop me <b>Copy drop</b> paste karo</li>'+
+  '<li>Note me likho: <b>'+esc(courierTexts.collect)+'</b> — ya Copy full details paste kar do</li>'+
+  '<li>Rider book ho jaye to neeche ref/fee likhkar <b>bhej diya mark karo</b></li></ol>'+
+  '<div class="couriergrid"><div><label>Courier</label><select id="ecCourier">'+
+  ['Rapido','Porter','Other'].map(c=>'<option value="'+c+'"'+((o.external_courier||'Rapido')===c?' selected':'')+'>'+c+'</option>').join('')+'</select></div>'+
+  '<div><label>Booking ref (optional)</label><input id="ecRef" placeholder="Jaise RPD12345" value="'+esc(o.courier_ref||'')+'"></div>'+
+  '<div><label>Courier fee ₹ (optional)</label><input id="ecFee" type="number" min="0" placeholder="Jaise 45" value="'+(o.courier_fee==null?'':o.courier_fee)+'"></div></div>'+
+  '<div class="btnrow"><button class="smallbtn green" onclick="saveCourier('+o.id+')">✅ External courier bheja — mark karo</button>'+
+  '<button class="smallbtn" onclick="closeModal()">Band karo</button></div>');
+ }catch(e){toast(e.message,true)}
+}
+async function saveCourier(id){
+ try{const fee=$('ecFee').value;
+  const j=await api('/api/admin/orders/'+id+'/external-courier',{method:'POST',body:JSON.stringify({
+   courier:$('ecCourier').value,courier_ref:$('ecRef').value.trim(),
+   courier_fee:fee===''?null:Number(fee)})});
+  toast(j.message||'External courier mark ho gaya 🛵');closeModal();
+  DATA.stats=await api('/api/admin/stats');renderStats();await loadOrders(true);
+ }catch(e){toast(e.message,true)}
+}
 function clearOrderFilters(){$('oSearch').value='';$('oStatus').value='';$('oCity').value='';$('oDate').value='';loadOrders()}
 async function exportCsv(){try{const r=await fetch('/api/admin/orders/export.csv',{headers:{'x-admin-key':key}});
  if(!r.ok)throw new Error('CSV export fail hua');
