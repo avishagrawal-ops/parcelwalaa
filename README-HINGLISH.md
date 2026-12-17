@@ -90,6 +90,33 @@ apni city ke restaurants, riders aur orders sambhalta hai.
 > 3. Bhopal ke demo restaurants/rider asli partners se badlo, aur nayi city live karne se
 >    pehle waha ke asli restaurants + riders jodo.
 
+
+---
+
+## 👑 Strong Admin Panel (`/admin`) — sab kuch yahi se control hota hai
+Admin key (`ADMIN_KEY`) se login karo. Tabs me pura business hai, har button chalta hai:
+
+| Tab | Kya kar sakte ho |
+|---|---|
+| 📊 Dashboard | Aaj/7 din/30 din revenue, orders, avg order, active orders, customers, riders online, 7-din chart, top restaurants, top dishes, city-wise performance, recent orders |
+| 🧾 Orders | Search + status/city/date filter, order detail (bill, address, location map), status update (force option ke saath), cancel (wallet refund auto), rider assign, CSV export |
+| 🍽️ Restaurants | Naya restaurant add, edit (naam, city, area, cuisines, delivery fee, min order, PIN), open/band, busy mode, disable/enable, delete |
+| 🍔 Menu | Dish add/edit/delete, price, veg/non-veg, bestseller, available/band toggle, restaurant-wise filter |
+| 🛵 Riders | Naya rider add (city + PIN), edit, online/offline, earnings, disable/enable, delete, call |
+| 👥 Customers | Saare customers, wallet balance, orders, kharch, referral code, wallet me paisa add/kaato |
+| 🎟️ Coupons | Coupon banao (percent/flat/free delivery), edit, chalu/band, delete |
+| 🤝 Enquiries | Franchise enquiry status (new → contacted → converted/rejected), call, WhatsApp, delete |
+| 🏙️ Cities | City LIVE/coming-soon karo, franchise available on/off, city-admin PIN badlo |
+| ⚙️ Settings | System status, database/mail check, test mail, health check, panel links, logout |
+
+**Data save hone ki sachchai:**
+- `DATABASE_URL` (PostgreSQL) hai to orders/users/wallet/enquiries ke saath-saath admin ke
+  restaurant/menu/rider/coupon/city changes bhi `pw_admin_state` table me save hote hain —
+  restart/redeploy ke baad bhi wahi data load hota hai. ✅
+- Bina DATABASE_URL ke sab memory me hai — restart par seed data par wapas aa jayega.
+- City-admin PIN admin se badlo to save hota hai, lekin Render env var
+  `CITY_ADMIN_PIN_<CITY>` set hai to login par env wala PIN hi chalega.
+
 ---
 
 ## 📧 Order email notifications (har order ka mail)
@@ -176,8 +203,8 @@ uske baad chhota paid plan lagta hai — lambe free ke liye Render better hai.
 - Permanent data chahiye to: Render dashboard → **New + → PostgreSQL (Free)** banao,
   uska **Internal Database URL** copy karke Web Service ke Environment me
   `DATABASE_URL` naam se daal do. App khud tables bana lega; users/orders aur order status/rider
-  database me save rahenge. (Menu edits, dish availability aur restaurant open/close abhi memory me
-  hain — restart par seed par wapas aa jayenge. Panels live orders memory se padhte hain, isliye
+  database me save rahenge. (Admin ke restaurant/menu/rider/coupon/city changes bhi `pw_admin_state` me save hote hain —
+  restart ke baad wahi load honge. Panels live orders memory se padhte hain, isliye
   restart ke baad purane orders admin list me database se dikhenge lekin unka status aage nahi badhega.)
   (Render free Postgres ki bhi expiry/limit hoti hai — dashboard me dikh jayegi.)
 

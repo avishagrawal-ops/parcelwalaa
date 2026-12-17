@@ -255,7 +255,10 @@ const RESTAURANTS = [
   { id: 13, name: 'Kolar Burger Adda', cuisines: 'Burger, Momos, Shakes', rating: 4.4, delivery_mins: 20, distance_km: 1.6, cost_for_two: 229, offer_text: 'Buy 1 Get 1 Free', emoji: '🍔', color: '#f9a825', is_open: true, is_busy: false, area: 'Kolar Road', city: 'bhopal', lat: 23.1835, lng: 77.4185, pin: '1234' },
 ];
 // Purane (Indore) restaurants ko city field do — naye wale apni city khud laate hain.
-for (const r of RESTAURANTS) if (!r.city) r.city = 'indore';
+for (const r of RESTAURANTS) { if (!r.city) r.city = 'indore';
+  if (r.delivery_fee === undefined) r.delivery_fee = 25;
+  if (r.min_order === undefined) r.min_order = 0;
+  if (r.disabled === undefined) r.disabled = false; }
 const DISHES = [
   [1,1,'Margherita Pizza','Cheesy classic pizza, fresh basil','Pizza',199,1,1],[2,1,'Paneer Tikka Pizza','Smoky paneer, capsicum, onion','Pizza',299,1,1],
   [3,1,'Garlic Breadsticks','Buttery, herbed, cheesy dip','Pizza',149,1,0],[4,1,'Farmhouse Pizza','Loaded veggies, mozzarella','Pizza',349,1,0],
@@ -293,7 +296,7 @@ const RIDERS = [
   { id: 3, name: 'Amit Singh', phone: '9833333333', vehicle: 'Bike · MP09 EF 9012', is_online: true, pin: '3333' },
   { id: 4, name: 'Vikram Patel', phone: '9844444444', vehicle: 'Bike · MP04 GH 3456', is_online: true, city: 'bhopal', pin: '4444' },
 ];
-for (const r of RIDERS) if (!r.city) r.city = 'indore';
+for (const r of RIDERS) { if (!r.city) r.city = 'indore'; if (r.disabled === undefined) r.disabled = false; }
 const RIDER_PAY_PER_ORDER = 30;
 const COUPONS = {
   PARCEL50: { code: 'PARCEL50', description: '50% OFF up to ₹120', type: 'percent', value: 50, max: 120, min: 149 },
@@ -301,6 +304,8 @@ const COUPONS = {
   FIRSTORDER: { code: 'FIRSTORDER', description: '₹100 OFF on first order', type: 'flat', value: 100, max: 100, min: 299 },
   WELCOME60: { code: 'WELCOME60', description: '60% OFF up to ₹150', type: 'percent', value: 60, max: 150, min: 199 },
 };
+
+for (const c of Object.values(COUPONS)) if (c.active === undefined) c.active = true;
 
 // ---------- Optional PostgreSQL persistence ----------
 let pool = null, dbMode = 'in-memory (demo)';
@@ -310,8 +315,8 @@ if (process.env.DATABASE_URL) {
     pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false } });
     pool.query(`CREATE TABLE IF NOT EXISTS pw_users(phone TEXT PRIMARY KEY, name TEXT, created_at TIMESTAMPTZ DEFAULT now());
       CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_id INT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_name TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_loc_at TIMESTAMPTZ; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS wallet NUMERIC DEFAULT 0; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referral_code TEXT; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referred_by TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS wallet_used NUMERIC DEFAULT 0; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS city TEXT DEFAULT 'indore';
-      CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, city_tier TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS city_tier TEXT;`)
-      .then(() => { dbMode = 'PostgreSQL'; console.log('PostgreSQL connected'); })
+      CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, city_tier TEXT, status TEXT DEFAULT 'new', created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS city_tier TEXT; ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'new'; CREATE TABLE IF NOT EXISTS pw_admin_state(key TEXT PRIMARY KEY, data JSONB, updated_at TIMESTAMPTZ DEFAULT now());`)
+      .then(async () => { dbMode = 'PostgreSQL'; console.log('PostgreSQL connected'); await loadAdminState(); })
       .catch(e => { console.error('PG init failed, in-memory fallback:', e.message); pool = null; });
   } catch (e) { console.error('pg load failed:', e.message); pool = null; }
 }
@@ -396,13 +401,61 @@ const restSessions = new Map();   // token -> restaurantId
 const riderSessions = new Map();  // token -> riderId
 const riderLocations = new Map(); // riderId -> {lat, lng, at} latest GPS (live tracking)
 let dishSeq = Math.max(...DISHES.map(d => d.id));
+let restSeq = Math.max(0, ...RESTAURANTS.map(r => r.id));
+let riderSeq = Math.max(0, ...RIDERS.map(r => r.id));
+// ---------- Admin state persistence (restaurants/dishes/riders/coupons/cities) ----------
+// DATABASE_URL hai to admin ke changes pw_admin_state (JSON snapshot) me save hote hain,
+// restart ke baad wahi load hota hai. Bina DB ke changes sirf runtime memory me rahenge.
+let adminStateSaveTimer = null;
+function adminStateSnapshot() {
+  return { restaurants: RESTAURANTS, dishes: DISHES, riders: RIDERS, coupons: COUPONS,
+    cities: CITIES, city_admin_pins: CITY_ADMIN_PINS };
+}
+function saveAdminState() {
+  if (!pool) return;
+  clearTimeout(adminStateSaveTimer);
+  adminStateSaveTimer = setTimeout(() => {
+    pool.query(`INSERT INTO pw_admin_state(key,data,updated_at) VALUES('catalog',$1,now())
+      ON CONFLICT(key) DO UPDATE SET data=EXCLUDED.data, updated_at=now()`,
+      [JSON.stringify(adminStateSnapshot())]).catch(e => console.error('admin state save failed:', e.message));
+  }, 250);
+}
+async function loadAdminState() {
+  if (!pool) return;
+  try {
+    const r = await pool.query("SELECT data FROM pw_admin_state WHERE key='catalog'");
+    if (!r.rows.length || !r.rows[0].data) return;
+    const d = typeof r.rows[0].data === 'string' ? JSON.parse(r.rows[0].data) : r.rows[0].data;
+    if (Array.isArray(d.restaurants) && d.restaurants.length) { RESTAURANTS.splice(0, RESTAURANTS.length, ...d.restaurants); }
+    if (Array.isArray(d.dishes)) { DISHES.splice(0, DISHES.length, ...d.dishes); }
+    if (Array.isArray(d.riders)) { RIDERS.splice(0, RIDERS.length, ...d.riders); }
+    if (d.coupons && typeof d.coupons === 'object') { for (const k of Object.keys(COUPONS)) delete COUPONS[k]; Object.assign(COUPONS, d.coupons); }
+    if (Array.isArray(d.cities)) for (const saved of d.cities) {
+      const c = CITIES.find(x => x.id === saved.id);
+      if (c) { c.status = saved.status || c.status; c.franchise_available = !!saved.franchise_available; syncFranchiseCatalogCity(c); }
+    }
+    if (d.city_admin_pins && typeof d.city_admin_pins === 'object') Object.assign(CITY_ADMIN_PINS, d.city_admin_pins);
+    restSeq = Math.max(0, ...RESTAURANTS.map(x => x.id));
+    riderSeq = Math.max(0, ...RIDERS.map(x => x.id));
+    dishSeq = Math.max(0, ...DISHES.map(x => x.id));
+    console.log('Admin state loaded from PostgreSQL:', RESTAURANTS.length, 'restaurants,', DISHES.length, 'dishes');
+  } catch (e) { console.error('admin state load failed (seed chalega):', e.message); }
+}
+function syncFranchiseCatalogCity(city) {
+  const fc = FRANCHISE_CITIES.find(x => x.id === city.id);
+  if (fc) { fc.status = city.status; fc.franchise_available = city.status === 'live' ? false : !!city.franchise_available; }
+}
+
 
 // Order lifecycle: placed -> accepted -> preparing -> ready -> picked_up -> delivered
 const FLOW = { placed: ['accepted','rejected','cancelled'], accepted: ['preparing','cancelled'],
   preparing: ['ready','cancelled'], ready: ['picked_up','cancelled'], picked_up: ['delivered'],
   delivered: [], rejected: [], cancelled: [] };
-function setStatus(order, status) {
-  if (!(FLOW[order.status] || []).includes(status))
+function setStatus(order, status, force = false) {
+  if (!Object.prototype.hasOwnProperty.call(FLOW, status)) throw new Error('Status galat hai: ' + status);
+  if (force && ['delivered','cancelled','rejected'].includes(order.status) && !['delivered','cancelled','rejected'].includes(status))
+    throw new Error(`Order #${order.id} '${order.status}' ho chuka hai, use dobara active nahi kar sakte`);
+  if (!force && !(FLOW[order.status] || []).includes(status))
     throw new Error(`Order #${order.id} abhi '${order.status}' hai, seedha '${status}' nahi ho sakta`);
   order.status = status; order.updated_at = new Date().toISOString();
   (order.status_history = order.status_history || []).push({ status, at: order.updated_at });
@@ -450,7 +503,7 @@ function bill(items, couponCode) {
     if (!d) throw new Error('Dish nahi mili: ' + it.dishId);
     if (!d.available) throw new Error(d.name + ' abhi available nahi hai');
     const rest = RESTAURANTS.find(r => r.id === d.restaurant_id);
-    if (rest && !rest.is_open) throw new Error(rest.name + ' abhi band hai, doosra restaurant try karo');
+    if (rest && (rest.disabled || !rest.is_open)) throw new Error(rest.name + ' abhi band hai, doosra restaurant try karo');
     if (lines.length && lines[0].restaurant_id !== d.restaurant_id)
       throw new Error('Ek order me ek hi restaurant ki dishes rakho');
     const qty = Math.max(1, Math.min(20, Number(it.quantity) || 1));
@@ -458,10 +511,13 @@ function bill(items, couponCode) {
     lines.push({ dishId: d.id, name: d.name, price: d.price, quantity: qty, restaurant_id: d.restaurant_id });
   }
   if (!lines.length) throw new Error('Cart khali hai');
-  let delivery = subtotal >= 499 ? 0 : 25, discount = 0, coupon = null;
+  const billRest = RESTAURANTS.find(r => r.id === lines[0].restaurant_id);
+  if (billRest && Number(billRest.min_order) > 0 && subtotal < Number(billRest.min_order))
+    throw new Error(`${billRest.name} ka min order ₹${billRest.min_order} hai`);
+  let delivery = subtotal >= 499 ? 0 : (billRest && Number.isFinite(Number(billRest.delivery_fee)) ? Number(billRest.delivery_fee) : 25), discount = 0, coupon = null;
   if (couponCode) {
     const c = COUPONS[String(couponCode).toUpperCase()];
-    if (!c) throw new Error('Coupon galat hai');
+    if (!c || c.active === false) throw new Error('Coupon galat hai ya band hai');
     if (subtotal < c.min) throw new Error(`${c.code} ke liye min order ₹${c.min} hai`);
     coupon = c.code;
     if (c.type === 'percent') discount = Math.min(Math.round(subtotal * c.value / 100), c.max);
@@ -479,12 +535,12 @@ app.get('/api/cities', (req, res) => res.json({ ok: true, cities: CITIES }));
 app.get('/api/franchise-cities', (req, res) => res.json({ ok: true, total: FRANCHISE_CITIES.length, state: 'Madhya Pradesh', states: FRANCHISE_STATES }));
 app.get('/api/restaurants', (req, res) => {
   const city = normalizeCity(req.query.city); // ?city=bhopal -> sirf Bhopal; city nahi diya -> saare (back-compat)
-  const list = city ? RESTAURANTS.filter(r => r.city === city) : RESTAURANTS;
+  const list = (city ? RESTAURANTS.filter(r => r.city === city) : RESTAURANTS).filter(r => !r.disabled);
   res.json({ ok: true, city: city || null, restaurants: list.map(pubRest) });
 });
 app.get('/api/restaurants/:id', (req, res) => {
   const r = RESTAURANTS.find(x => x.id === Number(req.params.id));
-  if (!r) return res.status(404).json({ ok: false, error: 'Restaurant nahi mila' });
+  if (!r || r.disabled) return res.status(404).json({ ok: false, error: 'Restaurant nahi mila' });
   res.json({ ok: true, restaurant: pubRest(r), dishes: DISHES.filter(d => d.restaurant_id === r.id) });
 });
 app.get('/api/search', (req, res) => {
@@ -492,11 +548,11 @@ app.get('/api/search', (req, res) => {
   const city = normalizeCity(req.query.city); // ?city= diya to search sirf usi city me
   const restCity = id => (RESTAURANTS.find(r => r.id === id) || {}).city || 'indore';
   res.json({ ok: true, city: city || null,
-    restaurants: RESTAURANTS.filter(r => (!city || r.city === city) && (r.name + r.cuisines).toLowerCase().includes(q)).map(pubRest),
-    dishes: DISHES.filter(d => (!city || restCity(d.restaurant_id) === city) && (d.name + d.category + d.description).toLowerCase().includes(q))
+    restaurants: RESTAURANTS.filter(r => !r.disabled && (!city || r.city === city) && (r.name + r.cuisines).toLowerCase().includes(q)).map(pubRest),
+    dishes: DISHES.filter(d => { const rr = RESTAURANTS.find(r => r.id === d.restaurant_id); return rr && !rr.disabled; }).filter(d => (!city || restCity(d.restaurant_id) === city) && (d.name + d.category + d.description).toLowerCase().includes(q))
       .map(d => ({ ...d, city: restCity(d.restaurant_id), restaurant_name: RESTAURANTS.find(r => r.id === d.restaurant_id).name })) });
 });
-app.get('/api/coupons', (req, res) => res.json({ ok: true, coupons: Object.values(COUPONS) }));
+app.get('/api/coupons', (req, res) => res.json({ ok: true, coupons: Object.values(COUPONS).filter(c => c.active !== false) }));
 app.post('/api/coupons/apply', async (req, res) => {
   try {
     const b = bill(req.body.items, req.body.couponCode);
@@ -652,7 +708,7 @@ function needRestaurant(req, res, next) {
 }
 app.post('/api/restaurant/login', (req, res) => {
   const r = RESTAURANTS.find(x => x.id === Number(req.body.restaurantId));
-  if (!r || String(req.body.pin) !== r.pin) return res.status(401).json({ ok: false, error: 'Restaurant ID ya PIN galat hai' });
+  if (!r || r.disabled || String(req.body.pin) !== r.pin) return res.status(401).json({ ok: false, error: 'Restaurant ID ya PIN galat hai' });
   const token = crypto.randomBytes(24).toString('hex');
   restSessions.set(token, r.id);
   res.json({ ok: true, token, restaurant: pubRest(r) });
@@ -677,7 +733,7 @@ app.post('/api/restaurant/dishes', needRestaurant, (req, res) => {
   const dish = { id: ++dishSeq, restaurant_id: req.restaurantId, name,
     description: String(req.body.description || ''), category: String(req.body.category || 'Special'),
     price, is_veg: !!req.body.is_veg, is_bestseller: false, available: true, rating: 4.5, rating_count: 0 };
-  DISHES.push(dish); res.json({ ok: true, dish });
+  DISHES.push(dish); saveAdminState(); res.json({ ok: true, dish });
 });
 app.patch('/api/restaurant/dishes/:id', needRestaurant, (req, res) => {
   const d = DISHES.find(x => x.id === Number(req.params.id) && x.restaurant_id === req.restaurantId);
@@ -688,15 +744,15 @@ app.patch('/api/restaurant/dishes/:id', needRestaurant, (req, res) => {
   if (req.body.price !== undefined && Number(req.body.price) > 0) d.price = Number(req.body.price);
   if (req.body.is_veg !== undefined) d.is_veg = !!req.body.is_veg;
   if (req.body.available !== undefined) d.available = !!req.body.available;
-  res.json({ ok: true, dish: d });
+  saveAdminState(); res.json({ ok: true, dish: d });
 });
 app.post('/api/restaurant/toggle-open', needRestaurant, (req, res) => {
   const r = RESTAURANTS.find(x => x.id === req.restaurantId);
-  r.is_open = !r.is_open; res.json({ ok: true, restaurant: pubRest(r) });
+  r.is_open = !r.is_open; saveAdminState(); res.json({ ok: true, restaurant: pubRest(r) });
 });
 app.post('/api/restaurant/toggle-busy', needRestaurant, (req, res) => {
   const r = RESTAURANTS.find(x => x.id === req.restaurantId);
-  r.is_busy = !r.is_busy; res.json({ ok: true, restaurant: pubRest(r) });
+  r.is_busy = !r.is_busy; saveAdminState(); res.json({ ok: true, restaurant: pubRest(r) });
 });
 app.get('/api/restaurant/earnings', needRestaurant, (req, res) => {
   const delivered = orders.filter(o => o.restaurant_id === req.restaurantId && o.status === 'delivered');
@@ -716,7 +772,7 @@ function needRider(req, res, next) {
 }
 app.post('/api/rider/login', (req, res) => {
   const r = RIDERS.find(x => x.id === Number(req.body.riderId));
-  if (!r || String(req.body.pin) !== r.pin) return res.status(401).json({ ok: false, error: 'Rider ID ya PIN galat hai' });
+  if (!r || r.disabled || String(req.body.pin) !== r.pin) return res.status(401).json({ ok: false, error: 'Rider ID ya PIN galat hai' });
   const token = crypto.randomBytes(24).toString('hex');
   riderSessions.set(token, r.id);
   res.json({ ok: true, token, rider: pubRider(r) });
@@ -727,7 +783,7 @@ app.post('/api/rider/toggle-online', needRider, (req, res) => {
   const r = RIDERS.find(x => x.id === req.riderId);
   const body = req.body || {};
   r.is_online = typeof body.online === 'boolean' ? body.online : !r.is_online;
-  res.json({ ok: true, online: r.is_online, rider: pubRider(r) });
+  saveAdminState(); res.json({ ok: true, online: r.is_online, rider: pubRider(r) });
 });
 app.get('/api/rider/earnings', needRider, (req, res) => {
   const delivered = orders.filter(o => o.rider_id === req.riderId && o.status === 'delivered');
@@ -813,14 +869,15 @@ app.post('/api/franchise-enquiry', async (req, res) => {
     const enquiry = { id: ++enquirySeq, name, phone, city, city_name, state, city_tier,
       budget: String(body.budget || '').trim().slice(0, 60),
       message: String(body.message || '').trim().slice(0, 1000),
-      created_at: new Date().toISOString(), _db: false };
+      status: 'new', created_at: new Date().toISOString(), _db: false };
     franchiseEnquiries.unshift(enquiry);
     if (pool) {
       try {
-        await pool.query(`CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, city_tier TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+        await pool.query(`CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, city_tier TEXT, status TEXT DEFAULT 'new', created_at TIMESTAMPTZ DEFAULT now())`);
         await pool.query('ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS city_tier TEXT');
-        const r = await pool.query('INSERT INTO pw_franchise_enquiries(name,phone,city,budget,message,city_tier) VALUES($1,$2,$3,$4,$5,$6) RETURNING id, created_at',
-          [enquiry.name, enquiry.phone, enquiry.city, enquiry.budget, enquiry.message, enquiry.city_tier]);
+        await pool.query("ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'new'");
+        const r = await pool.query('INSERT INTO pw_franchise_enquiries(name,phone,city,budget,message,city_tier,status) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id, created_at',
+          [enquiry.name, enquiry.phone, enquiry.city, enquiry.budget, enquiry.message, enquiry.city_tier, 'new']);
         enquiry.id = r.rows[0].id; enquiry.created_at = r.rows[0].created_at; enquiry._db = true;
         if (enquiry.id > enquirySeq) enquirySeq = enquiry.id;
       } catch (e) { console.error('franchise enquiry DB save failed (memory me hai):', e.message); }
@@ -882,116 +939,509 @@ app.get('/api/city-admin/dashboard', needCityAdmin, (req, res) => {
       return { ...pubRider(r), delivered_count: d, earnings: d * RIDER_PAY_PER_ORDER }; }) });
 });
 
-// Admin — saare orders dekhne ke liye (owner only). ADMIN_KEY env var se password badlo.
+// Admin — owner only. ADMIN_KEY env var se password badlo. Har API x-admin-key se protected hai.
 function needAdmin(req, res, next) {
   const key = process.env.ADMIN_KEY || 'parcel-admin-change-me';
   if ((req.headers['x-admin-key'] || req.query.key) !== key) return res.status(401).json({ ok: false, error: 'Admin key galat hai' });
   next();
 }
+const aStr = (v, max = 120) => String(v == null ? '' : v).trim().slice(0, max);
+const aNum = (v, fallback = null) => { const n = Number(v); return Number.isFinite(n) ? n : fallback; };
+const aBool = v => v === true || v === 'true' || v === 1 || v === '1';
+async function allOrdersMerged() {
+  let dbOrders = [];
+  if (pool) {
+    try { dbOrders = (await pool.query('SELECT * FROM pw_orders ORDER BY id DESC LIMIT 1000')).rows; }
+    catch (e) { console.error('admin orders DB read failed:', e.message); }
+  }
+  const byId = new Map(dbOrders.map(o => [Number(o.id), o]));
+  for (const o of orders) byId.set(Number(o.id), o); // memory wala latest status jeetega
+  return [...byId.values()].sort((a, b) => Number(b.id) - Number(a.id));
+}
+async function findOrderForAdmin(id) {
+  let o = orders.find(x => x.id === Number(id));
+  if (o) return o;
+  if (pool) {
+    const r = await pool.query('SELECT * FROM pw_orders WHERE id=$1', [Number(id)]);
+    if (r.rows.length) { o = r.rows[0]; o.items = typeof o.items === 'string' ? JSON.parse(o.items) : o.items;
+      o.wallet_used = round2(o.wallet_used); orders.unshift(o); return o; }
+  }
+  return null;
+}
+const adminRest = r => ({ ...pubRest(r), pin: undefined, dish_count: DISHES.filter(d => d.restaurant_id === r.id).length,
+  orders_count: orders.filter(o => o.restaurant_id === r.id).length });
+const adminRider = r => { const delivered = orders.filter(o => o.rider_id === r.id && o.status === 'delivered').length;
+  const loc = riderLocations.get(r.id);
+  return { ...pubRider(r), delivered_count: delivered, earnings: delivered * RIDER_PAY_PER_ORDER,
+    lat: loc ? loc.lat : null, lng: loc ? loc.lng : null, loc_at: loc ? loc.at : null }; };
+
+app.get('/api/admin/settings', needAdmin, (req, res) => res.json({ ok: true, database: dbMode,
+  mail_transport: mailTransportName(), notify_email: ORDER_NOTIFY_EMAIL, app_base_url: APP_BASE_URL,
+  uptime_seconds: Math.round(process.uptime()), persistence: pool ? 'PostgreSQL — admin changes save hote hain' : 'In-memory — restart par admin changes reset honge',
+  counts: { restaurants: RESTAURANTS.length, dishes: DISHES.length, riders: RIDERS.length,
+    coupons: Object.keys(COUPONS).length, cities: CITIES.length, users_memory: users.size, orders_memory: orders.length },
+  warnings: ['Demo PINs (restaurant/rider/city-admin) real launch se pehle badlo',
+    'ADMIN_KEY env var me strong key rakho', 'OTP abhi demo mode hai — real SMS provider jodna hai'] }));
 app.post('/api/admin/test-mail', needAdmin, async (req, res) => {
   const result = await sendMail('📧 Parcelwalaa Test Mail — mail system chal raha hai!',
     ['Ye Parcelwalaa ka test mail hai. Agar ye mil gaya to har order ka mail isi inbox me aayega.',
      '', `Restaurant panel: ${APP_BASE_URL}/restaurant`, `Admin panel: ${APP_BASE_URL}/admin`].join('\n'));
   res.json({ ok: result.ok, transport: result.transport, to: result.to, detail: result.detail });
 });
+
+// ---------- Orders ----------
 app.get('/api/admin/orders', needAdmin, async (req, res) => {
   try {
-    let dbOrders = [];
-    if (pool) {
-      const r = await pool.query('SELECT * FROM pw_orders ORDER BY id DESC LIMIT 200');
-      dbOrders = r.rows;
-    }
-    const byId = new Map(dbOrders.map(o => [Number(o.id), o]));
-    for (const o of orders) byId.set(Number(o.id), o); // memory wala latest status jeetega
-    const all = pubOrders([...byId.values()].sort((a, b) => Number(b.id) - Number(a.id)));
-    res.json({ ok: true, database: dbMode, count: all.length, orders: all });
+    let all = await allOrdersMerged();
+    const q = aStr(req.query.q || req.query.search).toLowerCase();
+    const status = aStr(req.query.status).toLowerCase();
+    const city = normalizeCity(req.query.city);
+    const phone = aStr(req.query.phone).replace(/\D/g, '');
+    const date = aStr(req.query.date); // YYYY-MM-DD (IST)
+    if (status) all = all.filter(o => o.status === status);
+    if (city) all = all.filter(o => orderCity(o) === city);
+    if (phone) all = all.filter(o => String(o.phone || '').includes(phone));
+    if (date) all = all.filter(o => istDateStr(o.created_at) === date);
+    if (q) all = all.filter(o => [o.id, o.phone, o.restaurant_name, o.address, o.status, orderCity(o),
+      (Array.isArray(o.items) ? o.items.map(i => i.name).join(' ') : '')].join(' ').toLowerCase().includes(q));
+    res.json({ ok: true, database: dbMode, count: all.length, orders: pubOrders(all) });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
+app.get('/api/admin/orders/export.csv', needAdmin, async (req, res) => {
+  const all = await allOrdersMerged();
+  const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = [['id','date_ist','city','restaurant','phone','items','subtotal','delivery_fee','taxes','discount','wallet_used','total','coupon','payment','status','rider','address'].join(',')];
+  for (const o of all) rows.push([o.id, istDateStr(o.created_at), orderCity(o), o.restaurant_name || '', o.phone || '',
+    Array.isArray(o.items) ? o.items.map(i => `${i.name} x${i.quantity}`).join('; ') : '',
+    o.subtotal, o.delivery_fee, o.taxes, o.discount, round2(o.wallet_used), o.total, o.coupon || '', o.payment || '',
+    o.status, o.rider_name || '', o.address || ''].map(cell).join(','));
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="parcelwalaa-orders.csv"');
+  res.send('\uFEFF' + rows.join('\n'));
+});
+app.get('/api/admin/orders/:id', needAdmin, async (req, res) => {
+  const o = await findOrderForAdmin(req.params.id);
+  if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
+  res.json({ ok: true, order: pubOrder(o) });
+});
+app.post('/api/admin/orders/:id/status', needAdmin, async (req, res) => {
+  const o = await findOrderForAdmin(req.params.id);
+  if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
+  try { setStatus(o, aStr(req.body.status).toLowerCase(), aBool(req.body.force));
+    res.json({ ok: true, order: pubOrder(o), message: `Order #${o.id} ab '${o.status}' hai` }); }
+  catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+app.post('/api/admin/orders/:id/cancel', needAdmin, async (req, res) => {
+  const o = await findOrderForAdmin(req.params.id);
+  if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
+  if (o.status === 'delivered') return res.status(400).json({ ok: false, error: 'Delivered order cancel nahi hoga' });
+  try { setStatus(o, 'cancelled', true);
+    res.json({ ok: true, order: pubOrder(o), message: `Order #${o.id} cancel ho gaya${round2(o.wallet_used) > 0 ? ' — wallet ₹' + round2(o.wallet_used) + ' refund ho jayega' : ''}` }); }
+  catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+app.post('/api/admin/orders/:id/assign-rider', needAdmin, async (req, res) => {
+  const o = await findOrderForAdmin(req.params.id);
+  if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
+  const rider = RIDERS.find(r => r.id === Number(req.body.riderId));
+  if (!rider || rider.disabled) return res.status(400).json({ ok: false, error: 'Rider nahi mila ya disabled hai' });
+  if (orderCity(o) !== (rider.city || 'indore'))
+    return res.status(400).json({ ok: false, error: 'Rider doosri city ka hai — order ki city ka rider chuno' });
+  o.rider_id = rider.id; o.rider_name = rider.name; o.updated_at = new Date().toISOString();
+  if (pool) pool.query('UPDATE pw_orders SET rider_id=$1, rider_name=$2 WHERE id=$3', [rider.id, rider.name, o.id]).catch(() => {});
+  res.json({ ok: true, order: pubOrder(o), message: `${rider.name} ko Order #${o.id} assign ho gaya 🛵` });
+});
+
+// ---------- Franchise enquiries ----------
+async function allEnquiries() {
+  let dbRows = [];
+  if (pool) {
+    try {
+      await pool.query(`CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, city_tier TEXT, status TEXT DEFAULT 'new', created_at TIMESTAMPTZ DEFAULT now())`);
+      await pool.query('ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS city_tier TEXT');
+      await pool.query("ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'new'");
+      dbRows = (await pool.query('SELECT id,name,phone,city,budget,message,city_tier,status,created_at FROM pw_franchise_enquiries ORDER BY id DESC LIMIT 500')).rows
+        .map(r => ({ ...r, city_tier: r.city_tier || null, status: r.status || 'new',
+          city_name: (franchiseCityByIdOrName(r.city) || {}).name || r.city }));
+    } catch (e) { console.error('franchise enquiries DB read failed:', e.message); }
+  }
+  const memoryOnly = franchiseEnquiries.filter(e => !e._db).map(({ _db, ...rest }) => ({ status: 'new', ...rest }));
+  // Memory me status badla ho to DB row par bhi wahi dikhao (DB update fail hua ho tab bhi)
+  const memById = new Map(franchiseEnquiries.map(e => [Number(e.id), e]));
+  for (const r of dbRows) { const m = memById.get(Number(r.id)); if (m && m.status) r.status = m.status; }
+  return [...memoryOnly, ...dbRows]
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at) || Number(b.id) - Number(a.id));
+}
 app.get('/api/admin/franchise-enquiries', needAdmin, async (req, res) => {
   try {
-    let dbRows = [];
-    if (pool) {
-      try {
-        await pool.query(`CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, city_tier TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
-        await pool.query('ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS city_tier TEXT');
-        dbRows = (await pool.query('SELECT id,name,phone,city,budget,message,city_tier,created_at FROM pw_franchise_enquiries ORDER BY id DESC LIMIT 500')).rows
-          .map(r => ({ ...r, city_tier: r.city_tier || null })); // purani rows me tier nahi hoga — null chalega
-      } catch (e) { console.error('franchise enquiries DB read failed:', e.message); }
-    }
-    // DB wali rows + sirf-memory wali (DB save fail hua tha ya DB hai hi nahi)
-    const memoryOnly = franchiseEnquiries.filter(e => !e._db).map(({ _db, ...rest }) => rest);
-    const enquiries = [...memoryOnly, ...dbRows]
-      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at) || Number(b.id) - Number(a.id));
+    let enquiries = await allEnquiries();
+    const st = aStr(req.query.status).toLowerCase();
+    if (st) enquiries = enquiries.filter(e => (e.status || 'new') === st);
     res.json({ ok: true, count: enquiries.length, enquiries });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
+app.patch('/api/admin/franchise-enquiries/:id', needAdmin, async (req, res) => {
+  const status = aStr(req.body.status).toLowerCase();
+  if (!['new','contacted','converted','rejected'].includes(status))
+    return res.status(400).json({ ok: false, error: 'Status new/contacted/converted/rejected me se chuno' });
+  const mem = franchiseEnquiries.find(e => Number(e.id) === Number(req.params.id));
+  if (mem) mem.status = status;
+  let dbUpdated = false;
+  if (pool) { try { const r = await pool.query('UPDATE pw_franchise_enquiries SET status=$1 WHERE id=$2', [status, Number(req.params.id)]);
+    dbUpdated = r.rowCount > 0; } catch (e) { console.error('enquiry status DB update failed:', e.message); } }
+  if (!mem && !dbUpdated) return res.status(404).json({ ok: false, error: 'Enquiry nahi mili' });
+  res.json({ ok: true, id: Number(req.params.id), status, message: 'Enquiry status: ' + status });
+});
+app.delete('/api/admin/franchise-enquiries/:id', needAdmin, async (req, res) => {
+  const before = franchiseEnquiries.length;
+  franchiseEnquiries = franchiseEnquiries.filter(e => Number(e.id) !== Number(req.params.id));
+  let dbDeleted = false;
+  if (pool) { try { const r = await pool.query('DELETE FROM pw_franchise_enquiries WHERE id=$1', [Number(req.params.id)]);
+    dbDeleted = r.rowCount > 0; } catch (e) { console.error('enquiry delete DB failed:', e.message); } }
+  if (franchiseEnquiries.length === before && !dbDeleted)
+    return res.status(404).json({ ok: false, error: 'Enquiry nahi mili' });
+  res.json({ ok: true, message: 'Enquiry delete ho gayi 🗑️' });
+});
+
+// ---------- Dashboard stats ----------
 app.get('/api/admin/stats', needAdmin, async (req, res) => {
+  const all = await allOrdersMerged();
   const by_status = {};
-  for (const o of orders) by_status[o.status] = (by_status[o.status] || 0) + 1;
-  const delivered = orders.filter(o => o.status === 'delivered');
+  for (const o of all) by_status[o.status] = (by_status[o.status] || 0) + 1;
+  const delivered = all.filter(o => o.status === 'delivered');
+  const active = all.filter(o => ['placed','accepted','preparing','ready','picked_up'].includes(o.status));
+  const rev = list => round2(list.reduce((a, o) => a + Number(o.total || 0), 0));
+  const daysAgoSet = n => new Set(Array.from({ length: n }, (_, i) => istDayOffset(i)));
+  const d7 = daysAgoSet(7), d30 = daysAgoSet(30), today = istDateStr();
   const by_day = last7IstDays().map(date => {
     const dayDelivered = delivered.filter(o => istDateStr(deliveredAt(o)) === date);
     return { date,
       label: new Date(date + 'T12:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }),
-      orders: orders.filter(o => istDateStr(o.created_at) === date).length,
-      revenue: round2(dayDelivered.reduce((a, o) => a + Number(o.total || 0), 0)) };
+      orders: all.filter(o => istDateStr(o.created_at) === date).length, revenue: rev(dayDelivered) };
   });
-  const restAgg = new Map();
+  const restAgg = new Map(), dishAgg = new Map();
   for (const o of delivered) {
     const cur = restAgg.get(o.restaurant_id) || { id: o.restaurant_id,
       name: o.restaurant_name || (RESTAURANTS.find(r => r.id === o.restaurant_id) || {}).name || ('Restaurant ' + o.restaurant_id),
-      orders: 0, revenue: 0 };
-    cur.orders += 1; cur.revenue = round2(cur.revenue + Number(o.total || 0));
-    restAgg.set(o.restaurant_id, cur);
+      city: orderCity(o), orders: 0, revenue: 0 };
+    cur.orders += 1; cur.revenue = round2(cur.revenue + Number(o.total || 0)); restAgg.set(o.restaurant_id, cur);
   }
-  const top_restaurants = [...restAgg.values()].sort((a, b) => b.revenue - a.revenue || b.orders - a.orders).slice(0, 5);
-  // City-wise performance — har city dikhegi, zero order wali bhi (franchise planning ke liye)
+  for (const o of all) if (Array.isArray(o.items)) for (const i of o.items) {
+    const cur = dishAgg.get(i.name) || { name: i.name, quantity: 0, revenue: 0 };
+    cur.quantity += Number(i.quantity) || 0; cur.revenue = round2(cur.revenue + (Number(i.price) || 0) * (Number(i.quantity) || 0));
+    dishAgg.set(i.name, cur);
+  }
   const by_city = CITIES.map(c => {
-    const co = orders.filter(o => orderCity(o) === c.id);
-    return { city: c.id, name: c.name, status: c.status, orders: co.length,
-      revenue: round2(co.filter(o => o.status === 'delivered').reduce((a, o) => a + Number(o.total || 0), 0)),
+    const co = all.filter(o => orderCity(o) === c.id);
+    return { city: c.id, name: c.name, status: c.status, franchise_available: !!c.franchise_available, orders: co.length,
+      revenue: rev(co.filter(o => o.status === 'delivered')),
       restaurants: RESTAURANTS.filter(r => r.city === c.id).length,
       riders: RIDERS.filter(r => (r.city || 'indore') === c.id).length };
   });
-  let enquiriesCount = franchiseEnquiries.length;
-  if (pool) {
-    try {
-      const r = await pool.query('SELECT COUNT(*)::int AS n FROM pw_franchise_enquiries');
-      enquiriesCount = r.rows[0].n + franchiseEnquiries.filter(e => !e._db).length;
-    } catch (e) { /* table abhi nahi bani — memory count hi sahi hai */ }
+  const enquiries = await allEnquiries().catch(() => []);
+  const enqByStatus = {}; for (const e of enquiries) enqByStatus[e.status || 'new'] = (enqByStatus[e.status || 'new'] || 0) + 1;
+  let customerCount = Math.max(users.size, new Set(all.map(o => o.phone).filter(Boolean)).size);
+  if (pool) { try { const r = await pool.query('SELECT COUNT(*)::int AS n FROM pw_users');
+    customerCount = Math.max(customerCount, r.rows[0].n); } catch (e) {} }
+  const revenueToday = rev(delivered.filter(o => istDateStr(deliveredAt(o)) === today));
+  const revenue7 = rev(delivered.filter(o => d7.has(istDateStr(deliveredAt(o)))));
+  const revenue30 = rev(delivered.filter(o => d30.has(istDateStr(deliveredAt(o)))));
+  res.json({ ok: true, database: dbMode, total_orders: all.length,
+    revenue: rev(delivered), revenue_today: revenueToday, revenue_7d: revenue7, revenue_30d: revenue30,
+    orders_today: all.filter(o => istDateStr(o.created_at) === today).length,
+    orders_7d: all.filter(o => d7.has(istDateStr(o.created_at))).length,
+    orders_30d: all.filter(o => d30.has(istDateStr(o.created_at))).length,
+    avg_order: delivered.length ? round2(rev(delivered) / delivered.length) : 0,
+    avg_order_today: (() => { const t = delivered.filter(o => istDateStr(deliveredAt(o)) === today);
+      return t.length ? round2(revenueToday / t.length) : 0; })(),
+    active_orders: active.length, delivered_orders: delivered.length,
+    by_day, top_restaurants: [...restAgg.values()].sort((a, b) => b.revenue - a.revenue || b.orders - a.orders).slice(0, 5),
+    top_dishes: [...dishAgg.values()].sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue).slice(0, 5),
+    recent_orders: pubOrders(all.slice(0, 5)),
+    by_status, by_city, franchise_enquiries: enquiries.length, enquiries_count: enquiries.length,
+    enquiries_by_status: enqByStatus,
+    restaurants: RESTAURANTS.filter(r => !r.disabled).length, restaurants_total: RESTAURANTS.length,
+    dishes: DISHES.length, riders: RIDERS.filter(r => !r.disabled).length,
+    riders_online: RIDERS.filter(r => !r.disabled && r.is_online).length,
+    coupons: Object.values(COUPONS).filter(c => c.active !== false).length,
+    users: customerCount, customers: customerCount });
+});
+
+// ---------- Restaurants CRUD ----------
+app.get('/api/admin/restaurants', needAdmin, (req, res) => {
+  const city = normalizeCity(req.query.city);
+  const list = city ? RESTAURANTS.filter(r => r.city === city) : RESTAURANTS;
+  res.json({ ok: true, restaurants: list.map(adminRest) });
+});
+function applyRestaurantFields(r, body, isNew) {
+  if (body.name !== undefined) r.name = aStr(body.name, 80);
+  if (body.cuisines !== undefined) r.cuisines = aStr(body.cuisines, 120);
+  if (body.area !== undefined) r.area = aStr(body.area, 80);
+  if (body.city !== undefined) { const c = normalizeCity(body.city); if (!c) throw new Error('City sirf ordering cities me se chuno: ' + CITIES.map(x => x.name).join(', ')); r.city = c; }
+  if (body.emoji !== undefined) r.emoji = aStr(body.emoji, 8) || '🍽️';
+  if (body.offer_text !== undefined) r.offer_text = aStr(body.offer_text, 80);
+  if (body.pin !== undefined && aStr(body.pin)) r.pin = aStr(body.pin, 12);
+  for (const [field, min, max] of [['rating',0,5],['delivery_mins',1,180],['cost_for_two',0,100000],
+      ['delivery_fee',0,500],['min_order',0,100000],['distance_km',0,100],['lat',-90,90],['lng',-180,180]]) {
+    if (body[field] !== undefined && body[field] !== '') { const n = aNum(body[field]);
+      if (n === null || n < min || n > max) throw new Error(field + ' sahi daalo (' + min + '–' + max + ')'); r[field] = n; }
   }
-  res.json({ ok: true, database: dbMode, total_orders: orders.length,
-    revenue: round2(delivered.reduce((a, o) => a + Number(o.total || 0), 0)),
-    revenue_today: by_day[by_day.length - 1].revenue,
-    revenue_7d: round2(by_day.reduce((a, d) => a + d.revenue, 0)),
-    orders_today: by_day[by_day.length - 1].orders,
-    by_day, top_restaurants,
-    by_status, by_city, franchise_enquiries: enquiriesCount, enquiries_count: enquiriesCount,
-    restaurants: RESTAURANTS.length, riders: RIDERS.length, users: users.size });
+  if (body.is_open !== undefined) r.is_open = aBool(body.is_open);
+  if (body.is_busy !== undefined) r.is_busy = aBool(body.is_busy);
+  if (body.disabled !== undefined) r.disabled = aBool(body.disabled);
+  if (!r.name || r.name.length < 2) throw new Error('Restaurant ka naam daalo');
+  if (isNew && !r.pin) r.pin = '1234';
+  return r;
+}
+app.post('/api/admin/restaurants', needAdmin, (req, res) => {
+  try {
+    const cityObj = cityById(normalizeCity(req.body.city) || 'indore');
+    const r = applyRestaurantFields({ id: ++restSeq, name: '', cuisines: 'North Indian', rating: 4.5,
+      delivery_mins: 25, distance_km: 2, cost_for_two: 299, offer_text: '', emoji: '🍽️', color: '#ffc400',
+      is_open: true, is_busy: false, disabled: false, area: '', city: 'indore',
+      lat: cityObj.lat, lng: cityObj.lng, delivery_fee: 25, min_order: 0, pin: '1234' }, req.body || {}, true);
+    RESTAURANTS.push(r); saveAdminState();
+    res.json({ ok: true, restaurant: adminRest(r), message: r.name + ' add ho gaya 🎉 (ID ' + r.id + ', PIN ' + r.pin + ')' });
+  } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
-app.post('/api/admin/orders/:id/status', needAdmin, (req, res) => {
-  const o = orders.find(x => x.id === Number(req.params.id));
-  if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
-  try { setStatus(o, req.body.status); res.json({ ok: true, order: o }); }
+app.patch('/api/admin/restaurants/:id', needAdmin, (req, res) => {
+  const r = RESTAURANTS.find(x => x.id === Number(req.params.id));
+  if (!r) return res.status(404).json({ ok: false, error: 'Restaurant nahi mila' });
+  try { applyRestaurantFields(r, req.body || {}, false); saveAdminState();
+    res.json({ ok: true, restaurant: adminRest(r), message: r.name + ' update ho gaya ✅' }); }
   catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
-app.post('/api/admin/orders/:id/cancel', needAdmin, (req, res) => {
-  const o = orders.find(x => x.id === Number(req.params.id));
-  if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
-  try { setStatus(o, 'cancelled'); res.json({ ok: true, order: o }); }
-  catch (e) { res.status(400).json({ ok: false, error: e.message }); }
-});
-app.get('/api/admin/restaurants', needAdmin, (req, res) =>
-  res.json({ ok: true, restaurants: RESTAURANTS.map(pubRest) }));
 app.post('/api/admin/restaurants/:id/toggle-open', needAdmin, (req, res) => {
   const r = RESTAURANTS.find(x => x.id === Number(req.params.id));
   if (!r) return res.status(404).json({ ok: false, error: 'Restaurant nahi mila' });
-  r.is_open = !r.is_open; res.json({ ok: true, restaurant: pubRest(r) });
+  r.is_open = req.body && req.body.is_open !== undefined ? aBool(req.body.is_open) : !r.is_open;
+  saveAdminState(); res.json({ ok: true, restaurant: adminRest(r) });
 });
-app.get('/api/admin/riders', needAdmin, (req, res) => res.json({ ok: true, riders: RIDERS.map(r => {
-  const delivered = orders.filter(o => o.rider_id === r.id && o.status === 'delivered').length;
-  const loc = riderLocations.get(r.id); return { ...pubRider(r), delivered_count: delivered, earnings: delivered * RIDER_PAY_PER_ORDER, lat: loc ? loc.lat : null, lng: loc ? loc.lng : null, loc_at: loc ? loc.at : null };
-}) }));
+app.post('/api/admin/restaurants/:id/toggle-busy', needAdmin, (req, res) => {
+  const r = RESTAURANTS.find(x => x.id === Number(req.params.id));
+  if (!r) return res.status(404).json({ ok: false, error: 'Restaurant nahi mila' });
+  r.is_busy = req.body && req.body.is_busy !== undefined ? aBool(req.body.is_busy) : !r.is_busy;
+  saveAdminState(); res.json({ ok: true, restaurant: adminRest(r) });
+});
+app.delete('/api/admin/restaurants/:id', needAdmin, (req, res) => {
+  const idx = RESTAURANTS.findIndex(x => x.id === Number(req.params.id));
+  if (idx < 0) return res.status(404).json({ ok: false, error: 'Restaurant nahi mila' });
+  const r = RESTAURANTS[idx];
+  if (aBool(req.query.hard) || aBool((req.body || {}).hard)) {
+    RESTAURANTS.splice(idx, 1);
+    for (let i = DISHES.length - 1; i >= 0; i--) if (DISHES[i].restaurant_id === r.id) DISHES.splice(i, 1);
+    saveAdminState();
+    return res.json({ ok: true, deleted: true, message: r.name + ' aur uski dishes delete ho gayi 🗑️' });
+  }
+  r.disabled = true; r.is_open = false; saveAdminState();
+  res.json({ ok: true, disabled: true, restaurant: adminRest(r),
+    message: r.name + ' disable ho gaya — customer ko nahi dikhega. Wapas chalu karne ke liye Edit me Enable karo' });
+});
+
+// ---------- Dishes / menu CRUD ----------
+app.get('/api/admin/dishes', needAdmin, (req, res) => {
+  const rid = Number(req.query.restaurant_id);
+  const list = rid ? DISHES.filter(d => d.restaurant_id === rid) : DISHES;
+  res.json({ ok: true, dishes: list.map(d => ({ ...d,
+    restaurant_name: (RESTAURANTS.find(r => r.id === d.restaurant_id) || {}).name || '',
+    city: (RESTAURANTS.find(r => r.id === d.restaurant_id) || {}).city || 'indore' })) });
+});
+function applyDishFields(d, body) {
+  if (body.restaurant_id !== undefined) { const r = RESTAURANTS.find(x => x.id === Number(body.restaurant_id));
+    if (!r) throw new Error('Restaurant chuno'); d.restaurant_id = r.id; }
+  if (body.name !== undefined) d.name = aStr(body.name, 80);
+  if (body.description !== undefined) d.description = aStr(body.description, 200);
+  if (body.category !== undefined) d.category = aStr(body.category, 40) || 'Special';
+  if (body.price !== undefined) { const n = aNum(body.price); if (n === null || n <= 0 || n > 100000) throw new Error('Dish price sahi daalo'); d.price = n; }
+  if (body.is_veg !== undefined) d.is_veg = aBool(body.is_veg);
+  if (body.is_bestseller !== undefined) d.is_bestseller = aBool(body.is_bestseller);
+  if (body.available !== undefined) d.available = aBool(body.available);
+  if (!d.name || d.name.length < 2) throw new Error('Dish ka naam daalo');
+  if (!(d.price > 0)) throw new Error('Dish price sahi daalo');
+  return d;
+}
+app.post('/api/admin/dishes', needAdmin, (req, res) => {
+  try { const d = applyDishFields({ id: ++dishSeq, restaurant_id: 0, name: '', description: '', category: 'Special',
+      price: 0, is_veg: true, is_bestseller: false, available: true, rating: 4.5, rating_count: 0 }, req.body || {});
+    DISHES.push(d); saveAdminState(); res.json({ ok: true, dish: d, message: d.name + ' menu me add ho gayi 🍽️' }); }
+  catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+app.patch('/api/admin/dishes/:id', needAdmin, (req, res) => {
+  const d = DISHES.find(x => x.id === Number(req.params.id));
+  if (!d) return res.status(404).json({ ok: false, error: 'Dish nahi mili' });
+  try { applyDishFields(d, req.body || {}); saveAdminState();
+    res.json({ ok: true, dish: d, message: d.name + ' update ho gayi ✅' }); }
+  catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+app.post('/api/admin/dishes/:id/toggle-available', needAdmin, (req, res) => {
+  const d = DISHES.find(x => x.id === Number(req.params.id));
+  if (!d) return res.status(404).json({ ok: false, error: 'Dish nahi mili' });
+  d.available = req.body && req.body.available !== undefined ? aBool(req.body.available) : !d.available;
+  saveAdminState(); res.json({ ok: true, dish: d });
+});
+app.delete('/api/admin/dishes/:id', needAdmin, (req, res) => {
+  const idx = DISHES.findIndex(x => x.id === Number(req.params.id));
+  if (idx < 0) return res.status(404).json({ ok: false, error: 'Dish nahi mili' });
+  const [d] = DISHES.splice(idx, 1); saveAdminState();
+  res.json({ ok: true, message: d.name + ' delete ho gayi 🗑️' });
+});
+
+// ---------- Riders CRUD ----------
+app.get('/api/admin/riders', needAdmin, (req, res) => res.json({ ok: true, riders: RIDERS.map(adminRider) }));
+function applyRiderFields(r, body, isNew) {
+  if (body.name !== undefined) r.name = aStr(body.name, 80);
+  if (body.phone !== undefined) r.phone = aStr(body.phone, 15).replace(/\D/g, '').slice(-10);
+  if (body.vehicle !== undefined) r.vehicle = aStr(body.vehicle, 60);
+  if (body.city !== undefined) { const c = normalizeCity(body.city); if (!c) throw new Error('City sirf ordering cities me se chuno'); r.city = c; }
+  if (body.pin !== undefined && aStr(body.pin)) r.pin = aStr(body.pin, 12);
+  if (body.is_online !== undefined) r.is_online = aBool(body.is_online);
+  if (body.disabled !== undefined) r.disabled = aBool(body.disabled);
+  if (!r.name || r.name.length < 2) throw new Error('Rider ka naam daalo');
+  if (r.phone && r.phone.length !== 10) throw new Error('Rider ka 10 digit phone daalo');
+  if (isNew && !r.pin) throw new Error('Rider PIN daalo (jaise 5555)');
+  return r;
+}
+app.post('/api/admin/riders', needAdmin, (req, res) => {
+  try { const r = applyRiderFields({ id: ++riderSeq, name: '', phone: '', vehicle: 'Bike', is_online: true,
+      disabled: false, city: 'indore', pin: '' }, req.body || {}, true);
+    RIDERS.push(r); saveAdminState();
+    res.json({ ok: true, rider: adminRider(r), message: r.name + ' rider add ho gaya 🛵 (ID ' + r.id + ', PIN ' + r.pin + ')' }); }
+  catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+app.patch('/api/admin/riders/:id', needAdmin, (req, res) => {
+  const r = RIDERS.find(x => x.id === Number(req.params.id));
+  if (!r) return res.status(404).json({ ok: false, error: 'Rider nahi mila' });
+  try { applyRiderFields(r, req.body || {}, false); saveAdminState();
+    res.json({ ok: true, rider: adminRider(r), message: r.name + ' update ho gaya ✅' }); }
+  catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+app.post('/api/admin/riders/:id/toggle-online', needAdmin, (req, res) => {
+  const r = RIDERS.find(x => x.id === Number(req.params.id));
+  if (!r) return res.status(404).json({ ok: false, error: 'Rider nahi mila' });
+  r.is_online = req.body && req.body.online !== undefined ? aBool(req.body.online) : !r.is_online;
+  saveAdminState(); res.json({ ok: true, rider: adminRider(r) });
+});
+app.delete('/api/admin/riders/:id', needAdmin, (req, res) => {
+  const idx = RIDERS.findIndex(x => x.id === Number(req.params.id));
+  if (idx < 0) return res.status(404).json({ ok: false, error: 'Rider nahi mila' });
+  const r = RIDERS[idx];
+  if (aBool(req.query.hard) || aBool((req.body || {}).hard)) {
+    RIDERS.splice(idx, 1); saveAdminState();
+    return res.json({ ok: true, deleted: true, message: r.name + ' delete ho gaya 🗑️' });
+  }
+  r.disabled = true; r.is_online = false; saveAdminState();
+  res.json({ ok: true, disabled: true, rider: adminRider(r), message: r.name + ' disable ho gaya — login nahi kar payega' });
+});
+
+// ---------- Customers + wallet ----------
+app.get('/api/admin/customers', needAdmin, async (req, res) => {
+  const all = await allOrdersMerged();
+  const map = new Map();
+  const put = (phone, patch) => { if (!phone) return;
+    map.set(phone, { phone, name: 'Parcelwalaa User', wallet: 0, referral_code: referralCodeFor(phone),
+      referred_by: null, orders_count: 0, total_spent: 0, last_order_at: null, ...(map.get(phone) || {}), ...patch }); };
+  if (pool) { try { const r = await pool.query('SELECT phone,name,wallet,referral_code,referred_by FROM pw_users LIMIT 1000');
+    for (const row of r.rows) put(row.phone, { name: row.name || 'Parcelwalaa User', wallet: round2(row.wallet),
+      referral_code: row.referral_code || referralCodeFor(row.phone), referred_by: row.referred_by || null }); } catch (e) {} }
+  for (const u of users.values()) put(u.phone, { name: u.name, wallet: round2(u.wallet),
+    referral_code: u.referral_code, referred_by: u.referred_by });
+  for (const o of all) { put(o.phone, {}); const c = map.get(o.phone);
+    c.orders_count += 1; if (o.status === 'delivered') c.total_spent = round2(c.total_spent + Number(o.total || 0));
+    if (!c.last_order_at || new Date(o.created_at) > new Date(c.last_order_at)) c.last_order_at = o.created_at; }
+  let list = [...map.values()].sort((a, b) => b.orders_count - a.orders_count);
+  const q = aStr(req.query.q).toLowerCase();
+  if (q) list = list.filter(c => (c.name + c.phone + (c.referral_code || '')).toLowerCase().includes(q));
+  res.json({ ok: true, count: list.length, customers: list });
+});
+app.post('/api/admin/customers/:phone/wallet', needAdmin, async (req, res) => {
+  const phone = aStr(req.params.phone).replace(/\D/g, '').slice(-10);
+  const amount = aNum(req.body.amount);
+  if (phone.length !== 10) return res.status(400).json({ ok: false, error: '10 digit phone daalo' });
+  if (amount === null || amount === 0 || Math.abs(amount) > 100000)
+    return res.status(400).json({ ok: false, error: 'Wallet amount sahi daalo (jaise 100 ya -50)' });
+  const u = ensureUser(phone, aStr(req.body.name) || undefined);
+  if (pool) await syncUserFromDb(u);
+  u.wallet = round2(Math.max(0, round2(u.wallet) + amount));
+  await persistUserWallet(u);
+  res.json({ ok: true, phone, wallet: round2(u.wallet),
+    message: amount > 0 ? `₹${amount} wallet me add ho gaya — ab balance ₹${round2(u.wallet)}` : `₹${Math.abs(amount)} wallet se kata — ab balance ₹${round2(u.wallet)}` });
+});
+
+// ---------- Coupons CRUD ----------
+app.get('/api/admin/coupons', needAdmin, (req, res) =>
+  res.json({ ok: true, coupons: Object.values(COUPONS) }));
+function applyCouponFields(c, body) {
+  if (body.code !== undefined) c.code = aStr(body.code, 24).toUpperCase().replace(/\s+/g, '');
+  if (body.description !== undefined) c.description = aStr(body.description, 100);
+  if (body.type !== undefined) { if (!['percent','flat','free_delivery'].includes(body.type)) throw new Error('Coupon type percent/flat/free_delivery chuno'); c.type = body.type; }
+  if (body.value !== undefined) { const n = aNum(body.value); if (n === null || n < 0) throw new Error('Coupon value sahi daalo'); c.value = n; }
+  if (body.max !== undefined) c.max = body.max === '' || body.max === null ? null : aNum(body.max);
+  if (body.min !== undefined) { const n = aNum(body.min); if (n === null || n < 0) throw new Error('Min order sahi daalo'); c.min = n; }
+  if (body.active !== undefined) c.active = aBool(body.active);
+  if (!c.code || c.code.length < 3) throw new Error('Coupon code daalo (jaise WELCOME100)');
+  if (c.type === 'percent' && (c.value <= 0 || c.value > 100)) throw new Error('Percent discount 1–100 rakho');
+  if (c.type === 'flat' && c.value <= 0) throw new Error('Flat discount amount daalo');
+  if (!c.description) c.description = c.type === 'percent' ? `${c.value}% OFF` : c.type === 'flat' ? `₹${c.value} OFF` : 'Free delivery';
+  return c;
+}
+app.post('/api/admin/coupons', needAdmin, (req, res) => {
+  try { const c = applyCouponFields({ code: '', description: '', type: 'percent', value: 0, max: null, min: 0, active: true }, req.body || {});
+    if (COUPONS[c.code]) return res.status(409).json({ ok: false, error: 'Ye coupon code pehle se hai — edit karo ya doosra code rakho' });
+    COUPONS[c.code] = c; saveAdminState();
+    res.json({ ok: true, coupon: c, message: 'Coupon ' + c.code + ' ban gaya 🎟️' }); }
+  catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+app.patch('/api/admin/coupons/:code', needAdmin, (req, res) => {
+  const oldCode = aStr(req.params.code).toUpperCase();
+  const c = COUPONS[oldCode];
+  if (!c) return res.status(404).json({ ok: false, error: 'Coupon nahi mila' });
+  try { applyCouponFields(c, req.body || {});
+    if (c.code !== oldCode) { if (COUPONS[c.code]) { c.code = oldCode; throw new Error('Ye coupon code pehle se hai'); }
+      delete COUPONS[oldCode]; COUPONS[c.code] = c; }
+    saveAdminState(); res.json({ ok: true, coupon: c, message: 'Coupon ' + c.code + ' update ho gaya ✅' }); }
+  catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+app.post('/api/admin/coupons/:code/toggle', needAdmin, (req, res) => {
+  const c = COUPONS[aStr(req.params.code).toUpperCase()];
+  if (!c) return res.status(404).json({ ok: false, error: 'Coupon nahi mila' });
+  c.active = req.body && req.body.active !== undefined ? aBool(req.body.active) : c.active === false;
+  saveAdminState(); res.json({ ok: true, coupon: c });
+});
+app.delete('/api/admin/coupons/:code', needAdmin, (req, res) => {
+  const code = aStr(req.params.code).toUpperCase();
+  if (!COUPONS[code]) return res.status(404).json({ ok: false, error: 'Coupon nahi mila' });
+  delete COUPONS[code]; saveAdminState();
+  res.json({ ok: true, message: 'Coupon ' + code + ' delete ho gaya 🗑️' });
+});
+
+// ---------- Cities ----------
+app.get('/api/admin/cities', needAdmin, (req, res) => res.json({ ok: true, cities: CITIES.map(c => ({ ...c,
+  restaurants: RESTAURANTS.filter(r => r.city === c.id).length,
+  riders: RIDERS.filter(r => (r.city || 'indore') === c.id).length,
+  pin_source: process.env['CITY_ADMIN_PIN_' + c.id.toUpperCase()] ? 'env' : 'admin/default' })) }));
+app.patch('/api/admin/cities/:id', needAdmin, (req, res) => {
+  const c = cityById(req.params.id);
+  if (!c) return res.status(404).json({ ok: false, error: 'City nahi mili' });
+  if (req.body.status !== undefined) {
+    if (!['live','coming_soon'].includes(req.body.status)) return res.status(400).json({ ok: false, error: 'Status live ya coming_soon chuno' });
+    c.status = req.body.status;
+    if (c.status === 'live') c.franchise_available = false;
+  }
+  if (req.body.franchise_available !== undefined) c.franchise_available = c.status === 'live' ? false : aBool(req.body.franchise_available);
+  syncFranchiseCatalogCity(c); saveAdminState();
+  res.json({ ok: true, city: c, message: c.name + ' ab ' + (c.status === 'live' ? 'LIVE hai 🟢' : 'jald aa raha hai 🟠') });
+});
+app.post('/api/admin/cities/:id/pin', needAdmin, (req, res) => {
+  const c = cityById(req.params.id);
+  if (!c) return res.status(404).json({ ok: false, error: 'City nahi mili' });
+  const pin = aStr(req.body.pin, 12);
+  if (!/^\d{4,8}$/.test(pin)) return res.status(400).json({ ok: false, error: 'PIN 4–8 digit ka rakho' });
+  CITY_ADMIN_PINS[c.id] = pin; saveAdminState();
+  const envSet = !!process.env['CITY_ADMIN_PIN_' + c.id.toUpperCase()];
+  res.json({ ok: true, city: c.id, message: envSet
+    ? c.name + ' ka PIN save ho gaya, lekin Render env var CITY_ADMIN_PIN_' + c.id.toUpperCase() + ' set hai — login par wahi chalega, use bhi badlo'
+    : c.name + ' city-admin PIN badal gaya 🔐 Naya PIN partner ko batao' });
+});
+
 
 // Parcel AI — Hinglish rule-based recommendations (real dishes from menu)
 app.post('/api/parcel-ai', (req, res) => {
