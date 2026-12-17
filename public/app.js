@@ -4,6 +4,11 @@ let currentRest = null, coupon = '', payment = 'cod', activeCat = 'All', searchQ
 let coupons = [], offerIdx = 0, offerTimer = null;
 let pendingCheckout = null, placingOrder = false; // login ke baad wahi order auto-place karne ke liye
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---- Light / Dark mode (choice localStorage 'pw_theme' me yaad rehti hai) ----
+function pwSyncThemeBtn(){var light=document.documentElement.dataset.theme==='light';document.querySelectorAll('.themebtn').forEach(function(b){b.textContent=light?'🌙':'☀️';var label=light?'Dark mode karo':'Light mode karo';b.setAttribute('aria-label',label);b.title=label});var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=light?'#fff7ed':'#121212'}
+window.pwToggleTheme=function(){var next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem('pw_theme',next)}catch(e){}pwSyncThemeBtn()};
+pwSyncThemeBtn();
+
 // ---- Location (customer ki GPS location, localStorage me yaad rehti hai) ----
 let userLoc = null; try { userLoc = JSON.parse(localStorage.getItem('pw_loc') || 'null'); } catch {}
 const VIJAY_NAGAR = { lat: 22.7533, lng: 75.8937, label: 'Vijay Nagar, Indore' };
@@ -51,7 +56,7 @@ window.showMap = () => {
     <p class="meta" style="margin-bottom:10px">${userLoc ? '📍 Tumhari location: <b>' + (userLoc.label || 'Meri Location') + '</b> (neela dot)' : '📍 Location on karo to tumhara dot bhi dikhega — abhi Vijay Nagar center hai'}</p>
     <div id="pwMap"></div>
     ${userLoc ? '' : '<button class="cta" onclick="detectLocation()">📍 Meri Location On Karo</button>'}
-    <h3 style="margin:14px 0 8px;color:#fff">Paas se door tak</h3>
+    <h3 style="margin:14px 0 8px;color:var(--text)">Paas se door tak</h3>
     ${list.map(r => `<div class="row"><span>${r.emoji} ${r.name} <span class="meta">· ${r.area || ''}</span></span><b>${fmtDist(r)}</b></div>`).join('')}`);
   setTimeout(() => {
     const el = document.querySelector('#pwMap'); if (!el) return;
@@ -304,7 +309,7 @@ async function showCart() {
     <div class="billcard"><div class="row"><span>Subtotal</span><span>₹${bill.subtotal}</span></div>
     <div class="row"><span>Delivery</span><span>${bill.delivery_fee ? '₹' + bill.delivery_fee : 'FREE 🎉'}</span></div>
     <div class="row"><span>Taxes (5%)</span><span>₹${bill.taxes}</span></div>
-    ${bill.discount ? `<div class="row" style="color:#4ade80"><span>Discount (${bill.coupon})</span><span>−₹${bill.discount}</span></div>` : ''}
+    ${bill.discount ? `<div class="row" style="color:#22c55e"><span>Discount (${bill.coupon})</span><span>−₹${bill.discount}</span></div>` : ''}
     <div class="row total"><span>Total</span><span>₹${bill.total}</span></div></div>
     <h3 style="margin-top:16px">Delivery address</h3>
     <textarea id="addr" rows="2" placeholder="Ghar ka address, Indore">${userLoc && userLoc.label ? userLoc.label.replace(/</g, '') : ''}</textarea>
@@ -454,7 +459,7 @@ window.showFav = () => {
 window.showProfile = () => {
   if (!token) return showLogin();
   $('#view').innerHTML = `<div class="profilehead"><div class="avatar">👤</div>
-    <div><h3 style="color:#fff">Namaste!</h3><div class="meta">Mobile: ${phone}</div>
+    <div><h3 style="color:var(--text)">Namaste!</h3><div class="meta">Mobile: ${phone}</div>
     <div class="meta">📍 ${userLoc ? (userLoc.label || 'Meri Location') : 'Vijay Nagar, Indore'}</div></div></div>
     <button class="menurow" onclick="showOrders()"><span>🧾 Mere Orders</span><span>›</span></button>
     <button class="menurow" onclick="showFav()"><span>❤️ Favourites</span><span>›</span></button>
@@ -495,7 +500,7 @@ window.verifyOtp = async () => {
 };
 function updateLoginBtn() { $('#loginBtn').innerHTML = token ? '👤 ' + phone.slice(-4) : '👤 Login'; }
 $('#loginBtn').onclick = () => token ? showProfile() : showLogin();
-window.logout = () => { token = ''; phone = ''; localStorage.clear(); favourites.clear(); updateLoginBtn(); closeSheet(); showHome(); };
+window.logout = () => { token = ''; phone = ''; const _pwTheme = localStorage.getItem('pw_theme'); localStorage.clear(); if (_pwTheme) localStorage.setItem('pw_theme', _pwTheme); favourites.clear(); updateLoginBtn(); closeSheet(); showHome(); };
 async function loadAccount() { if (!token) return; try { favourites = new Set((await api('/api/account')).favourites); } catch { token = ''; updateLoginBtn(); } }
 
 // Parcel AI
