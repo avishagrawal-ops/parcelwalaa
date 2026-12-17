@@ -93,20 +93,29 @@ apni city ke restaurants, riders aur orders sambhalta hai.
 
 ---
 
-## 🍽️ Rau + Indore mashhoor restaurants (rates andaaz hain!)
-**Rau pehle joda hai** (AB Road / Rau Circle / Medi-Caps-IPS student area, student prices ₹30–320):
-Rau Circle Poha Jalebi, AB Road Dhaba Rau, Student Thali Point Rau, Rau Momos & Chinese Corner,
-Campus Chai Adda Rau, Rau South Indian Corner, Highway Pizza Burger Rau, Rau Paneer House,
-Shri Ganesh Bhojnalaya Rau, Rau Biryani & Rolls Point. Ye naam area-based local listings hain —
-asli dukaan ka sahi naam owner se pakka karke admin se badal do.
-**Indore mashhoor:** Gurukripa (MG Road), Shree Krishna Gujarati Kadi Fafda (Chiman Bagh),
-Little Monk, Food Fantasy, Noor's Kitchen, 54 Praangan, Kebabsville (Vijay Nagar/Scheme 54),
-Johnny Hot Dog, Vijay Chaat House, Joshi Dahi Bada House (Chappan Dukan).
-Har ek ke 5 dishes hain. **Menu/rates Zomato/Swiggy se copy nahi hain — humare andaaz hain**
-(poha ₹50, dahi bada ₹60, hot dog ₹90, paneer butter masala ₹260–320, kebab ₹300–420 aadi).
-⚠️ **Asli order lene se pehle har restaurant se rate pakka karke Admin → Menu se badlo**,
-aur restaurant ka PIN `1234` bhi badlo. Admin Restaurants tab me bhi ye note dikhta hai.
-Purana admin data (PostgreSQL snapshot) ho to naye seed restaurants pehle load par khud jud jate hain.
+## 🍽️ Rau REAL restaurants + Indore mashhoor (menu basis)
+**Rau ke real naam** (public sources — restaurant Instagram/Google/Justdial/official site;
+**Zomato/Swiggy se menu/photo/description copy NAHI**):
+Thaade Gopal Savours, Rajput Dhaba & Family Restaurant, Wanna Puff?, Satvik Hotel Restaurant,
+Shree Kripa Midway Restaurant, BBM Sandwiches, The Crush Coffee, White Crown Cafe,
+Karnawath Bhojan Prashadi + Rau Circle Poha Jalebi (generic nashta point).
+**Public-confirmed rates:** Rajput Dhaba (Justdial menu: Paneer Butter Masala ₹170, Chole Paneer ₹140,
+Paneer Tikka Masala ₹180, Paneer Tikka ₹200, Crunchy Veg ₹140); Wanna Puff (Justdial menu:
+Bombay Kaccha/Chilli Cheese Paneer Sandwich ₹155, Margherita 12" ₹375, Four Cheese 12" ₹600,
+Spicy Malai Maggi ₹155); BBM Sandwiches (apna Instagram: 4-item combo ₹249, sandwich+burger ₹109,
+sandwich+burger+cold drink ₹139, tandoori sandwich+cold coffee ₹111, jumbo loaded sandwich ₹139);
+The Crush Coffee (public posts: burger ₹69, cold coffee/noodles/cheese chutney sandwich ₹99,
+double cheese pizza ₹149; Justdial masala chai ₹80); Karnawath (public menu: bhojan thali ₹154,
+mini thali ₹65, kadhi-rice ₹45, dal-rice ₹60, dal fry ₹25).
+**Dish real, rate andaaz:** Thaade Gopal, Satvik, Shree Kripa (apne Instagram par veg biryani/paneer/
+noodles/gulab jamun-ice cream dikhe, rate nahi), White Crown (Paneer Lababdar + Butter Garlic Naan
+mashhoor, rate andaaz), Rau Circle Poha Jalebi.
+**Indore mashhoor:** Gurukripa, Shree Krishna Gujarati Kadi Fafda, Little Monk, Food Fantasy,
+Noor's Kitchen, 54 Praangan, Kebabsville, Johnny Hot Dog, Vijay Chaat House, Joshi Dahi Bada House
+— inke rates andaaz hain.
+⚠️ **Asli order se pehle owner se rate pakka karke Admin → Menu se badlo**, PIN `1234` bhi badlo.
+Purana PostgreSQL snapshot ho to catalog_seed_version v2 migration Rau id14–23 ke naam/menu
+khud update kar deta hai (open/busy/disabled/PIN bache rehte hain).
 
 ## 👑 Strong Admin Panel (`/admin`) — sab kuch yahi se control hota hai
 Admin key (`ADMIN_KEY`) se login karo. Tabs me pura business hai, har button chalta hai:

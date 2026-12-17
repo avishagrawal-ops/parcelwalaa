@@ -254,18 +254,19 @@ const RESTAURANTS = [
   { id: 11, name: 'Lakeview Biryani Co.', cuisines: 'Biryani, North Indian, Mughlai', rating: 4.7, delivery_mins: 24, distance_km: 2.0, cost_for_two: 349, offer_text: '40% OFF up to ₹100', emoji: '🍛', color: '#e65100', is_open: true, is_busy: false, area: 'MP Nagar', city: 'bhopal', lat: 23.2336, lng: 77.4305, pin: '1234' },
   { id: 12, name: 'Arera Pizza Point', cuisines: 'Pizza, Italian, Fast Food', rating: 4.5, delivery_mins: 26, distance_km: 2.4, cost_for_two: 299, offer_text: '50% OFF up to ₹120', emoji: '🍕', color: '#ff7a1a', is_open: true, is_busy: false, area: 'Arera Colony', city: 'bhopal', lat: 23.2075, lng: 77.4325, pin: '1234' },
   { id: 13, name: 'Kolar Burger Adda', cuisines: 'Burger, Momos, Shakes', rating: 4.4, delivery_mins: 20, distance_km: 1.6, cost_for_two: 229, offer_text: 'Buy 1 Get 1 Free', emoji: '🍔', color: '#f9a825', is_open: true, is_busy: false, area: 'Kolar Road', city: 'bhopal', lat: 23.1835, lng: 77.4185, pin: '1234' },
-  // Rau (Indore) area restaurants — AB Road / Rau Circle / Medi-Caps-IPS student area.
-  // Naam area-based local listings hain; rates ANDAAZ hain — owner se pakka karke admin se badlo.
-  { id: 14, name: 'Rau Circle Poha Jalebi', cuisines: 'Poha, Jalebi, Nashta, Chai', rating: 4.6, delivery_mins: 15, distance_km: 0.8, cost_for_two: 149, offer_text: 'Free Delivery above ₹149', emoji: '🍽️', color: '#f9a825', is_open: true, is_busy: false, area: 'Rau Circle, Rau', city: 'indore', lat: 22.631, lng: 75.803, delivery_fee: 20, min_order: 79, pin: '1234' },
-  { id: 15, name: 'AB Road Dhaba Rau', cuisines: 'North Indian, Thali, Dhaba', rating: 4.5, delivery_mins: 25, distance_km: 1.5, cost_for_two: 299, offer_text: '30% OFF up to ₹90', emoji: '🍱', color: '#6a1b9a', is_open: true, is_busy: false, area: 'AB Road, Rau', city: 'indore', lat: 22.638, lng: 75.812, delivery_fee: 25, min_order: 149, pin: '1234' },
-  { id: 16, name: 'Student Thali Point Rau', cuisines: 'Thali, North Indian, Roti', rating: 4.4, delivery_mins: 20, distance_km: 1.0, cost_for_two: 199, offer_text: '₹60 OFF above ₹199', emoji: '🍛', color: '#2e7d32', is_open: true, is_busy: false, area: 'Rau, Medi-Caps Road', city: 'indore', lat: 22.629, lng: 75.799, delivery_fee: 20, min_order: 99, pin: '1234' },
-  { id: 17, name: 'Rau Momos & Chinese Corner', cuisines: 'Chinese, Momos, Noodles', rating: 4.4, delivery_mins: 20, distance_km: 1.2, cost_for_two: 249, offer_text: 'Buy 1 Get 1 on Momos', emoji: '🥟', color: '#c62828', is_open: true, is_busy: false, area: 'Rau Circle, Rau', city: 'indore', lat: 22.6325, lng: 75.8055, delivery_fee: 25, min_order: 99, pin: '1234' },
-  { id: 18, name: 'Campus Chai Adda Rau', cuisines: 'Chai, Maggi, Snacks, Sandwich', rating: 4.5, delivery_mins: 14, distance_km: 0.7, cost_for_two: 149, offer_text: 'Buy 2 Get 1 Free', emoji: '☕', color: '#4e342e', is_open: true, is_busy: false, area: 'Rau, College Road', city: 'indore', lat: 22.6275, lng: 75.7965, delivery_fee: 20, min_order: 79, pin: '1234' },
-  { id: 19, name: 'Rau South Indian Corner', cuisines: 'South Indian, Dosa, Idli', rating: 4.5, delivery_mins: 20, distance_km: 1.1, cost_for_two: 199, offer_text: 'Free Delivery above ₹199', emoji: '🫓', color: '#00838f', is_open: true, is_busy: false, area: 'AB Road, Rau', city: 'indore', lat: 22.635, lng: 75.808, delivery_fee: 25, min_order: 99, pin: '1234' },
-  { id: 20, name: 'Highway Pizza Burger Rau', cuisines: 'Pizza, Burger, Fast Food', rating: 4.3, delivery_mins: 24, distance_km: 1.8, cost_for_two: 299, offer_text: '50% OFF up to ₹120', emoji: '🍕', color: '#ff7a1a', is_open: true, is_busy: false, area: 'AB Road, Rau', city: 'indore', lat: 22.642, lng: 75.815, delivery_fee: 30, min_order: 149, pin: '1234' },
-  { id: 21, name: 'Rau Paneer House', cuisines: 'North Indian, Paneer, Chinese', rating: 4.6, delivery_mins: 26, distance_km: 1.4, cost_for_two: 349, offer_text: '40% OFF up to ₹100', emoji: '🧀', color: '#e65100', is_open: true, is_busy: false, area: 'Rau, Indore', city: 'indore', lat: 22.6335, lng: 75.801, delivery_fee: 25, min_order: 149, pin: '1234' },
-  { id: 22, name: 'Shri Ganesh Bhojnalaya Rau', cuisines: 'Thali, Gujarati, North Indian', rating: 4.5, delivery_mins: 22, distance_km: 0.9, cost_for_two: 219, offer_text: '₹50 OFF above ₹249', emoji: '🍱', color: '#33691e', is_open: true, is_busy: false, area: 'Rau Gaon, Rau', city: 'indore', lat: 22.6255, lng: 75.793, delivery_fee: 20, min_order: 99, pin: '1234' },
-  { id: 23, name: 'Rau Biryani & Rolls Point', cuisines: 'Biryani, Rolls, Mughlai', rating: 4.4, delivery_mins: 24, distance_km: 1.3, cost_for_two: 299, offer_text: '40% OFF + Free Delivery', emoji: '🌯', color: '#ad1457', is_open: true, is_busy: false, area: 'Rau Circle, Rau', city: 'indore', lat: 22.6305, lng: 75.8065, delivery_fee: 25, min_order: 149, pin: '1234' },
+  // Rau (Indore) REAL restaurants (public sources: restaurant Instagram/Google/Justdial/official sites).
+  // Zomato/Swiggy se menu/photo/description copy NAHI. Kuch rates public-confirmed, baki ANDAAZ —
+  // README me per-restaurant basis hai; owner se pakka karke admin se badlo.
+  { id: 14, name: 'Thaade Gopal Savours', cuisines: 'North Indian, Chinese, Pure Veg', rating: 4.5, delivery_mins: 25, distance_km: 1.2, cost_for_two: 600, offer_text: 'Pure Veg Family Restaurant', emoji: '🍛', color: '#2e7d32', is_open: true, is_busy: false, area: 'AB Road Pigdamber, near Medi-Caps, Rau', city: 'indore', lat: 22.627, lng: 75.798, delivery_fee: 30, min_order: 149, pin: '1234' },
+  { id: 15, name: 'Rajput Dhaba & Family Restaurant', cuisines: 'North Indian, Dhaba, Pure Veg', rating: 4.0, delivery_mins: 25, distance_km: 1.5, cost_for_two: 450, offer_text: 'Open 24 Hours', emoji: '🍱', color: '#6a1b9a', is_open: true, is_busy: false, area: 'AB Road Pigdamber, near Medi-Caps, Rau', city: 'indore', lat: 22.622248, lng: 75.802344, delivery_fee: 25, min_order: 149, pin: '1234' },
+  { id: 16, name: 'Wanna Puff?', cuisines: 'Cafe, Fast Food, Coffee, Pure Veg', rating: 4.4, delivery_mins: 22, distance_km: 1.4, cost_for_two: 550, offer_text: 'Rooftop Cafe, Jhoomar Ghat', emoji: '☕', color: '#4e342e', is_open: true, is_busy: false, area: 'Jhoomar Ghat, near Hotel Mashal, Rau', city: 'indore', lat: 22.640, lng: 75.812, delivery_fee: 30, min_order: 149, pin: '1234' },
+  { id: 17, name: 'Satvik Hotel Restaurant', cuisines: 'North Indian, Indo-Chinese, Pure Veg', rating: 4.3, delivery_mins: 24, distance_km: 1.3, cost_for_two: 400, offer_text: 'Pure Veg + Rooftop', emoji: '🌿', color: '#33691e', is_open: true, is_busy: false, area: 'Pigdamber Nagar, AB Road, Rau', city: 'indore', lat: 22.624, lng: 75.800, delivery_fee: 25, min_order: 149, pin: '1234' },
+  { id: 18, name: 'Shree Kripa Midway Restaurant', cuisines: 'Pure Veg, North Indian, Chinese, Fast Food', rating: 4.4, delivery_mins: 26, distance_km: 2.0, cost_for_two: 500, offer_text: 'Highway Pure Veg Stop', emoji: '🍽️', color: '#00838f', is_open: true, is_busy: false, area: 'AB Road Rau Bypass, near Pigdamber Toll Plaza', city: 'indore', lat: 22.618, lng: 75.795, delivery_fee: 30, min_order: 149, pin: '1234' },
+  { id: 19, name: 'BBM Sandwiches', cuisines: 'Sandwich, Burger, Momos, Fast Food', rating: 4.4, delivery_mins: 20, distance_km: 1.0, cost_for_two: 299, offer_text: 'Combo ₹249 se shuru', emoji: '🥪', color: '#c62828', is_open: true, is_busy: false, area: 'AB Road Rau, opp. Karnawath Bhojan Prashadi', city: 'indore', lat: 22.6315, lng: 75.805, delivery_fee: 25, min_order: 99, pin: '1234' },
+  { id: 20, name: 'The Crush Coffee', cuisines: 'Coffee, Cafe, Sandwich, Pizza', rating: 4.3, delivery_mins: 22, distance_km: 1.6, cost_for_two: 500, offer_text: 'Coffee + Cafe Food', emoji: '☕', color: '#5d4037', is_open: true, is_busy: false, area: 'AB Road Rau, near IPS College', city: 'indore', lat: 22.635, lng: 75.808, delivery_fee: 30, min_order: 149, pin: '1234' },
+  { id: 21, name: 'White Crown Cafe', cuisines: 'North Indian, Continental, Asian, Mexican', rating: 4.4, delivery_mins: 28, distance_km: 1.8, cost_for_two: 1000, offer_text: 'Family Cafe, Jhoomar Ghat', emoji: '👑', color: '#37474f', is_open: true, is_busy: false, area: 'Jhoomar Ghat, AB Road, opp. Red Maple Mashal, Rau', city: 'indore', lat: 22.641, lng: 75.814, delivery_fee: 35, min_order: 199, pin: '1234' },
+  { id: 22, name: 'Karnawath Bhojan Prashadi', cuisines: 'Thali, North Indian, Pure Veg', rating: 4.4, delivery_mins: 20, distance_km: 1.0, cost_for_two: 250, offer_text: 'Sasti Student Thali', emoji: '🍱', color: '#33691e', is_open: true, is_busy: false, area: 'AB Road, Rau', city: 'indore', lat: 22.631, lng: 75.8045, delivery_fee: 20, min_order: 99, pin: '1234' },
+  { id: 23, name: 'Rau Circle Poha Jalebi', cuisines: 'Poha, Jalebi, Nashta, Chai', rating: 4.6, delivery_mins: 15, distance_km: 0.8, cost_for_two: 149, offer_text: 'Free Delivery above ₹149', emoji: '🍽️', color: '#f9a825', is_open: true, is_busy: false, area: 'Rau Circle, Rau', city: 'indore', lat: 22.631, lng: 75.803, delivery_fee: 20, min_order: 79, pin: '1234' },
   // Indore ke mashhoor restaurants — menu/rates humare andaaz hain, Zomato/Swiggy se copy nahi.
   // Asli rates restaurant se pakka karke admin panel se badalne hain.
   { id: 24, name: 'Gurukripa', cuisines: 'North Indian, South Indian, Snacks', rating: 4.6, delivery_mins: 28, distance_km: 3.2, cost_for_two: 349, offer_text: '₹75 OFF above ₹349', emoji: '🍛', color: '#e65100', is_open: true, is_busy: false, area: 'MG Road', city: 'indore', lat: 22.7205, lng: 75.866, delivery_fee: 30, min_order: 149, pin: '1234' },
@@ -312,16 +313,16 @@ const DISHES = [
   [45,13,'Cheese Burger','Crispy patty, secret sauce','Burger',129,1,1],[46,13,'Chicken Burger','Grilled chicken, garlic mayo','Burger',169,0,0],
   [47,13,'Steamed Momos','8 pc, spicy chutney','Chinese',119,1,1],[48,13,'Cold Coffee','Thick, chocolate drizzle','Burger',129,1,0],
   // Rau + Indore mashhoor restaurants ke dishes — rates ANDAAZ hain, owner se pakka karke admin se badlo
-  [49,14,'Indori Poha','Halka, sev-anaar upar','Nashta',50,1,1], [50,14,'Jalebi (100g)','Garam, kurkuri','Nashta',60,1,1], [51,14,'Poha Jalebi Combo','Indore wala nashta','Nashta',99,1,1], [52,14,'Sabudana Khichdi','Moongfali wali','Nashta',70,1,0], [53,14,'Masala Chai','Kadak adrak chai','Chai',30,1,0],
-  [54,15,'Dal Tadka','Ghee tadka, dhaba style','North Indian',180,1,1], [55,15,'Paneer Butter Masala','Creamy gravy','North Indian',260,1,1], [56,15,'Butter Chicken','Dhaba style masala','North Indian',320,0,1], [57,15,'Tandoori Roti (2)','Clay oven fresh','North Indian',50,1,0], [58,15,'Jeera Rice','Ghee jeera chawal','North Indian',140,1,0],
-  [59,16,'Student Thali','Dal, sabzi, 4 roti, rice','Thali',120,1,1], [60,16,'Special Thali','Paneer sabzi, dal, roti, rice, sweet','Thali',180,1,1], [61,16,'Dal Fry + Rice','Ghar jaisa khana','Thali',110,1,0], [62,16,'Aloo Paratha (2)','Dahi ke saath','Nashta',80,1,0], [63,16,'Masala Chaas','Thandi chaas','Chai',40,1,0],
-  [64,17,'Steamed Momos (8)','Spicy chutney ke saath','Chinese',90,1,1], [65,17,'Fried Momos (8)','Crispy, masaledar','Chinese',110,1,0], [66,17,'Hakka Noodles','Wok tossed','Chinese',130,1,1], [67,17,'Veg Manchurian','Gravy wala','Chinese',150,1,0], [68,17,'Chilli Paneer','Dry, spicy','Chinese',190,1,1],
-  [69,18,'Masala Chai','Kadak, adrak wali','Chai',30,1,1], [70,18,'Cheese Maggi','Cheesy masala maggi','Snacks',80,1,1], [71,18,'Veg Grilled Sandwich','Mint mayo','Snacks',70,1,0], [72,18,'Cold Coffee','Thick, chocolate drizzle','Chai',90,1,0], [73,18,'Bun Maska','Chai ke saath best','Snacks',50,1,0],
-  [74,19,'Masala Dosa','Crispy, sambar chutney','South Indian',110,1,1], [75,19,'Idli Sambar (4)','Soft idli','South Indian',70,1,0], [76,19,'Onion Uttapam','Crispy kinare','South Indian',120,1,0], [77,19,'Medu Vada (4)','Sambar ke saath','South Indian',80,1,1], [78,19,'Filter Coffee','Strong frothy','South Indian',40,1,0],
-  [79,20,'Margherita Pizza','Cheesy classic','Pizza',179,1,1], [80,20,'Paneer Pizza','Paneer, capsicum, onion','Pizza',249,1,1], [81,20,'Veg Cheese Burger','Crispy patty','Burger',99,1,1], [82,20,'Peri Peri Fries','Spicy fries','Burger',99,1,0], [83,20,'Cold Drink (250ml)','Thandi','Burger',40,1,0],
-  [84,21,'Paneer Butter Masala','Creamy tomato gravy','North Indian',260,1,1], [85,21,'Kadai Paneer','Masaledar, shimla mirch','North Indian',250,1,1], [86,21,'Dal Makhani','Slow cooked, makkhan','North Indian',220,1,0], [87,21,'Butter Naan (2)','Tandoor fresh','North Indian',70,1,0], [88,21,'Veg Biryani','Dum style, raita','Biryani',180,1,0],
-  [89,22,'Gujarati Thali','Dal, sabzi, roti, rice, chaas','Thali',160,1,1], [90,22,'Special Bhoj Thali','Paneer, dal, 2 sabzi, sweet','Thali',220,1,1], [91,22,'Khichdi Kadhi','Halka khana','Thali',120,1,0], [92,22,'Thepla (4)','Methi thepla, dahi','Nashta',90,1,0], [93,22,'Shrikhand','Meetha, kesar wala','Desserts',80,1,0],
-  [94,23,'Chicken Biryani','Dum biryani, raita','Biryani',220,0,1], [95,23,'Veg Biryani','Subz dum biryani','Biryani',170,1,0], [96,23,'Paneer Kathi Roll','Mint chutney','Rolls',130,1,1], [97,23,'Chicken Tikka Roll','Smoky, juicy','Rolls',160,0,1], [98,23,'Egg Roll','Double egg','Rolls',90,0,0],
+  [49,14,'Paneer Butter Masala','Creamy tomato gravy, pure veg','North Indian',280,1,1], [50,14,'Dal Makhani','Slow cooked makkhan dal','North Indian',240,1,1], [51,14,'Hakka Noodles','Wok tossed veg noodles','Chinese',190,1,0], [52,14,'Veg Biryani','Dum style, raita ke saath','Biryani',210,1,0], [53,14,'Butter Naan (2)','Tandoor fresh','North Indian',80,1,0],
+  [54,15,'Paneer Butter Masala','Dhaba style creamy gravy','North Indian',170,1,1], [55,15,'Chole Paneer','Chole-paneer masala','North Indian',140,1,1], [56,15,'Paneer Tikka Masala','Smoky paneer, masala gravy','North Indian',180,1,1], [57,15,'Paneer Tikka','Tandoori starter','Starters',200,1,1], [58,15,'Crunchy Veg','Crispy Chinese starter','Chinese',140,1,0],
+  [59,16,'Bombay Kaccha Sandwich','Mumbai style sandwich','Sandwich',155,1,1], [60,16,'Chilli Cheese Paneer Sandwich','Teekha cheese-paneer','Sandwich',155,1,1], [61,16,'Margherita Pizza (12 inch)','Cheesy classic pizza','Pizza',375,1,1], [62,16,'Four Cheese Pizza (12 inch)','Cheese loaded pizza','Pizza',600,1,0], [63,16,'Spicy Malai Maggi','Malai masala maggi','Maggi',155,1,1],
+  [64,17,'Satvik Special Thali','Dal, sabzi, roti, rice, sweet','Thali',220,1,1], [65,17,'Paneer Butter Masala','Pure veg creamy gravy','North Indian',240,1,1], [66,17,'Dal Tadka','Ghee tadka','North Indian',180,1,0], [67,17,'Hakka Noodles','Indo-Chinese noodles','Chinese',170,1,0], [68,17,'Veg Fried Rice','Wok tossed rice','Chinese',170,1,0],
+  [69,18,'Pure Veg Thali','Dal, sabzi, roti, rice','Thali',220,1,1], [70,18,'Veg Biryani','Raita salad ke saath','Biryani',210,1,1], [71,18,'Paneer Curry','Paneer masala gravy','North Indian',260,1,1], [72,18,'Veg Hakka Noodles','Chinese noodles','Chinese',180,1,0], [73,18,'Gulab Jamun with Ice Cream','Garam gulab jamun, vanilla scoop','Desserts',140,1,1],
+  [74,19,'BBM Four Treats Combo','Indori Masala Sandwich + Veg Fry Momos + Aloo Tikki Burger + Cold Coffee','Combo',249,1,1], [75,19,'Indori Masala Sandwich + Aloo Tikki Burger Combo','Do item combo','Combo',109,1,1], [76,19,'Sandwich + Aloo Tikki Burger + Cold Drink Combo','Teen item combo','Combo',139,1,1], [77,19,'Tandoori Sandwich + Cold Coffee','Sandwich ke saath cold coffee','Combo',111,1,1], [78,19,'Jumbo Loaded Sandwich','Bada loaded sandwich','Sandwich',139,1,1],
+  [79,20,'Veg Burger','Cafe style burger','Burger',69,1,1], [80,20,'Cold Coffee','Thandi cold coffee','Coffee',99,1,1], [81,20,'Hakka Noodles','Wok noodles','Chinese',99,1,0], [82,20,'Double Cheese Pizza','Cheese loaded pizza','Pizza',149,1,1], [83,20,'Cheese Chutney Sandwich','Cheese mint chutney','Sandwich',99,1,1],
+  [84,21,'Paneer Lababdar','Rich tomato-cashew gravy','North Indian',320,1,1], [85,21,'Butter Garlic Naan (2)','Garlic butter naan','North Indian',110,1,1], [86,21,'Dal Makhani','Creamy slow dal','North Indian',280,1,0], [87,21,'White Sauce Pasta','Continental pasta','Continental',320,1,0], [88,21,'Veg Hakka Noodles','Asian style noodles','Asian',260,1,0],
+  [89,22,'Bhojan Thali','2 sabzi, dal, kadhi, 5 roti, rice, sweet, salad, achar','Thali',154,1,1], [90,22,'Mini Thali','Chhoti thali','Thali',65,1,1], [91,22,'Kadhi with Rice','Kadhi chawal','Thali',45,1,0], [92,22,'Dal with Rice','Dal chawal','Thali',60,1,0], [93,22,'Dal Fry','Tadka dal','North Indian',25,1,0],
+  [94,23,'Indori Poha','Halka, sev-anaar upar','Nashta',50,1,1], [95,23,'Jalebi (100g)','Garam, kurkuri','Nashta',60,1,1], [96,23,'Poha Jalebi Combo','Indore wala nashta','Nashta',99,1,1], [97,23,'Sabudana Khichdi','Moongfali wali','Nashta',70,1,0], [98,23,'Masala Chai','Kadak adrak chai','Chai',30,1,0],
   [99,24,'Paneer Butter Masala','Creamy gravy','North Indian',280,1,1], [100,24,'Dal Makhani','Makkhan wali dal','North Indian',240,1,1], [101,24,'Masala Dosa','Crispy dosa','South Indian',140,1,0], [102,24,'Chole Bhature','Fule bhature','North Indian',160,1,1], [103,24,'Butter Naan (2)','Tandoor fresh','North Indian',80,1,0],
   [104,25,'Kadi Fafda','Gujarati special','Gujarati',90,1,1], [105,25,'Fafda Jalebi','Subah ka nashta','Gujarati',120,1,1], [106,25,'Khaman Dhokla','Halka, soft','Gujarati',70,1,0], [107,25,'Gujarati Thali','Puri, sabzi, dal, chaas','Gujarati',220,1,1], [108,25,'Masala Chai','Kadak chai','Chai',40,1,0],
   [109,26,'Hakka Noodles','Wok tossed noodles','Chinese',220,1,1], [110,26,'Chilli Paneer','Dry spicy','Chinese',280,1,1], [111,26,'Steamed Momos (8)','Spicy chutney','Chinese',160,1,0], [112,26,'Thai Green Curry','Coconut curry, rice','Thai',320,1,1], [113,26,'Veg Fried Rice','Smoky wok rice','Chinese',210,1,0],
@@ -454,7 +455,7 @@ let riderSeq = Math.max(0, ...RIDERS.map(r => r.id));
 // restart ke baad wahi load hota hai. Bina DB ke changes sirf runtime memory me rahenge.
 let adminStateSaveTimer = null;
 function adminStateSnapshot() {
-  return { restaurants: RESTAURANTS, dishes: DISHES, riders: RIDERS, coupons: COUPONS,
+  return { catalog_seed_version: 2, restaurants: RESTAURANTS, dishes: DISHES, riders: RIDERS, coupons: COUPONS,
     cities: CITIES, city_admin_pins: CITY_ADMIN_PINS };
 }
 function saveAdminState() {
@@ -475,15 +476,34 @@ async function loadAdminState() {
     const seedRestaurants = RESTAURANTS.slice(), seedDishes = DISHES.slice();
     if (Array.isArray(d.restaurants) && d.restaurants.length) { RESTAURANTS.splice(0, RESTAURANTS.length, ...d.restaurants); }
     if (Array.isArray(d.dishes)) { DISHES.splice(0, DISHES.length, ...d.dishes); }
-    // Naye seed restaurants (id>=14: Rau + Indore mashhoor) purane snapshot me na hon to jod do,
-    // warna deploy ke baad bhi customer ko nahi dikhenge. Admin ne jaan-bujh kar hataye hon
-    // (kuch id>=14 bache hon) to dobara nahi aayenge.
+    // Seed migration: snapshot purana ho to naye seed restaurants jodo, aur
+    // catalog_seed_version < 2 ho to Rau id14-23 ke naam/menu seed se UPDATE karo
+    // (placeholder naam live snapshot me atke na rahein). Admin ke is_open/is_busy/
+    // disabled/pin bache rehte hain; dish available flag bhi.
+    let seedMigrated = false;
     if (!RESTAURANTS.some(r => r.id >= 14)) {
       for (const r of seedRestaurants) if (r.id >= 14 && !RESTAURANTS.some(x => x.id === r.id)) RESTAURANTS.push(r);
       for (const dsh of seedDishes) if (dsh.restaurant_id >= 14 && !DISHES.some(x => x.id === dsh.id)) DISHES.push(dsh);
-      setTimeout(saveAdminState, 500);
-      console.log('Naye seed restaurants admin state me jode:', RESTAURANTS.length, 'restaurants,', DISHES.length, 'dishes');
+      seedMigrated = true;
     }
+    if (Number(d.catalog_seed_version || 1) < 2) {
+      for (const seed of seedRestaurants) {
+        if (seed.id < 14 || seed.id > 23) continue;
+        const cur = RESTAURANTS.find(x => x.id === seed.id);
+        if (cur) Object.assign(cur, seed, { is_open: cur.is_open, is_busy: cur.is_busy,
+          disabled: cur.disabled, pin: cur.pin || seed.pin });
+        else RESTAURANTS.push({ ...seed });
+      }
+      for (const seed of seedDishes) {
+        if (seed.restaurant_id < 14 || seed.restaurant_id > 23) continue;
+        const cur = DISHES.find(x => x.id === seed.id);
+        if (cur) Object.assign(cur, seed, { available: cur.available });
+        else DISHES.push({ ...seed });
+      }
+      seedMigrated = true;
+      console.log('Rau real restaurants seed migration (v2):', RESTAURANTS.length, 'restaurants,', DISHES.length, 'dishes');
+    }
+    if (seedMigrated) setTimeout(saveAdminState, 500);
     if (Array.isArray(d.riders)) { RIDERS.splice(0, RIDERS.length, ...d.riders); }
     if (d.coupons && typeof d.coupons === 'object') { for (const k of Object.keys(COUPONS)) delete COUPONS[k]; Object.assign(COUPONS, d.coupons); }
     if (Array.isArray(d.cities)) for (const saved of d.cities) {
