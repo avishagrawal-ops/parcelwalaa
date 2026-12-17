@@ -178,6 +178,27 @@ html[data-theme=light] .leaflet-control-attribution{background:rgba(255,255,255,
 html[data-theme=light] .leaflet-control-attribution a{color:#5b4a3a!important}
 html[data-theme=light] .dbpill{background:#dcfce7;color:#166534;border-color:rgba(22,163,74,.5)}
 html[data-theme=light] .loccard.on{box-shadow:0 0 0 1px rgba(22,163,74,.35),0 14px 34px rgba(146,84,20,.16)}
+
+/* ---------- Ready-order alert / online-offline / earnings ---------- */
+@keyframes alertFlash{0%,100%{filter:brightness(1);transform:scale(1)}50%{filter:brightness(1.35);transform:scale(1.015)}}
+.alertbanner{display:none;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(120deg,#c2410c,#ff6a00 60%,#ff8a2a);color:#fff;border:1px solid rgba(255,178,107,.7);border-radius:18px;padding:15px 16px;margin-bottom:14px;font-weight:900;font-size:16px;box-shadow:0 14px 32px rgba(255,106,0,.45)}
+.alertbanner.show{display:flex;animation:alertFlash .8s ease-in-out infinite}
+.alertbanner button{margin-left:auto;background:#fff;color:#c2410c;border:0;padding:9px 14px;border-radius:999px;font-weight:900;font-size:13px;width:auto}
+.alertcount{background:#fff;color:#c2410c;min-width:28px;height:28px;padding:0 7px;border-radius:999px;display:inline-grid;place-items:center;font-size:15px}
+.countbadge{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;margin-left:7px;border-radius:999px;background:linear-gradient(120deg,#ff8a2a,#ff6a00);color:#fff;font-size:14px;font-weight:900;vertical-align:2px;box-shadow:0 6px 14px rgba(255,106,0,.4)}
+.alertbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.smallbtn{flex:1;min-width:150px;background:rgba(255,255,255,.05);color:var(--text);border:1px solid rgba(255,255,255,.16);padding:12px 13px;border-radius:14px;font-weight:900;font-size:13.5px;width:auto}
+.smallbtn.on{border-color:rgba(34,197,94,.6);color:#86efac;background:rgba(34,197,94,.1)}
+.onlinebtn{width:100%;margin-top:15px;padding:17px;border-radius:16px;border:0;font-weight:900;font-size:17px;color:#fff}
+.onlinebtn.on{background:linear-gradient(120deg,#22c55e,#16a34a);box-shadow:0 12px 26px rgba(34,197,94,.4),inset 0 1px 0 rgba(255,255,255,.3)}
+.onlinebtn.off{background:linear-gradient(120deg,#ef4444,#b91c1c);box-shadow:0 12px 26px rgba(239,68,68,.38),inset 0 1px 0 rgba(255,255,255,.3)}
+.offlinenote{display:none;margin-top:12px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.45);color:#fca5a5;padding:13px 15px;border-radius:14px;font-weight:800;font-size:14.5px;line-height:1.55;text-align:center}
+.offlinenote.show{display:block}
+.earncard .earnrow.second{margin-top:10px}
+@media(max-width:380px){.smallbtn{min-width:130px}}
+html[data-theme=light] .smallbtn{background:#fff;border-color:#e5d3bf;color:var(--text)}
+html[data-theme=light] .smallbtn.on{background:#dcfce7;color:#15803d;border-color:rgba(22,163,74,.5)}
+html[data-theme=light] .offlinenote{background:#fef2f2;color:#b91c1c;border-color:rgba(220,38,38,.45)}
 </style></head><body>
 <div class="phone">
 <header><div class="brand"><div class="logo">🛵</div><div><b>Parcel<span>walaa</span></b><small>RIDER PANEL</small></div></div>
@@ -193,22 +214,36 @@ html[data-theme=light] .loccard.on{box-shadow:0 0 0 1px rgba(22,163,74,.35),0 14
 <button class="cta" onclick="login()">Login Karo →</button><p id="err" class="err"></p></div></div>
 
 <div id="panel" style="display:none">
+<div id="readyBanner" class="alertbanner" role="alert"><span>🔔 Naya ready order aaya hai!</span><span id="readyCount" class="alertcount">0</span><button onclick="dismissAlert()">Dekha ✓</button></div>
 <div class="card"><div class="riderhead"><div class="avatar">🛵</div>
-<div><h2 id="rname"></h2><div class="muted" id="rmeta"></div></div></div></div>
+<div><h2 id="rname"></h2><div class="muted" id="rmeta"></div></div></div>
+<button id="onlineBtn" class="onlinebtn on" onclick="toggleOnline()">🟢 Online ho — Offline karne ke liye dabao</button>
+<div id="offlineNote" class="offlinenote">🔴 Offline ho — naye order nahi milenge.<br>Kaam shuru karna hai to upar wala button dabakar Online ho jao. Chal rahi delivery phir bhi poori kar sakte ho.</div></div>
 
-<div class="earncard"><div class="tag">💰 TUMHARI KAMAI</div>
+<div class="earncard"><div class="tag">💰 TUMHARI KAMAI (TOTAL)</div>
 <div class="amt" id="earn">₹0</div>
 <div class="earnrow">
 <div><b id="deliv">0</b><span>🎉 Deliveries</span></div>
 <div><b>₹30</b><span>Per order</span></div>
 <div><b id="active">0</b><span>🛵 Chal rahi</span></div>
+</div>
+<div class="earnrow second">
+<div><b id="earnToday">₹0</b><span>📅 Aaj ki kamai</span></div>
+<div><b id="delivToday">0</b><span>🎉 Aaj deliveries</span></div>
+<div><b id="earn7">₹0</b><span>📆 7 din kamai</span></div>
+<div><b id="deliv7">0</b><span>🎉 7 din deliveries</span></div>
 </div></div>
+
+<div class="alertbar">
+<button id="soundBtn" class="smallbtn" onclick="toggleSound()">🔊 Sound ON hai</button>
+<button id="notifBtn" class="smallbtn" onclick="requestNotifications()">🔔 Notification ON karo</button>
+</div>
 
 <div class="loccard" id="locCard"><div class="row"><div><b style="color:var(--text);font-size:16px">📍 Live Location</b>
 <div class="muted" id="locText">Location ON karoge to customer ko map par tum dikhoge aur restaurant/customer tak ka raasta milega.</div></div></div>
 <button class="cta" id="locBtn" onclick="startLocation()">📍 Location ON karo</button></div>
 
-<div class="sec"><h2>📦 Pickup ke liye ready</h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
+<div class="sec"><h2>📦 Pickup ke liye ready<span id="readyBadge" class="countbadge">0</span></h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
 <div id="avail"><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div></div>
 
 <div class="sec"><h2>🛵 Meri deliveries</h2></div>
@@ -222,6 +257,75 @@ let token=localStorage.getItem('pw_rider_token')||'';
 const $=id=>document.getElementById(id);
 async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json','x-rider-token':token},...o});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error');return j}
 const LABEL={ready:'📦 Ready hai',picked_up:'🛵 Pickup ho gaya',delivered:'🎉 Delivered'};
+
+// ---- Naya ready order alert: sound + flashing banner + badge + notification ----
+let seenReadyIds=new Set(), firstAvailLoad=true, currentRiderId=null, currentRider=null, isOnline=true;
+let audioCtx=null, titleTimer=null; const BASE_TITLE=document.title;
+let soundMuted=false; try{soundMuted=localStorage.getItem('pw_rider_sound_muted')==='1'}catch(e){}
+function unlockAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ if(!audioCtx)audioCtx=new AC(); if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio); document.addEventListener('keydown',unlockAudio);
+function beep(){if(soundMuted)return; unlockAudio(); if(!audioCtx)return;
+ try{const t0=audioCtx.currentTime;
+  [880,1318].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+   o.type='sine';o.frequency.value=f;const st=t0+i*0.22;
+   g.gain.setValueAtTime(0.0001,st);g.gain.exponentialRampToValueAtTime(0.35,st+0.03);
+   g.gain.exponentialRampToValueAtTime(0.0001,st+0.2);
+   o.connect(g);g.connect(audioCtx.destination);o.start(st);o.stop(st+0.22)})}catch(e){}}
+function updateAlertButtons(){const sb=$('soundBtn'),nb=$('notifBtn'); if(!sb||!nb)return;
+ sb.textContent=soundMuted?'🔇 Sound band hai — ON karo':'🔊 Sound ON hai — band karo';
+ sb.classList.toggle('on',!soundMuted);
+ if(!('Notification' in window)){nb.textContent='🔔 Notification is browser me nahi hai';nb.disabled=true}
+ else if(Notification.permission==='granted'){nb.textContent='🔔 Notification ON hai ✓';nb.classList.add('on')}
+ else if(Notification.permission==='denied'){nb.textContent='🔔 Notification band hai — browser settings se Allow karo';nb.classList.remove('on')}
+ else{nb.textContent='🔔 Notification ON karo';nb.classList.remove('on')}}
+function toggleSound(){soundMuted=!soundMuted;
+ try{localStorage.setItem('pw_rider_sound_muted',soundMuted?'1':'0')}catch(e){}
+ updateAlertButtons(); if(!soundMuted)beep()}
+async function requestNotifications(){unlockAudio();
+ if(!('Notification' in window)){alert('Is browser me notification support nahi hai 😅 Sound aur banner phir bhi chalega.');return}
+ try{const p=await Notification.requestPermission();updateAlertButtons();
+  if(p==='granted')new Notification('🔔 Parcelwalaa notification ON hai',{body:'Naya ready order aayega to yaha alert milega.'});
+  else if(p==='denied')alert('Notification band hai 🙏 Browser settings me is site ke liye notification Allow karo.')}catch(e){updateAlertButtons()}}
+function stopTitleFlash(){if(titleTimer){clearInterval(titleTimer);titleTimer=null}document.title=BASE_TITLE}
+function dismissAlert(){$('readyBanner').classList.remove('show');stopTitleFlash()}
+function fireReadyAlert(count,newOnes){beep();
+ $('readyCount').textContent=count;
+ $('readyBanner').classList.add('show');
+ stopTitleFlash(); let flip=false;
+ titleTimer=setInterval(()=>{flip=!flip;document.title=flip?('🔔 ('+count+') Ready order! — Parcelwalaa'):BASE_TITLE},900);
+ try{if('Notification' in window&&Notification.permission==='granted')
+  new Notification('🔔 Naya ready order aaya hai!',{body:newOnes.map(o=>'Order #'+o.id+' · '+(o.restaurant_name||'Restaurant')).join(', ')})}catch(e){}}
+function checkNewReady(orders){const list=orders||[];
+ $('readyBadge').textContent=isOnline?list.length:0;
+ if(firstAvailLoad){list.forEach(o=>seenReadyIds.add(o.id));firstAvailLoad=false;return}
+ const newOnes=list.filter(o=>!seenReadyIds.has(o.id));
+ list.forEach(o=>seenReadyIds.add(o.id));
+ if(isOnline&&newOnes.length)fireReadyAlert(list.length,newOnes);
+ else if(!list.length||!isOnline)dismissAlert()}
+// ---- Online / Offline ----
+function renderOnline(){const b=$('onlineBtn');if(!b)return;
+ b.className='onlinebtn '+(isOnline?'on':'off');
+ b.textContent=isOnline?'🟢 Online ho — Offline karne ke liye dabao':'🔴 Offline ho — Online karne ke liye dabao';
+ $('offlineNote').classList.toggle('show',!isOnline);
+ if(!isOnline){$('readyBadge').textContent=0;dismissAlert()}}
+async function toggleOnline(){unlockAudio();const target=!isOnline;
+ try{const j=await api('/api/rider/toggle-online',{method:'POST',body:JSON.stringify({online:target})});
+  if(j.rider){currentRider=j.rider;isOnline=j.rider.is_online!=null?!!j.rider.is_online:target}
+  else isOnline=target;
+  renderOnline();loadAll(true)}
+ catch(e){alert('Online/Offline badal nahi paya: '+e.message)}}
+// ---- Kamai: aaj / 7 din ----
+const fmtRs=v=>'₹'+Math.round(+v||0).toLocaleString('en-IN');
+function renderRiderEarnings(d){const t=(d&&d.today)||{},w=(d&&d.last7)||{};
+ $('earnToday').textContent=fmtRs(t.earnings);$('delivToday').textContent=+t.deliveries||0;
+ $('earn7').textContent=fmtRs(w.earnings);$('deliv7').textContent=+w.deliveries||0}
+let lastEarnFetch=0;
+async function loadRiderEarnings(mine,force){if(!force&&Date.now()-lastEarnFetch<15000)return;
+ lastEarnFetch=Date.now();
+ try{renderRiderEarnings(await api('/api/rider/earnings'))}
+ catch(e){const fb={earnings:(mine&&mine.earnings)||0,deliveries:(mine&&mine.delivered_count)||0};
+  renderRiderEarnings({today:fb,last7:fb})}}
 async function login(){try{const j=await api('/api/rider/login',{method:'POST',body:JSON.stringify({riderId:+$('rid').value,pin:$('pin').value})});token=j.token;localStorage.setItem('pw_rider_token',token);show(j.rider)}catch(e){$('err').textContent=e.message}}
 function logout(){token='';localStorage.removeItem('pw_rider_token');location.reload()}
 // ---- Live GPS: customer ko rider dikhega, rider ko raasta milega ----
@@ -295,17 +399,24 @@ function orderCard(o,btn,hot){return `<div class="ordercard${hot?' hot':''}"><di
 <span class="cod${o.payment==='cod'?'':' paid'}">${o.payment==='cod'?'💵 COD — ₹'+o.total+' customer se lene hain':'✓ Paid online'}</span>
 <div class="row" style="margin-top:11px"><span class="total">₹${o.total}</span><span class="muted">Kamai ₹30</span></div>
 ${mapBlock(o)}${btn?`<div class="actions">${btn}</div>`:''}</div>`}
-async function show(r){$('login').style.display='none';$('panel').style.display='block';$('logout').style.display='block';
- $('rname').textContent=r.name;$('rmeta').textContent=r.vehicle+' · '+r.phone;loadAll();startLocation()}
+async function show(r){if(r&&r.id!==currentRiderId){currentRiderId=r.id;seenReadyIds=new Set();firstAvailLoad=true;dismissAlert()}
+ currentRider=r;isOnline=!r||r.is_online==null?true:!!r.is_online;
+ $('login').style.display='none';$('panel').style.display='block';$('logout').style.display='block';
+ $('rname').textContent=r.name;$('rmeta').textContent=r.vehicle+' · '+r.phone;
+ renderOnline();updateAlertButtons();loadAll(true);startLocation()}
 let lastSig='';
 async function loadAll(force){try{
  const a=await api('/api/rider/available');
  const m=await api('/api/rider/orders');
- const sig=JSON.stringify([a.orders.map(o=>o.id+o.status),m.orders.map(o=>o.id+o.status),m.earnings]);
+ if(a.online!=null&&!!a.online!==isOnline){isOnline=!!a.online;renderOnline()}
+ checkNewReady(a.orders);loadRiderEarnings(m,force);
+ const sig=JSON.stringify([isOnline,a.orders.map(o=>o.id+o.status),m.orders.map(o=>o.id+o.status),m.earnings]);
  if(!force&&sig===lastSig){updateRiderMarkers();return} // kuch badla nahi — map dobara mat banao
  lastSig=sig;
  for(const k in maps){try{maps[k].map.remove()}catch(e){}delete maps[k]}
- $('avail').innerHTML=a.orders.length?a.orders.map(o=>orderCard(o,`<button class="btn green" onclick="accept(${o.id})">✓ Delivery Accept Karo</button>`,true)).join('')
+ $('avail').innerHTML=!isOnline
+  ?'<div class="empty"><span class="big">🔴</span>Offline ho — naye order nahi milenge.<br>Upar se Online ho jao, ready orders yaha dikhenge.</div>'
+  :a.orders.length?a.orders.map(o=>orderCard(o,`<button class="btn green" onclick="accept(${o.id})">✓ Delivery Accept Karo</button>`,true)).join('')
   :'<div class="empty"><span class="big">📦</span>Abhi koi ready order nahi.<br>Restaurant ready karega to yaha dikhega.</div>';
  $('earn').textContent='₹'+m.earnings;$('deliv').textContent=m.delivered_count;
  $('active').textContent=m.orders.filter(o=>o.status!=='delivered').length;
@@ -313,7 +424,7 @@ async function loadAll(force){try{
    o.status==='ready'?`<button class="btn" onclick="setStatus(${o.id},'picked_up')">🛵 Pickup Kar Liya</button>`:
    o.status==='picked_up'?`<button class="btn green" onclick="setStatus(${o.id},'delivered')">🎉 Delivered Kar Diya</button>`:'')).join('')
   :'<div class="empty"><span class="big">🛵</span>Abhi koi delivery nahi li.<br>Upar se ready order accept karo.</div>';
- initMaps([...a.orders,...m.orders])}catch(e){}}
+ initMaps([...(isOnline?a.orders:[]),...m.orders])}catch(e){}}
 async function accept(id){try{await api('/api/rider/orders/'+id+'/accept',{method:'POST'});loadAll(true)}catch(e){alert(e.message);loadAll(true)}}
 async function setStatus(id,s){try{await api('/api/rider/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadAll(true)}catch(e){alert(e.message)}}
 if(token)api('/api/rider/me').then(j=>show(j.rider)).catch(()=>{token=''});

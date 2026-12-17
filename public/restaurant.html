@@ -162,6 +162,31 @@ html[data-theme=light] .leaflet-control-attribution{background:rgba(255,255,255,
 html[data-theme=light] .leaflet-control-attribution a{color:#5b4a3a!important}
 html[data-theme=light] .dbpill{background:#dcfce7;color:#166534;border-color:rgba(22,163,74,.5)}
 html[data-theme=light] .loccard.on{box-shadow:0 0 0 1px rgba(22,163,74,.35),0 14px 34px rgba(146,84,20,.16)}
+
+/* ---------- New-order alert / busy / earnings ---------- */
+@keyframes alertFlash{0%,100%{filter:brightness(1);transform:scale(1)}50%{filter:brightness(1.35);transform:scale(1.015)}}
+.alertbanner{display:none;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(120deg,#c2410c,#ff6a00 60%,#ff8a2a);color:#fff;border:1px solid rgba(255,178,107,.7);border-radius:18px;padding:15px 16px;margin-bottom:14px;font-weight:900;font-size:16px;box-shadow:0 14px 32px rgba(255,106,0,.45)}
+.alertbanner.show{display:flex;animation:alertFlash .8s ease-in-out infinite}
+.alertbanner button{margin-left:auto;background:#fff;color:#c2410c;border:0;padding:9px 14px;border-radius:999px;font-weight:900;font-size:13px}
+.alertcount{background:#fff;color:#c2410c;min-width:28px;height:28px;padding:0 7px;border-radius:999px;display:inline-grid;place-items:center;font-size:15px}
+.countbadge{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;margin-left:7px;border-radius:999px;background:linear-gradient(120deg,#ff8a2a,#ff6a00);color:#fff;font-size:14px;font-weight:900;vertical-align:2px;box-shadow:0 6px 14px rgba(255,106,0,.4)}
+.alertbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.smallbtn{flex:1;min-width:150px;background:rgba(255,255,255,.05);color:var(--text);border:1px solid rgba(255,255,255,.16);padding:12px 13px;border-radius:14px;font-weight:900;font-size:13.5px}
+.smallbtn.on{border-color:rgba(34,197,94,.6);color:#86efac;background:rgba(34,197,94,.1)}
+.busybtn{width:100%;margin-top:11px;padding:15px;border-radius:15px;font-weight:900;font-size:15px}
+.busybtn.on{background:linear-gradient(120deg,#f59e0b,#d97706);color:#fff;border:0;box-shadow:0 10px 24px rgba(245,158,11,.35),inset 0 1px 0 rgba(255,255,255,.3)}
+.busybtn.off{background:rgba(255,255,255,.05);color:var(--text);border:1px solid rgba(255,255,255,.16)}
+.busynote{margin-top:9px;text-align:center}
+.earngrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}
+.earnbox{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:16px;padding:14px 12px;text-align:center}
+.earnbox .when{color:var(--muted);font-size:11.5px;font-weight:900;letter-spacing:1px}
+.earnbox .rev{display:block;font-size:26px;font-weight:900;margin:4px 0 7px;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,var(--orange2),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.earnbox .sub{color:var(--muted);font-size:12.5px;font-weight:700;line-height:1.6}
+.earnbox .sub b{color:var(--text)}
+@media(max-width:380px){.earngrid{grid-template-columns:1fr}.smallbtn{min-width:130px}}
+html[data-theme=light] .smallbtn,html[data-theme=light] .busybtn.off{background:#fff;border-color:#e5d3bf;color:var(--text)}
+html[data-theme=light] .smallbtn.on{background:#dcfce7;color:#15803d;border-color:rgba(22,163,74,.5)}
+html[data-theme=light] .earnbox{background:#fffaf4;border-color:#f0e2d4}
 </style></head><body>
 <div class="phone">
 <header><div class="brand"><div class="logo">🍽️</div><div><b>Parcel<span>walaa</span></b><small>RESTAURANT PANEL</small></div></div>
@@ -177,9 +202,12 @@ html[data-theme=light] .loccard.on{box-shadow:0 0 0 1px rgba(22,163,74,.35),0 14
 <button class="cta" onclick="login()">Login Karo →</button><p id="err" class="err"></p></div></div>
 
 <div id="panel" style="display:none">
+<div id="newOrderBanner" class="alertbanner" role="alert"><span>🔔 Naya order aaya hai!</span><span id="newOrderCount" class="alertcount">0</span><button onclick="dismissAlert()">Dekha ✓</button></div>
 <div class="card"><div class="resthead"><div class="avatar" id="remoji">🍽️</div>
 <div><h2 id="rname"></h2><div class="muted" id="rmeta"></div></div></div>
-<button id="openBtn" class="openbtn" onclick="toggleOpen()"></button></div>
+<button id="openBtn" class="openbtn" onclick="toggleOpen()"></button>
+<button id="busyBtn" class="busybtn off" onclick="toggleBusy()">⚪ Busy OFF hai — Busy ON karne ke liye dabao</button>
+<div class="muted busynote" id="busyNote">Busy ON karoge to customer ko restaurant busy dikhega.</div></div>
 
 <div class="stats">
 <div class="stat"><b id="stNew">0</b><span>🆕 Naye orders</span></div>
@@ -187,7 +215,20 @@ html[data-theme=light] .loccard.on{box-shadow:0 0 0 1px rgba(22,163,74,.35),0 14
 <div class="stat"><b id="stReady">0</b><span>📦 Ready</span></div>
 </div>
 
-<div class="sec"><h2>🧾 Orders</h2><button class="refresh" onclick="loadOrders()">↻ Refresh</button></div>
+<div class="alertbar">
+<button id="soundBtn" class="smallbtn" onclick="toggleSound()">🔊 Sound ON hai</button>
+<button id="notifBtn" class="smallbtn" onclick="requestNotifications()">🔔 Notification ON karo</button>
+</div>
+
+<div class="card"><div class="row"><h2>💰 Kamai</h2><button class="refresh" onclick="loadEarnings(null,true)">↻ Refresh</button></div>
+<div class="earngrid">
+<div class="earnbox"><span class="when">📅 AAJ</span><span class="rev" id="earnTodayRev">₹0</span>
+<div class="sub"><b id="earnTodayOrders">0</b> orders<br>Avg order <b id="earnTodayAvg">₹0</b></div></div>
+<div class="earnbox"><span class="when">📆 PICHLE 7 DIN</span><span class="rev" id="earn7Rev">₹0</span>
+<div class="sub"><b id="earn7Orders">0</b> orders<br>Avg order <b id="earn7Avg">₹0</b></div></div>
+</div></div>
+
+<div class="sec"><h2>🧾 Orders<span id="placedBadge" class="countbadge">0</span></h2><button class="refresh" onclick="loadOrders(true)">↻ Refresh</button></div>
 <div id="orders"><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div></div>
 
 <div class="sec"><h2>🍽️ Menu</h2><button class="refresh" onclick="loadMenu()">↻ Refresh</button></div>
@@ -208,15 +249,94 @@ let token=localStorage.getItem('pw_rest_token')||'';
 const $=id=>document.getElementById(id);
 async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json','x-restaurant-token':token},...o});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error');return j}
 const LABEL={placed:'🆕 Naya order',accepted:'✅ Accepted',preparing:'🍳 Ban raha hai',ready:'📦 Ready — rider ka wait',picked_up:'🛵 Rider le gaya',delivered:'🎉 Delivered',rejected:'❌ Rejected',cancelled:'🚫 Cancelled'};
+
+// ---- Naya order alert: sound + flashing banner + badge + notification ----
+let seenPlacedIds=new Set(), firstOrderLoad=true, currentRestId=null, currentRestaurant=null;
+let audioCtx=null, titleTimer=null; const BASE_TITLE=document.title;
+let soundMuted=false; try{soundMuted=localStorage.getItem('pw_rest_sound_muted')==='1'}catch(e){}
+function unlockAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ if(!audioCtx)audioCtx=new AC(); if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio); document.addEventListener('keydown',unlockAudio);
+function beep(){if(soundMuted)return; unlockAudio(); if(!audioCtx)return;
+ try{const t0=audioCtx.currentTime;
+  [880,1318].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+   o.type='sine';o.frequency.value=f;const st=t0+i*0.22;
+   g.gain.setValueAtTime(0.0001,st);g.gain.exponentialRampToValueAtTime(0.35,st+0.03);
+   g.gain.exponentialRampToValueAtTime(0.0001,st+0.2);
+   o.connect(g);g.connect(audioCtx.destination);o.start(st);o.stop(st+0.22)})}catch(e){}}
+function updateAlertButtons(){const sb=$('soundBtn'),nb=$('notifBtn'); if(!sb||!nb)return;
+ sb.textContent=soundMuted?'🔇 Sound band hai — ON karo':'🔊 Sound ON hai — band karo';
+ sb.classList.toggle('on',!soundMuted);
+ if(!('Notification' in window)){nb.textContent='🔔 Notification is browser me nahi hai';nb.disabled=true}
+ else if(Notification.permission==='granted'){nb.textContent='🔔 Notification ON hai ✓';nb.classList.add('on')}
+ else if(Notification.permission==='denied'){nb.textContent='🔔 Notification band hai — browser settings se Allow karo';nb.classList.remove('on')}
+ else{nb.textContent='🔔 Notification ON karo';nb.classList.remove('on')}}
+function toggleSound(){soundMuted=!soundMuted;
+ try{localStorage.setItem('pw_rest_sound_muted',soundMuted?'1':'0')}catch(e){}
+ updateAlertButtons(); if(!soundMuted)beep()}
+async function requestNotifications(){unlockAudio();
+ if(!('Notification' in window)){alert('Is browser me notification support nahi hai 😅 Sound aur banner phir bhi chalega.');return}
+ try{const p=await Notification.requestPermission();updateAlertButtons();
+  if(p==='granted')new Notification('🔔 Parcelwalaa notification ON hai',{body:'Naya order aayega to yaha alert milega.'});
+  else if(p==='denied')alert('Notification band hai 🙏 Browser settings me is site ke liye notification Allow karo.')}catch(e){updateAlertButtons()}}
+function stopTitleFlash(){if(titleTimer){clearInterval(titleTimer);titleTimer=null}document.title=BASE_TITLE}
+function dismissAlert(){$('newOrderBanner').classList.remove('show');stopTitleFlash()}
+function fireNewOrderAlert(count,newOnes){beep();
+ $('newOrderCount').textContent=count;
+ $('newOrderBanner').classList.add('show');
+ stopTitleFlash(); let flip=false;
+ titleTimer=setInterval(()=>{flip=!flip;document.title=flip?('🔔 ('+count+') Naya order! — Parcelwalaa'):BASE_TITLE},900);
+ try{if('Notification' in window&&Notification.permission==='granted')
+  new Notification('🔔 Naya order aaya hai!',{body:newOnes.map(o=>'Order #'+o.id+' · ₹'+(o.total||0)).join(', ')})}catch(e){}}
+function checkNewOrders(orders){const placed=(orders||[]).filter(o=>o.status==='placed');
+ $('placedBadge').textContent=placed.length;
+ if(firstOrderLoad){placed.forEach(o=>seenPlacedIds.add(o.id));firstOrderLoad=false;return}
+ const newOnes=placed.filter(o=>!seenPlacedIds.has(o.id));
+ placed.forEach(o=>seenPlacedIds.add(o.id));
+ if(newOnes.length)fireNewOrderAlert(placed.length,newOnes);
+ else if(!placed.length)dismissAlert()}
+// ---- Busy mode ----
+function renderBusy(r){const busy=!!(r&&r.is_busy);const b=$('busyBtn');if(!b)return;
+ b.className='busybtn '+(busy?'on':'off');
+ b.textContent=busy?'🟠 Busy ON hai — Busy OFF karne ke liye dabao':'⚪ Busy OFF hai — Busy ON karne ke liye dabao';
+ $('busyNote').textContent=busy?'🟠 Abhi customer ko restaurant busy dikh raha hai. Orders phir bhi yaha aayenge.'
+  :'Busy ON karoge to customer ko restaurant busy dikhega.'}
+async function toggleBusy(){unlockAudio();
+ try{const j=await api('/api/restaurant/toggle-busy',{method:'POST'});
+  if(j.restaurant){currentRestaurant=j.restaurant;renderBusy(j.restaurant)}
+  else if(currentRestaurant){currentRestaurant.is_busy=!currentRestaurant.is_busy;renderBusy(currentRestaurant)}}
+ catch(e){alert('Busy mode badal nahi paya: '+e.message)}}
+// ---- Kamai (earnings) ----
+const fmtRs=v=>'₹'+Math.round(+v||0).toLocaleString('en-IN');
+function renderEarnings(d){const t=(d&&d.today)||{},w=(d&&d.last7)||{};
+ $('earnTodayRev').textContent=fmtRs(t.revenue);$('earnTodayOrders').textContent=+t.orders||0;
+ $('earnTodayAvg').textContent=fmtRs(t.avg_order!=null?t.avg_order:((+t.orders)?(+t.revenue||0)/(+t.orders):0));
+ $('earn7Rev').textContent=fmtRs(w.revenue);$('earn7Orders').textContent=+w.orders||0;
+ $('earn7Avg').textContent=fmtRs(w.avg_order!=null?w.avg_order:((+w.orders)?(+w.revenue||0)/(+w.orders):0))}
+function earningsFromOrders(orders){const now=new Date(),dayMs=86400000;
+ const ok=(orders||[]).filter(o=>o.status!=='rejected'&&o.status!=='cancelled');
+ const when=o=>{const v=o.created_at||o.createdAt||o.date;const d=v?new Date(v):null;
+  return d&&!isNaN(d)?d:null};
+ const sum=list=>({revenue:list.reduce((a,o)=>a+(+o.total||0),0),orders:list.length});
+ const today=sum(ok.filter(o=>{const d=when(o);return !d||d.toDateString()===now.toDateString()}));
+ const last7=sum(ok.filter(o=>{const d=when(o);return !d||(now-d)<7*dayMs}));
+ return{today,last7}}
+let lastEarnFetch=0,lastOrdersCache=[];
+async function loadEarnings(orders,force){if(orders)lastOrdersCache=orders;
+ if(!force&&Date.now()-lastEarnFetch<15000)return; lastEarnFetch=Date.now();
+ try{renderEarnings(await api('/api/restaurant/earnings'))}
+ catch(e){renderEarnings(earningsFromOrders(lastOrdersCache))}}
 async function login(){try{const j=await api('/api/restaurant/login',{method:'POST',body:JSON.stringify({restaurantId:+$('rid').value,pin:$('pin').value})});token=j.token;localStorage.setItem('pw_rest_token',token);show(j.restaurant)}catch(e){$('err').textContent=e.message}}
 function logout(){token='';localStorage.removeItem('pw_rest_token');location.reload()}
-async function show(r){$('login').style.display='none';$('panel').style.display='block';$('logout').style.display='block';
+async function show(r){if(r&&r.id!==currentRestId){currentRestId=r.id;seenPlacedIds=new Set();firstOrderLoad=true;dismissAlert()}
+ currentRestaurant=r;$('login').style.display='none';$('panel').style.display='block';$('logout').style.display='block';
  $('remoji').textContent=r.emoji||'🍽️';$('rname').textContent=r.name;
  $('rmeta').innerHTML=r.cuisines+' · <span class="rating">★ '+r.rating+'</span>';
  $('openBtn').textContent=r.is_open?'🟢 Restaurant Open hai — Band karne ke liye dabao':'🔴 Restaurant Band hai — Kholne ke liye dabao';
  $('openBtn').className='openbtn '+(r.is_open?'on':'off');
- loadOrders();loadMenu()}
-async function loadOrders(){try{const{orders}=await api('/api/restaurant/orders');
+ renderBusy(r);updateAlertButtons();
+ loadOrders(true);loadMenu()}
+async function loadOrders(forceEarn){try{const{orders}=await api('/api/restaurant/orders');checkNewOrders(orders);loadEarnings(orders,forceEarn);
  $('stNew').textContent=orders.filter(o=>o.status==='placed').length;
  $('stPrep').textContent=orders.filter(o=>o.status==='accepted'||o.status==='preparing').length;
  $('stReady').textContent=orders.filter(o=>o.status==='ready').length;
