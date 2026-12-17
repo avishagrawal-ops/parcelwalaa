@@ -287,6 +287,30 @@ html[data-theme=light] .copybox{background:#fffaf4}
 .couriersteps{margin:12px 0 0 20px;line-height:1.75;font-size:14.5px;color:var(--text)}
 .couriergrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 @media(max-width:520px){.couriergrid{grid-template-columns:1fr}}
+
+/* ---- Admin tabs slide fix (phone + desktop) ---- */
+body{overflow-x:clip}
+.wrap,main,#dash,.tabpane{min-width:0;max-width:100%}
+.tabswrap{position:sticky;top:67px;z-index:900;display:flex;align-items:center;gap:6px;background:rgba(16,16,19,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin:0 -2px;padding:0 2px}
+html[data-theme=light] .tabswrap{background:rgba(255,248,241,.92)}
+.tabs{position:static;flex:1 1 auto;min-width:0;width:100%;overflow-x:auto!important;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding-inline:10px;overscroll-behavior-x:contain;touch-action:pan-x pan-y;cursor:grab;scrollbar-width:none;-ms-overflow-style:none;background:transparent;backdrop-filter:none}
+.tabs::-webkit-scrollbar{display:none;width:0;height:0}
+.tabs.dragging{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto}
+.tabbtn{scroll-snap-align:start;white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;touch-action:pan-x pan-y}
+.tabarrow{flex:0 0 auto;width:36px;height:44px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:24px;line-height:1;font-weight:900;display:grid;place-items:center;padding:0}
+.tabarrow:active{transform:scale(.94)}
+.tabarrow.off{opacity:.28;pointer-events:none}
+html[data-theme=light] .tabarrow{background:#fff;border-color:#e5d3bf}
+.tabhint{font-size:11.5px;color:var(--muted);font-weight:800;text-align:center;margin:-2px 0 8px;letter-spacing:.3px}
+/* Wide content kabhi page ko side me na dhakele */
+.card,.minicard,.ordercard,.enqcard,.livecard{min-width:0;overflow-wrap:anywhere}
+img{max-width:100%}
+table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+pre,code{max-width:100%;overflow-x:auto}
+.kv b{min-width:0;overflow-wrap:anywhere}
+.chart{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chart::-webkit-scrollbar{display:none}
+@media(max-width:560px){.tabarrow{width:32px;height:42px}.tabs{gap:7px;padding:10px 2px}.tabbtn{padding:12px 15px;font-size:14px}}
 </style></head><body>
 <div id="loadbar"></div>
 <div class="wrap">
@@ -303,7 +327,8 @@ html[data-theme=light] .copybox{background:#fffaf4}
 <p id="out" class="err"></p></div></div>
 
 <div id="dash" style="display:none">
-<nav class="tabs" id="tabs">
+<div class="tabswrap"><button type="button" class="tabarrow" id="tabsPrev" aria-label="Tabs peeche slide karo" onclick="slideTabs(-1)">‹</button>
+<nav class="tabs" id="tabs" tabindex="0" aria-label="Admin sections, side me slide karo">
 <button class="tabbtn active" data-tab="dashboard" onclick="showTab('dashboard')">📊 Dashboard</button>
 <button class="tabbtn" data-tab="orders" onclick="showTab('orders')">🧾 Orders<span class="livecount" id="ordersLiveCount" style="display:none">0</span></button>
 <button class="tabbtn" data-tab="restaurants" onclick="showTab('restaurants')">🍽️ Restaurants</button>
@@ -315,6 +340,8 @@ html[data-theme=light] .copybox{background:#fffaf4}
 <button class="tabbtn" data-tab="cities" onclick="showTab('cities')">🏙️ Cities</button>
 <button class="tabbtn" data-tab="settings" onclick="showTab('settings')">⚙️ Settings</button>
 </nav>
+<button type="button" class="tabarrow" id="tabsNext" aria-label="Tabs aage slide karo" onclick="slideTabs(1)">›</button></div>
+<div class="tabhint">← tabs ko side me slide karo →</div>
 
 <section class="tabpane active" id="tab-dashboard">
 <div id="newOrderBanner" onclick="dismissNewOrder();showTab('orders');setOrderFilter('live')"></div>
@@ -525,10 +552,45 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  b.classList.add('busy');b.setAttribute('aria-busy','true');
  const done=()=>{if(!pendingFetches){b.classList.remove('busy');b.removeAttribute('aria-busy')}else setTimeout(done,300)};
  setTimeout(done,450)},true);
+function centerActiveTab(){const t=$('tabs'),b=t&&t.querySelector('.tabbtn.active');if(!t||!b)return;
+ const left=b.offsetLeft-(t.clientWidth-b.offsetWidth)/2;
+ t.scrollTo({left:Math.max(0,left),behavior:'smooth'});setTimeout(updateTabArrows,380)}
 function showTab(tab){currentTab=tab;
  document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active',p.id==='tab-'+tab));
+ centerActiveTab();
  window.scrollTo({top:0,behavior:'smooth'})}
+function slideTabs(dir){const t=$('tabs');if(!t)return;
+ t.scrollBy({left:dir*Math.max(220,t.clientWidth*.75),behavior:'smooth'});setTimeout(updateTabArrows,380)}
+function updateTabArrows(){const t=$('tabs'),p=$('tabsPrev'),n=$('tabsNext');if(!t||!p||!n)return;
+ const max=t.scrollWidth-t.clientWidth;
+ p.classList.toggle('off',t.scrollLeft<=4);
+ n.classList.toggle('off',max<=4||t.scrollLeft>=max-4)}
+(function initTabsSlide(){const t=$('tabs');if(!t)return;
+ let down=false,dragged=false,startX=0,startLeft=0,suppressClickUntil=0;
+ t.addEventListener('scroll',updateTabArrows,{passive:true});
+ window.addEventListener('resize',updateTabArrows);
+ t.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();slideTabs(1)}
+  if(e.key==='ArrowLeft'){e.preventDefault();slideTabs(-1)}});
+ /* Desktop mouse drag-to-scroll; phone par native touch slide chalta hai */
+ t.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;
+  down=true;dragged=false;startX=e.clientX;startLeft=t.scrollLeft});
+ t.addEventListener('pointermove',e=>{if(!down||e.pointerType!=='mouse')return;
+  const dx=e.clientX-startX;
+  if(Math.abs(dx)>5){dragged=true;t.classList.add('dragging');
+   try{t.setPointerCapture(e.pointerId)}catch(_){}}
+  if(dragged){e.preventDefault();t.scrollLeft=startLeft-dx}});
+ const endDrag=()=>{if(dragged)suppressClickUntil=Date.now()+250;
+  down=false;dragged=false;t.classList.remove('dragging');updateTabArrows()};
+ t.addEventListener('pointerup',endDrag);t.addEventListener('pointercancel',endDrag);
+ t.addEventListener('click',e=>{if(Date.now()<suppressClickUntil){
+  e.preventDefault();e.stopPropagation()}},true);
+ /* Mouse wheel se bhi side slide (desktop) */
+ t.addEventListener('wheel',e=>{const max=t.scrollWidth-t.clientWidth;if(max<=0)return;
+  const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(!d)return;
+  if((d>0&&t.scrollLeft<max-1)||(d<0&&t.scrollLeft>1)){
+   e.preventDefault();t.scrollLeft+=d}},{passive:false});
+ requestAnimationFrame(updateTabArrows);setTimeout(updateTabArrows,600)})();
 function logout(){key='';sessionStorage.removeItem('pw_admin_key');$('k').value='';dismissNewOrder();
  $('dash').style.display='none';$('loginbox').style.display='block';$('logoutBtn').style.display='none';
  $('dbpill').style.display='none';toast('Logout ho gaya 👋')}
@@ -540,6 +602,7 @@ async function loadAll(){key=$('k').value.trim();
   const s=await api('/api/admin/stats');DATA.stats=s;
   sessionStorage.setItem('pw_admin_key',key);
   $('out').textContent='';$('loginbox').style.display='none';$('dash').style.display='block';
+  requestAnimationFrame(()=>{updateTabArrows();centerActiveTab()});
   $('logoutBtn').style.display='inline-block';
   $('dbpill').style.display='inline-block';$('dbpill').textContent='🟢 '+s.database;
   renderStats();noteLiveOrders(s.live_orders||[],true);
