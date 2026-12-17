@@ -29,8 +29,8 @@ Har status customer ki live tracking me apne aap dikhta hai, rider assign hote h
 - Rider: ID 1 Ramesh Kumar (Indore) PIN `1111` · ID 2 Suresh Yadav (Indore) PIN `2222` ·
   ID 3 Amit Singh (Indore) PIN `3333` · ID 4 Vikram Patel (Bhopal demo) PIN `4444`
   (Rider ko har delivered order par ₹30 kamai dikhti hai. Rider ko sirf apni city ki deliveries dikhti hain.)
-- City admin (`/city-admin`): Indore PIN `1234` · Bhopal PIN `2222` · Jaipur PIN `3333` ·
-  Ujjain PIN `4444` · Dewas PIN `5555` — **ye demo PIN hain, franchise dene se pehle badalne hain**
+- City admin (`/city-admin`): Indore PIN `1234` · Bhopal PIN `2222` · Gwalior PIN `3333` ·
+  Ujjain PIN `4444` · Dewas PIN `5555` · Jabalpur PIN `6666` — **ye demo PIN hain, franchise dene se pehle badalne hain**
   (env var se badlo: `CITY_ADMIN_PIN_INDORE`, `CITY_ADMIN_PIN_BHOPAL`, aise hi har city).
 - Admin: `ADMIN_KEY` environment variable. Agar set nahi kiya to default `parcel-admin-change-me` hai —
   **deploy par apna strong ADMIN_KEY zaroor set karna.**
@@ -47,15 +47,18 @@ apni city ke restaurants, riders aur orders sambhalta hai.
 |---|---|---|
 | Indore (MP) | 🟢 Live | — (10 restaurants) |
 | Bhopal (MP) | 🟢 Live (demo) | — (3 demo restaurants: MP Nagar, Arera Colony, Kolar Road) |
-| Jaipur (Rajasthan) | 🟠 Jald aa raha hai | ✅ Available |
+| Gwalior (MP) | 🟠 Jald aa raha hai | ✅ Available |
+| Jabalpur (MP) | 🟠 Jald aa raha hai | ✅ Available |
 | Ujjain (MP) | 🟠 Jald aa raha hai | ✅ Available |
 | Dewas (MP) | 🟠 Jald aa raha hai | ✅ Available |
 
 **Model (franchise page `/franchise` par public pitch hai):**
-- Franchise form me **poore India ki 300+ cities** hain (20 states, state-wise) —
-  `GET /api/franchise-cities` se aati hain. Order sirf upar wali 5 cities se hota hai,
-  baki sab franchise ke liye khuli hain (customer app ke city picker me bhi search karke
-  apni city ki franchise enquiry bhej sakte ho)
+- Franchise form me **sirf Madhya Pradesh ki 128 launch-worthy cities** hain —
+  badi/medium cities + saare 55 district HQ + Tier-3 kasbe (25k+ / nagar palika) —
+  `GET /api/franchise-cities` se aati hain. Order sirf Indore/Bhopal (live) se hota hai,
+  Gwalior/Jabalpur/Ujjain/Dewas jald aa rahe hain, baki MP cities franchise ke liye khuli
+  hain (customer app ke city picker me bhi search karke apni MP city ki franchise
+  enquiry bhej sakte ho). List me na ho to MP city ka naam khud likh sakte ho.
 - **Dynamic pricing — city ke tier ke hisaab se investment + royalty badalta hai:**
   Metro / Badi City **₹2 – ₹5 Lakh** (royalty 5%) · Medium City **₹1 – ₹2 Lakh** (4%) ·
   Chhoti City **₹50,000 – ₹1 Lakh** (3%)

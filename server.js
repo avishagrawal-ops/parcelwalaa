@@ -163,7 +163,8 @@ function notifyOrder(order, event) {
 const CITIES = [
   { id: 'indore', name: 'Indore', state: 'MP', status: 'live', lat: 22.7196, lng: 75.8577, franchise_available: false },
   { id: 'bhopal', name: 'Bhopal', state: 'MP', status: 'live', lat: 23.2599, lng: 77.4126, franchise_available: false },
-  { id: 'jaipur', name: 'Jaipur', state: 'Rajasthan', status: 'coming_soon', lat: 26.9124, lng: 75.7873, franchise_available: true },
+  { id: 'gwalior', name: 'Gwalior', state: 'MP', status: 'coming_soon', lat: 26.2183, lng: 78.1828, franchise_available: true },
+  { id: 'jabalpur', name: 'Jabalpur', state: 'MP', status: 'coming_soon', lat: 23.1815, lng: 79.9864, franchise_available: true },
   { id: 'ujjain', name: 'Ujjain', state: 'MP', status: 'coming_soon', lat: 23.1765, lng: 75.7885, franchise_available: true },
   { id: 'dewas', name: 'Dewas', state: 'MP', status: 'coming_soon', lat: 22.9676, lng: 76.0534, franchise_available: true },
 ];
@@ -175,8 +176,9 @@ function normalizeCity(v) {
   const c = CITIES.find(x => x.id === q || x.name.toLowerCase() === q);
   return c ? c.id : null;
 }
-// ---------- Franchise city catalog (saari major Indian cities, state-wise) ----------
-// Ordering cities upar wale CITIES (sirf 5) hi hain — ye catalog sirf franchise
+// ---------- Franchise city catalog (sirf Madhya Pradesh ki launch-worthy cities) ----------
+// 128 MP cities: badi/medium cities + saare district HQ + Tier-3 kasbe (25k+ / nagar palika).
+// Ordering cities upar wale CITIES (sirf 6) hi hain — ye catalog sirf franchise
 // pitch/enquiry ke liye hai. Tier ke hisaab se investment + royalty badalta hai:
 // metro ₹2-5 Lakh/5%, medium ₹1-2 Lakh/4%, small ₹50k-1 Lakh/3%.
 const FRANCHISE_TIERS = {
@@ -185,113 +187,39 @@ const FRANCHISE_TIERS = {
   small:  { tier_label: 'Chhoti City',       royalty_percent: 3, investment: { min: 50000,  max: 100000, label: '₹50,000 – ₹1 Lakh' } },
 };
 // [state, { metro: [...], medium: [...], small: [...] }] — naam se slug id banta hai.
-// Noida/Ghaziabad/Gurugram/Faridabad sirf Delhi NCR me hain (UP/Haryana me dobara nahi).
-// Aurangabad do jagah hai, isliye naam me (MH)/(Bihar) likha hai — id bhi alag banti hai.
+// Sirf MP hai (Avish: "city sirf mp ki or sari jo launch hone lyak h" + Tier-3 bhi).
+// Tier size par hai: metro = Indore/Bhopal/Jabalpur/Gwalior, medium = 2 lakh+ wali,
+// small/Tier-3 = district HQ aur 25k+ kasbe (₹50k–1 Lakh pricing).
 const FRANCHISE_CITY_DATA = [
   ['Madhya Pradesh', {
     metro: ['Indore', 'Bhopal', 'Jabalpur', 'Gwalior'],
-    medium: ['Rewa', 'Satna', 'Sagar', 'Ratlam', 'Singrauli', 'Katni'],
-    small: ['Ujjain', 'Dewas', 'Khandwa', 'Neemuch', 'Mandsaur', 'Chhindwara', 'Betul', 'Vidisha', 'Guna', 'Shivpuri', 'Morena', 'Narmadapuram', 'Sehore', 'Damoh', 'Chhatarpur', 'Balaghat', 'Shahdol', 'Burhanpur'],
-  }],
-  ['Maharashtra', {
-    metro: ['Mumbai', 'Pune', 'Nagpur', 'Thane', 'Navi Mumbai', 'Nashik', 'Aurangabad (MH)'],
-    medium: ['Solapur', 'Kolhapur', 'Amravati', 'Nanded', 'Sangli', 'Malegaon', 'Jalgaon', 'Akola', 'Latur', 'Dhule', 'Ahmednagar', 'Chandrapur'],
-    small: ['Satara', 'Beed', 'Yavatmal', 'Wardha', 'Gondia', 'Ratnagiri', 'Palghar', 'Baramati', 'Karad', 'Washim', 'Hingoli', 'Buldhana'],
-  }],
-  ['Uttar Pradesh', {
-    metro: ['Lucknow', 'Kanpur', 'Agra', 'Varanasi', 'Prayagraj', 'Meerut'],
-    medium: ['Bareilly', 'Aligarh', 'Moradabad', 'Saharanpur', 'Gorakhpur', 'Jhansi', 'Muzaffarnagar', 'Mathura', 'Ayodhya', 'Firozabad', 'Rampur', 'Shahjahanpur'],
-    small: ['Sultanpur', 'Rae Bareli', 'Sitapur', 'Hardoi', 'Lakhimpur', 'Bahraich', 'Azamgarh', 'Jaunpur', 'Mirzapur', 'Etawah', 'Etah', 'Budaun', 'Sambhal', 'Amroha', 'Bijnor', 'Bulandshahr', 'Hathras'],
-  }],
-  ['Rajasthan', {
-    metro: ['Jaipur', 'Jodhpur', 'Kota'],
-    medium: ['Udaipur', 'Ajmer', 'Bikaner', 'Alwar', 'Bharatpur', 'Bhilwara'],
-    small: ['Sikar', 'Pali', 'Sri Ganganagar', 'Hanumangarh', 'Jhunjhunu', 'Nagaur', 'Tonk', 'Kishangarh', 'Beawar', 'Barmer', 'Jaisalmer', 'Chittorgarh'],
-  }],
-  ['Gujarat', {
-    metro: ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot'],
-    medium: ['Bhavnagar', 'Jamnagar', 'Gandhinagar', 'Junagadh', 'Anand', 'Nadiad'],
-    small: ['Bharuch', 'Navsari', 'Valsad', 'Vapi', 'Mehsana', 'Surendranagar', 'Morbi', 'Porbandar', 'Godhra', 'Palanpur', 'Bhuj'],
-  }],
-  ['Delhi NCR', {
-    metro: ['Delhi', 'Noida', 'Greater Noida', 'Ghaziabad', 'Gurugram', 'Faridabad'],
-    medium: ['Sonipat', 'Bahadurgarh', 'Manesar'],
-    small: [],
-  }],
-  ['Karnataka', {
-    metro: ['Bengaluru'],
-    medium: ['Hubballi-Dharwad', 'Mysuru', 'Mangaluru', 'Belagavi', 'Kalaburagi', 'Davanagere', 'Ballari', 'Vijayapura', 'Shivamogga'],
-    small: ['Tumakuru', 'Raichur', 'Bidar', 'Hassan', 'Udupi', 'Chikkamagaluru', 'Mandya', 'Kolar'],
-  }],
-  ['Tamil Nadu', {
-    metro: ['Chennai', 'Coimbatore', 'Madurai', 'Tiruchirappalli'],
-    medium: ['Salem', 'Tiruppur', 'Erode', 'Vellore', 'Thoothukudi', 'Tirunelveli', 'Thanjavur', 'Dindigul'],
-    small: ['Kanchipuram', 'Karur', 'Cuddalore', 'Kumbakonam', 'Nagercoil', 'Hosur', 'Pollachi', 'Rajapalayam'],
-  }],
-  ['West Bengal', {
-    metro: ['Kolkata', 'Howrah'],
-    medium: ['Durgapur', 'Asansol', 'Siliguri', 'Bardhaman', 'Malda', 'Baharampur'],
-    small: ['Kharagpur', 'Haldia', 'Raiganj', 'Krishnanagar', 'Medinipur', 'Jalpaiguri', 'Darjeeling', 'Bankura'],
-  }],
-  ['Punjab', {
-    metro: ['Ludhiana', 'Amritsar'],
-    medium: ['Jalandhar', 'Patiala', 'Bathinda', 'Mohali'],
-    small: ['Hoshiarpur', 'Pathankot', 'Moga', 'Batala', 'Abohar', 'Khanna', 'Phagwara', 'Sangrur', 'Barnala', 'Ferozepur', 'Kapurthala'],
-  }],
-  ['Haryana', {
-    metro: [],
-    medium: ['Rohtak', 'Hisar', 'Panipat', 'Ambala', 'Yamunanagar', 'Karnal', 'Panchkula'],
-    small: ['Kurukshetra', 'Sirsa', 'Bhiwani', 'Rewari', 'Jind', 'Kaithal', 'Palwal', 'Narnaul', 'Fatehabad'],
-  }],
-  ['Bihar', {
-    metro: ['Patna'],
-    medium: ['Gaya', 'Bhagalpur', 'Muzaffarpur', 'Purnia', 'Darbhanga', 'Bihar Sharif', 'Arrah', 'Begusarai', 'Katihar'],
-    small: ['Munger', 'Chapra', 'Saharsa', 'Hajipur', 'Dehri', 'Siwan', 'Motihari', 'Bettiah', 'Kishanganj', 'Aurangabad (Bihar)'],
-  }],
-  ['Chhattisgarh', {
-    metro: [],
-    medium: ['Raipur', 'Bhilai', 'Bilaspur', 'Korba', 'Durg', 'Rajnandgaon'],
-    small: ['Raigarh', 'Jagdalpur', 'Ambikapur', 'Dhamtari', 'Mahasamund', 'Kawardha'],
-  }],
-  ['Uttarakhand', {
-    metro: [],
-    medium: ['Dehradun', 'Haridwar', 'Haldwani', 'Roorkee', 'Rudrapur', 'Kashipur'],
-    small: ['Rishikesh', 'Kotdwar', 'Pithoragarh', 'Almora', 'Nainital', 'Srinagar (Uttarakhand)', 'Mussoorie'],
-  }],
-  ['Kerala', {
-    metro: [],
-    medium: ['Thiruvananthapuram', 'Kochi', 'Kozhikode', 'Thrissur', 'Kollam', 'Kannur'],
-    small: ['Palakkad', 'Alappuzha', 'Malappuram', 'Kottayam', 'Kasaragod', 'Pathanamthitta', 'Thodupuzha', 'Kalpetta'],
-  }],
-  ['Telangana', {
-    metro: ['Hyderabad'],
-    medium: ['Warangal', 'Nizamabad', 'Karimnagar', 'Khammam', 'Ramagundam', 'Mahbubnagar'],
-    small: ['Nalgonda', 'Adilabad', 'Suryapet', 'Siddipet', 'Miryalaguda', 'Jagtial', 'Mancherial'],
-  }],
-  ['Andhra Pradesh', {
-    metro: ['Visakhapatnam', 'Vijayawada'],
-    medium: ['Guntur', 'Nellore', 'Kurnool', 'Rajahmundry', 'Kadapa', 'Tirupati', 'Anantapur', 'Eluru'],
-    small: ['Ongole', 'Chittoor', 'Machilipatnam', 'Vizianagaram', 'Srikakulam', 'Amalapuram'],
-  }],
-  ['Odisha', {
-    metro: [],
-    medium: ['Bhubaneswar', 'Cuttack', 'Rourkela', 'Berhampur', 'Sambalpur'],
-    small: ['Puri', 'Balasore', 'Bhadrak', 'Baripada', 'Jharsuguda', 'Jeypore', 'Angul', 'Dhenkanal'],
-  }],
-  ['Assam', {
-    metro: [],
-    medium: ['Guwahati', 'Dibrugarh', 'Silchar', 'Jorhat'],
-    small: ['Nagaon', 'Tinsukia', 'Tezpur', 'Bongaigaon', 'Dhubri', 'Diphu'],
-  }],
-  ['Jharkhand', {
-    metro: [],
-    medium: ['Ranchi', 'Jamshedpur', 'Dhanbad', 'Bokaro', 'Deoghar'],
-    small: ['Hazaribagh', 'Giridih', 'Ramgarh', 'Medininagar', 'Chas', 'Adityapur', 'Chaibasa', 'Dumka'],
+    medium: ['Ujjain', 'Sagar', 'Dewas', 'Satna', 'Ratlam', 'Rewa', 'Singrauli', 'Katni', 'Burhanpur', 'Khandwa', 'Morena', 'Bhind', 'Chhindwara', 'Guna'],
+    small: [
+    'Shivpuri', 'Vidisha', 'Chhatarpur', 'Damoh', 'Mandsaur', 'Khargone',
+    'Neemuch', 'Pithampur', 'Narmadapuram', 'Itarsi', 'Betul', 'Seoni',
+    'Datia', 'Nagda', 'Dhar', 'Sidhi', 'Balaghat', 'Ashoknagar',
+    'Tikamgarh', 'Shahdol', 'Sehore', 'Rajgarh', 'Shajapur', 'Raisen',
+    'Harda', 'Narsinghpur', 'Mandla', 'Panna', 'Barwani', 'Sendhwa',
+    'Jaora', 'Shujalpur', 'Biaora', 'Ganj Basoda', 'Bina', 'Khurai',
+    'Pipariya', 'Gadarwara', 'Ashta', 'Sarangpur', 'Raghogarh', 'Mungaoli',
+    'Chanderi', 'Sheopur', 'Ambah', 'Sabalgarh', 'Dabra', 'Maihar',
+    'Anuppur', 'Burhar', 'Umaria', 'Khajuraho', 'Hatta', 'Sironj',
+    'Obedullaganj', 'Budhni', 'Dr. Ambedkar Nagar (Mhow)', 'Sanawad', 'Alirajpur', 'Jhabua',
+    'Agar Malwa', 'Dindori', 'Mauganj', 'Niwari', 'Pandhurna', 'Tarana',
+    'Badnagar', 'Khachrod', 'Sanwer', 'Berasia', 'Bareli', 'Begumganj',
+    'Ichhawar', 'Sohagpur', 'Pachmarhi', 'Multai', 'Sarni', 'Waraseoni',
+    'Lakhnadon', 'Sausar', 'Parasia', 'Sihora', 'Kareli', 'Nagod',
+    'Kotma', 'Dhanpuri', 'Nowgong', 'Jatara', 'Orchha', 'Rehli',
+    'Isagarh', 'Karera', 'Joura', 'Mehgaon', 'Lahar', 'Gohad',
+    'Sailana', 'Manasa', 'Kukshi', 'Manawar', 'Petlawad', 'Rajpur',
+    'Kasrawad', 'Barwaha', 'Maheshwar', 'Nepanagar', 'Khilchipur', 'Narsinghgarh',
+    'Pachore', 'Susner',
+    ],
   }],
 ];
 const franchiseSlug = v => String(v || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-// Sirf ye 5 ordering cities catalog me alag status rakhti hain; baki sab franchise ke liye khuli hain.
-const FRANCHISE_STATUS_OVERRIDE = { indore: 'live', bhopal: 'live', jaipur: 'coming_soon', ujjain: 'coming_soon', dewas: 'coming_soon' };
+// Sirf ye 6 ordering cities catalog me alag status rakhti hain; baki sab franchise ke liye khuli hain.
+const FRANCHISE_STATUS_OVERRIDE = { indore: 'live', bhopal: 'live', gwalior: 'coming_soon', jabalpur: 'coming_soon', ujjain: 'coming_soon', dewas: 'coming_soon' };
 const FRANCHISE_STATES = FRANCHISE_CITY_DATA.map(([state, tiers]) => ({
   state,
   cities: ['metro', 'medium', 'small'].flatMap(tier => (tiers[tier] || []).map(name => {
@@ -304,7 +232,7 @@ const FRANCHISE_STATES = FRANCHISE_CITY_DATA.map(([state, tiers]) => ({
   })),
 }));
 const FRANCHISE_CITIES = FRANCHISE_STATES.flatMap(g => g.cities);
-// id ('surat'), slug ('greater-noida') ya pura naam ('Greater Noida') — teeno chalega.
+// id ('gwalior'), slug ('ganj-basoda') ya pura naam ('Ganj Basoda') — teeno chalega.
 function franchiseCityByIdOrName(v) {
   const q = franchiseSlug(v);
   if (!q) return null;
@@ -397,7 +325,7 @@ let franchiseEnquiries = []; let enquirySeq = 0; // memory copy; DATABASE_URL ha
 const cityAdminSessions = new Map(); // token -> cityId (city admin sirf apni city dekh sakta hai)
 // ⚠️ DEMO PINs — franchise bechne se pehle har city ka PIN badalna hai!
 // Env se bhi badal sakte ho: CITY_ADMIN_PIN_INDORE, CITY_ADMIN_PIN_BHOPAL, aise hi har city.
-const CITY_ADMIN_PINS = { indore: '1234', bhopal: '2222', jaipur: '3333', ujjain: '4444', dewas: '5555' };
+const CITY_ADMIN_PINS = { indore: '1234', bhopal: '2222', gwalior: '3333', ujjain: '4444', dewas: '5555', jabalpur: '6666' };
 const cityAdminPin = cityId => process.env['CITY_ADMIN_PIN_' + String(cityId).toUpperCase()] || CITY_ADMIN_PINS[cityId];
 // ---------- Wallet + referral helpers ----------
 const REFERRAL_BONUS = 50;
@@ -547,8 +475,8 @@ function bill(items, couponCode) {
 // ---------- API ----------
 app.get('/health', (req, res) => res.json({ ok: true, app: 'Parcelwalaa', database: dbMode, mail_transport: mailTransportName(), restaurants: RESTAURANTS.length, dishes: DISHES.length, cities: CITIES.length }));
 app.get('/api/cities', (req, res) => res.json({ ok: true, cities: CITIES }));
-// Franchise catalog: saari cities state-wise, tier ke hisaab se investment/royalty ke saath.
-app.get('/api/franchise-cities', (req, res) => res.json({ ok: true, total: FRANCHISE_CITIES.length, states: FRANCHISE_STATES }));
+// Franchise catalog: sirf MP ki 128 launch-worthy cities (Tier-3 samet), tier ke hisaab se investment/royalty.
+app.get('/api/franchise-cities', (req, res) => res.json({ ok: true, total: FRANCHISE_CITIES.length, state: 'Madhya Pradesh', states: FRANCHISE_STATES }));
 app.get('/api/restaurants', (req, res) => {
   const city = normalizeCity(req.query.city); // ?city=bhopal -> sirf Bhopal; city nahi diya -> saare (back-compat)
   const list = city ? RESTAURANTS.filter(r => r.city === city) : RESTAURANTS;
@@ -881,7 +809,7 @@ app.post('/api/franchise-enquiry', async (req, res) => {
     const city_tier = FRANCHISE_TIERS[sentTier] ? sentTier : (catalogCity ? catalogCity.tier : null);
     const city = catalogCity ? catalogCity.id : (normalizeCity(cityRaw) || citySlug);
     const city_name = String(body.city_name || '').trim().slice(0, 80) || (catalogCity ? catalogCity.name : cityRaw);
-    const state = String(body.state || '').trim().slice(0, 60) || (catalogCity ? catalogCity.state : '');
+    const state = (catalogCity ? catalogCity.state : String(body.state || '').trim().slice(0, 60)) || 'Madhya Pradesh'; // franchise sirf MP me hai
     const enquiry = { id: ++enquirySeq, name, phone, city, city_name, state, city_tier,
       budget: String(body.budget || '').trim().slice(0, 60),
       message: String(body.message || '').trim().slice(0, 1000),
