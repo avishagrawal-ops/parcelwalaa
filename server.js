@@ -129,6 +129,7 @@ function orderMailText(order) {
     `Delivery fee: ₹${order.delivery_fee}`,
     `Taxes: ₹${order.taxes}`,
     `Discount: -₹${order.discount}${order.coupon ? ' (coupon: ' + order.coupon + ')' : ''}`,
+    Number(order.wallet_used) > 0 ? `Wallet used: -₹${order.wallet_used}${order.wallet_refunded ? ' (cancel par refund ho gaya)' : ''}` : null,
     `TOTAL: ₹${order.total}`,
     '',
     `Payment: ${order.payment}`,
@@ -157,16 +158,16 @@ function notifyOrder(order, event) {
 
 // ---------- Seed data (existing lab seed se expand kiya) ----------
 const RESTAURANTS = [
-  { id: 1, name: 'Pizza Junction', cuisines: 'Pizza, Italian, Fast Food', rating: 4.6, delivery_mins: 25, distance_km: 2.1, cost_for_two: 299, offer_text: '50% OFF up to ₹120', emoji: '🍕', color: '#ff7a1a', is_open: true, area: 'Vijay Nagar', lat: 22.7533, lng: 75.8937, pin: '1234' },
-  { id: 2, name: 'Biryani House', cuisines: 'Biryani, North Indian, Mughlai', rating: 4.8, delivery_mins: 22, distance_km: 1.8, cost_for_two: 349, offer_text: '40% OFF + Free Delivery', emoji: '🍛', color: '#e65100', is_open: true, area: 'Palasia', lat: 22.7244, lng: 75.8839, pin: '1234' },
-  { id: 3, name: 'Burger Walaa', cuisines: 'Burger, Shakes, Fries', rating: 4.4, delivery_mins: 18, distance_km: 1.2, cost_for_two: 249, offer_text: 'Buy 1 Get 1 Free', emoji: '🍔', color: '#f9a825', is_open: true, area: 'Scheme 54, Vijay Nagar', lat: 22.7469, lng: 75.887, pin: '1234' },
-  { id: 4, name: 'Dragon Wok', cuisines: 'Chinese, Momos, Noodles', rating: 4.5, delivery_mins: 28, distance_km: 3.0, cost_for_two: 399, offer_text: '₹100 OFF above ₹399', emoji: '🥡', color: '#c62828', is_open: true, area: 'Khajrana', lat: 22.729, lng: 75.911, pin: '1234' },
-  { id: 5, name: 'Dosa Plaza', cuisines: 'South Indian, Dosa, Idli', rating: 4.7, delivery_mins: 20, distance_km: 1.5, cost_for_two: 199, offer_text: 'Free Delivery', emoji: '🫓', color: '#2e7d32', is_open: true, area: 'Bhawarkuan', lat: 22.6942, lng: 75.8686, pin: '1234' },
-  { id: 6, name: 'Thali Darbar', cuisines: 'North Indian, Thali, Roti', rating: 4.5, delivery_mins: 30, distance_km: 2.6, cost_for_two: 279, offer_text: '30% OFF up to ₹90', emoji: '🍱', color: '#6a1b9a', is_open: true, area: 'Rajwada', lat: 22.7179, lng: 75.8545, pin: '1234' },
-  { id: 7, name: 'Rolls & Wraps Co.', cuisines: 'Rolls, Kathi, Snacks', rating: 4.3, delivery_mins: 16, distance_km: 0.9, cost_for_two: 179, offer_text: '₹60 OFF above ₹199', emoji: '🌯', color: '#00838f', is_open: true, area: 'Bengali Square', lat: 22.735, lng: 75.913, pin: '1234' },
-  { id: 8, name: 'Sweet Tooth Bakery', cuisines: 'Desserts, Cake, Ice Cream', rating: 4.9, delivery_mins: 24, distance_km: 2.3, cost_for_two: 329, offer_text: 'Free Delivery above ₹249', emoji: '🍰', color: '#ad1457', is_open: true, area: 'Geeta Bhawan', lat: 22.721, lng: 75.879, pin: '1234' },
-  { id: 9, name: 'Healthy Bowl', cuisines: 'Healthy, Salads, Juices', rating: 4.6, delivery_mins: 21, distance_km: 1.9, cost_for_two: 359, offer_text: '20% OFF up to ₹80', emoji: '🥗', color: '#33691e', is_open: true, area: 'AB Road, LIG', lat: 22.7355, lng: 75.8845, pin: '1234' },
-  { id: 10, name: 'Chai Sutta Point', cuisines: 'Chai, Maggi, Snacks', rating: 4.2, delivery_mins: 14, distance_km: 0.7, cost_for_two: 129, offer_text: 'Buy 2 Get 1 Free', emoji: '☕', color: '#4e342e', is_open: true, area: 'Vijay Nagar', lat: 22.751, lng: 75.8955, pin: '1234' },
+  { id: 1, name: 'Pizza Junction', cuisines: 'Pizza, Italian, Fast Food', rating: 4.6, delivery_mins: 25, distance_km: 2.1, cost_for_two: 299, offer_text: '50% OFF up to ₹120', emoji: '🍕', color: '#ff7a1a', is_open: true, is_busy: false, area: 'Vijay Nagar', lat: 22.7533, lng: 75.8937, pin: '1234' },
+  { id: 2, name: 'Biryani House', cuisines: 'Biryani, North Indian, Mughlai', rating: 4.8, delivery_mins: 22, distance_km: 1.8, cost_for_two: 349, offer_text: '40% OFF + Free Delivery', emoji: '🍛', color: '#e65100', is_open: true, is_busy: false, area: 'Palasia', lat: 22.7244, lng: 75.8839, pin: '1234' },
+  { id: 3, name: 'Burger Walaa', cuisines: 'Burger, Shakes, Fries', rating: 4.4, delivery_mins: 18, distance_km: 1.2, cost_for_two: 249, offer_text: 'Buy 1 Get 1 Free', emoji: '🍔', color: '#f9a825', is_open: true, is_busy: false, area: 'Scheme 54, Vijay Nagar', lat: 22.7469, lng: 75.887, pin: '1234' },
+  { id: 4, name: 'Dragon Wok', cuisines: 'Chinese, Momos, Noodles', rating: 4.5, delivery_mins: 28, distance_km: 3.0, cost_for_two: 399, offer_text: '₹100 OFF above ₹399', emoji: '🥡', color: '#c62828', is_open: true, is_busy: false, area: 'Khajrana', lat: 22.729, lng: 75.911, pin: '1234' },
+  { id: 5, name: 'Dosa Plaza', cuisines: 'South Indian, Dosa, Idli', rating: 4.7, delivery_mins: 20, distance_km: 1.5, cost_for_two: 199, offer_text: 'Free Delivery', emoji: '🫓', color: '#2e7d32', is_open: true, is_busy: false, area: 'Bhawarkuan', lat: 22.6942, lng: 75.8686, pin: '1234' },
+  { id: 6, name: 'Thali Darbar', cuisines: 'North Indian, Thali, Roti', rating: 4.5, delivery_mins: 30, distance_km: 2.6, cost_for_two: 279, offer_text: '30% OFF up to ₹90', emoji: '🍱', color: '#6a1b9a', is_open: true, is_busy: false, area: 'Rajwada', lat: 22.7179, lng: 75.8545, pin: '1234' },
+  { id: 7, name: 'Rolls & Wraps Co.', cuisines: 'Rolls, Kathi, Snacks', rating: 4.3, delivery_mins: 16, distance_km: 0.9, cost_for_two: 179, offer_text: '₹60 OFF above ₹199', emoji: '🌯', color: '#00838f', is_open: true, is_busy: false, area: 'Bengali Square', lat: 22.735, lng: 75.913, pin: '1234' },
+  { id: 8, name: 'Sweet Tooth Bakery', cuisines: 'Desserts, Cake, Ice Cream', rating: 4.9, delivery_mins: 24, distance_km: 2.3, cost_for_two: 329, offer_text: 'Free Delivery above ₹249', emoji: '🍰', color: '#ad1457', is_open: true, is_busy: false, area: 'Geeta Bhawan', lat: 22.721, lng: 75.879, pin: '1234' },
+  { id: 9, name: 'Healthy Bowl', cuisines: 'Healthy, Salads, Juices', rating: 4.6, delivery_mins: 21, distance_km: 1.9, cost_for_two: 359, offer_text: '20% OFF up to ₹80', emoji: '🥗', color: '#33691e', is_open: true, is_busy: false, area: 'AB Road, LIG', lat: 22.7355, lng: 75.8845, pin: '1234' },
+  { id: 10, name: 'Chai Sutta Point', cuisines: 'Chai, Maggi, Snacks', rating: 4.2, delivery_mins: 14, distance_km: 0.7, cost_for_two: 129, offer_text: 'Buy 2 Get 1 Free', emoji: '☕', color: '#4e342e', is_open: true, is_busy: false, area: 'Vijay Nagar', lat: 22.751, lng: 75.8955, pin: '1234' },
 ];
 const DISHES = [
   [1,1,'Margherita Pizza','Cheesy classic pizza, fresh basil','Pizza',199,1,1],[2,1,'Paneer Tikka Pizza','Smoky paneer, capsicum, onion','Pizza',299,1,1],
@@ -190,12 +191,13 @@ const DISHES = [
   [34,10,'Masala Chai','Kadak, adrak wali','Chai',39,1,1],[35,10,'Cheese Maggi','Cheesy, masaledar','Snacks',89,1,1],
   [36,10,'Veg Sandwich','Grilled, mint mayo','Snacks',79,1,0],
 ].map(([id, restaurant_id, name, description, category, price, is_veg, is_bestseller]) =>
-  ({ id, restaurant_id, name, description, category, price, is_veg: !!is_veg, is_bestseller: !!is_bestseller, available: true }));
+  ({ id, restaurant_id, name, description, category, price, is_veg: !!is_veg, is_bestseller: !!is_bestseller, available: true,
+    rating: +(4.1 + ((id * 37) % 9) / 10).toFixed(1), rating_count: 40 + ((id * 53) % 460) }));
 
 const RIDERS = [
-  { id: 1, name: 'Ramesh Kumar', phone: '9811111111', vehicle: 'Bike · MP09 AB 1234', pin: '1111' },
-  { id: 2, name: 'Suresh Yadav', phone: '9822222222', vehicle: 'Scooter · MP09 CD 5678', pin: '2222' },
-  { id: 3, name: 'Amit Singh', phone: '9833333333', vehicle: 'Bike · MP09 EF 9012', pin: '3333' },
+  { id: 1, name: 'Ramesh Kumar', phone: '9811111111', vehicle: 'Bike · MP09 AB 1234', is_online: true, pin: '1111' },
+  { id: 2, name: 'Suresh Yadav', phone: '9822222222', vehicle: 'Scooter · MP09 CD 5678', is_online: true, pin: '2222' },
+  { id: 3, name: 'Amit Singh', phone: '9833333333', vehicle: 'Bike · MP09 EF 9012', is_online: true, pin: '3333' },
 ];
 const RIDER_PAY_PER_ORDER = 30;
 const COUPONS = {
@@ -212,7 +214,7 @@ if (process.env.DATABASE_URL) {
     const { Pool } = require('pg');
     pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false } });
     pool.query(`CREATE TABLE IF NOT EXISTS pw_users(phone TEXT PRIMARY KEY, name TEXT, created_at TIMESTAMPTZ DEFAULT now());
-      CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_id INT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_name TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_loc_at TIMESTAMPTZ;`)
+      CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_id INT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_name TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_loc_at TIMESTAMPTZ; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS wallet NUMERIC DEFAULT 0; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referral_code TEXT; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referred_by TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS wallet_used NUMERIC DEFAULT 0;`)
       .then(() => { dbMode = 'PostgreSQL'; console.log('PostgreSQL connected'); })
       .catch(e => { console.error('PG init failed, in-memory fallback:', e.message); pool = null; });
   } catch (e) { console.error('pg load failed:', e.message); pool = null; }
@@ -223,6 +225,71 @@ const otps = new Map();       // phone -> {code, expires, attempts}
 const sessions = new Map();   // token -> phone
 const users = new Map();      // phone -> {phone, name, favourites:Set}
 let orders = []; let orderSeq = 0;
+// ---------- Wallet + referral helpers ----------
+const REFERRAL_BONUS = 50;
+const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
+const referralCodeFor = phone => 'PW' + String(phone || '').replace(/\D/g, '').slice(-6);
+function ensureUser(phone, name) {
+  if (!users.has(phone)) users.set(phone, { phone, name: name || 'Parcelwalaa User', favourites: new Set(), wallet: 0, referral_code: referralCodeFor(phone), referred_by: null });
+  const u = users.get(phone);
+  if (!u.favourites) u.favourites = new Set();
+  if (u.wallet === undefined || u.wallet === null) u.wallet = 0;
+  if (!u.referral_code) u.referral_code = referralCodeFor(phone);
+  if (u.referred_by === undefined) u.referred_by = null;
+  return u;
+}
+async function persistUserWallet(u) {
+  if (!pool || !u) return;
+  try {
+    await pool.query(`INSERT INTO pw_users(phone,name,wallet,referral_code,referred_by) VALUES($1,$2,$3,$4,$5)
+      ON CONFLICT(phone) DO UPDATE SET wallet=EXCLUDED.wallet, referral_code=EXCLUDED.referral_code, referred_by=EXCLUDED.referred_by`,
+      [u.phone, u.name || 'Parcelwalaa User', round2(u.wallet), u.referral_code, u.referred_by || null]);
+  } catch (e) { console.error('wallet persist failed:', e.message); }
+}
+// DB me user hai to wallet/referral wahi se sync karo (restart ke baad bhi balance sahi rahe);
+// DB me nahi hai to current memory values ke saath row bana do. Kabhi throw nahi karta.
+async function syncUserFromDb(u) {
+  if (!pool || !u) return null;
+  try {
+    const r = await pool.query('SELECT phone,name,wallet,referral_code,referred_by FROM pw_users WHERE phone=$1', [u.phone]);
+    if (r.rows.length) {
+      const row = r.rows[0];
+      u.wallet = round2(row.wallet);
+      u.referral_code = row.referral_code || u.referral_code || referralCodeFor(u.phone);
+      u.referred_by = row.referred_by || null;
+      if (row.name && (!u.name || u.name === 'Parcelwalaa User')) u.name = row.name;
+      if (!row.referral_code) await persistUserWallet(u);
+      return row;
+    }
+    await persistUserWallet(u);
+    return null;
+  } catch (e) { console.error('wallet sync failed:', e.message); return null; }
+}
+function refundWalletIfNeeded(order) {
+  const amt = round2(order.wallet_used);
+  if (!(amt > 0) || order.wallet_refunded) return;
+  order.wallet_refunded = true; // pehle flag — double refund kabhi nahi
+  (async () => {
+    let u = users.get(order.phone);
+    if (!u) { u = ensureUser(order.phone); await syncUserFromDb(u); }
+    u.wallet = round2((Number(u.wallet) || 0) + amt);
+    await persistUserWallet(u);
+  })().catch(e => console.error('wallet refund failed:', e.message));
+}
+// ---------- IST date helpers (earnings / stats) ----------
+function istDateStr(d = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
+}
+function istDayOffset(n) { // n din pehle ki IST date (YYYY-MM-DD); 0 = aaj
+  const dt = new Date(istDateStr() + 'T12:00:00Z');
+  dt.setUTCDate(dt.getUTCDate() - n);
+  return dt.toISOString().slice(0, 10);
+}
+const last7IstDays = () => Array.from({ length: 7 }, (_, i) => istDayOffset(6 - i)); // purana -> aaj
+function deliveredAt(o) {
+  const h = (o.status_history || []).find(x => x.status === 'delivered');
+  return (h && h.at) || o.created_at;
+}
 const restSessions = new Map();   // token -> restaurantId
 const riderSessions = new Map();  // token -> riderId
 const riderLocations = new Map(); // riderId -> {lat, lng, at} latest GPS (live tracking)
@@ -239,6 +306,7 @@ function setStatus(order, status) {
   (order.status_history = order.status_history || []).push({ status, at: order.updated_at });
   if (pool) pool.query('UPDATE pw_orders SET status=$1, rider_id=$2, rider_name=$3 WHERE id=$4',
     [status, order.rider_id || null, order.rider_name || null, order.id]).catch(() => {});
+  if (['cancelled', 'rejected'].includes(status)) refundWalletIfNeeded(order);
   if (['delivered', 'cancelled', 'rejected'].includes(status)) notifyOrder(order, status);
   return order;
 }
@@ -249,7 +317,7 @@ function pubOrder(o) {
   if (!o) return o;
   const r = RESTAURANTS.find(x => x.id === Number(o.restaurant_id));
   const loc = o.rider_id ? riderLocations.get(Number(o.rider_id)) : null;
-  return { ...o,
+  return { ...o, wallet_used: round2(o.wallet_used), rating: o.rating || null, review: o.review || null,
     restaurant_lat: r ? r.lat : null, restaurant_lng: r ? r.lng : null,
     restaurant_area: r ? r.area : null, restaurant_emoji: r ? r.emoji : '🍽️',
     rider_lat: loc ? loc.lat : (o.rider_lat != null ? Number(o.rider_lat) : null),
@@ -310,7 +378,22 @@ app.get('/api/search', (req, res) => {
     dishes: DISHES.filter(d => (d.name + d.category + d.description).toLowerCase().includes(q)).map(d => ({ ...d, restaurant_name: RESTAURANTS.find(r => r.id === d.restaurant_id).name })) });
 });
 app.get('/api/coupons', (req, res) => res.json({ ok: true, coupons: Object.values(COUPONS) }));
-app.post('/api/coupons/apply', (req, res) => { try { res.json({ ok: true, bill: bill(req.body.items, req.body.couponCode) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } });
+app.post('/api/coupons/apply', async (req, res) => {
+  try {
+    const b = bill(req.body.items, req.body.couponCode);
+    if (req.phone) { // login hai to wallet preview bhi (additive — purane fields waise ke waise)
+      const u = ensureUser(req.phone);
+      if (pool) await syncUserFromDb(u);
+      b.wallet_balance = round2(u.wallet);
+      if (req.body.useWallet || Number(req.body.walletAmount) > 0) {
+        const requested = Number(req.body.walletAmount) > 0 ? Number(req.body.walletAmount) : b.total;
+        b.wallet_used = round2(Math.max(0, Math.min(round2(u.wallet), requested, b.total)));
+        b.payable_total = round2(Math.max(0, b.total - b.wallet_used));
+      }
+    }
+    res.json({ ok: true, bill: b });
+  } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
 
 app.post('/api/auth/request-otp', (req, res) => {
   const phone = String(req.body.phone || '').replace(/\D/g, '').slice(-10);
@@ -328,15 +411,51 @@ app.post('/api/auth/verify-otp', async (req, res) => {
   if (++rec.attempts > 5) { otps.delete(phone); return res.status(429).json({ ok: false, error: 'Bahut galat try, naya OTP maango' }); }
   if (String(req.body.otp) !== rec.code) return res.status(400).json({ ok: false, error: 'OTP galat hai' });
   otps.delete(phone);
-  if (!users.has(phone)) users.set(phone, { phone, name: req.body.name || 'Parcelwalaa User', favourites: new Set() });
-  if (pool) pool.query('INSERT INTO pw_users(phone,name) VALUES($1,$2) ON CONFLICT(phone) DO NOTHING', [phone, users.get(phone).name]).catch(() => {});
+  const u = ensureUser(phone, req.body.name || undefined);
+  if (pool) await syncUserFromDb(u); // purana wallet/referral DB se, naya user to row ban jayegi
   const token = crypto.randomBytes(24).toString('hex');
   sessions.set(token, phone);
-  res.json({ ok: true, token, user: { phone, name: users.get(phone).name } });
+  res.json({ ok: true, token, user: { phone, name: u.name, wallet: round2(u.wallet), referral_code: u.referral_code, referred_by: u.referred_by } });
 });
-app.get('/api/account', needAuth, (req, res) => {
-  const u = users.get(req.phone) || { phone: req.phone, name: 'User', favourites: new Set() };
-  res.json({ ok: true, user: { phone: u.phone, name: u.name }, favourites: [...u.favourites] });
+app.get('/api/account', needAuth, async (req, res) => {
+  const u = ensureUser(req.phone);
+  if (pool) await syncUserFromDb(u);
+  res.json({ ok: true, wallet: round2(u.wallet), referral_code: u.referral_code, referred_by: u.referred_by,
+    user: { phone: u.phone, name: u.name, wallet: round2(u.wallet), referral_code: u.referral_code, referred_by: u.referred_by },
+    favourites: [...u.favourites] });
+});
+app.post('/api/referral/apply', needAuth, async (req, res) => {
+  try {
+    const code = String((req.body || {}).code || '').trim().toUpperCase();
+    if (!code) return res.status(400).json({ ok: false, error: 'Referral code daalo' });
+    const u = ensureUser(req.phone);
+    if (pool) await syncUserFromDb(u);
+    if (code === String(u.referral_code || '').toUpperCase())
+      return res.status(400).json({ ok: false, error: 'Apna khud ka referral code nahi laga sakte 😅 Dost ka code daalo' });
+    if (u.referred_by)
+      return res.status(400).json({ ok: false, error: 'Tum pehle hi referral code laga chuke ho — bonus sirf ek baar milta hai' });
+    let referrer = [...users.values()].find(x => String(x.referral_code || '').toUpperCase() === code);
+    if (!referrer && pool) {
+      const r = await pool.query('SELECT phone,name,wallet,referral_code,referred_by FROM pw_users WHERE UPPER(referral_code)=$1', [code]);
+      if (r.rows.length) {
+        referrer = ensureUser(r.rows[0].phone, r.rows[0].name || undefined);
+        referrer.wallet = round2(r.rows[0].wallet);
+        referrer.referral_code = r.rows[0].referral_code;
+        referrer.referred_by = r.rows[0].referred_by || null;
+      }
+    }
+    if (!referrer) return res.status(400).json({ ok: false, error: 'Ye referral code galat hai — dost se sahi code poochh kar daalo' });
+    if (referrer.phone === req.phone)
+      return res.status(400).json({ ok: false, error: 'Apna khud ka referral code nahi laga sakte 😅 Dost ka code daalo' });
+    if (pool) await syncUserFromDb(referrer);
+    u.wallet = round2((Number(u.wallet) || 0) + REFERRAL_BONUS);
+    referrer.wallet = round2((Number(referrer.wallet) || 0) + REFERRAL_BONUS);
+    u.referred_by = code;
+    await persistUserWallet(u);
+    await persistUserWallet(referrer);
+    res.json({ ok: true, bonus: REFERRAL_BONUS, wallet: round2(u.wallet), referral_code: u.referral_code, referred_by: u.referred_by,
+      message: `Referral lag gaya 🎉 ₹${REFERRAL_BONUS} tumhare wallet me aur ₹${REFERRAL_BONUS} dost ke wallet me aa gaya` });
+  } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
 app.post('/api/favourites/toggle', needAuth, (req, res) => {
   const u = users.get(req.phone); const id = Number(req.body.restaurantId);
@@ -348,23 +467,35 @@ app.post('/api/orders', needAuth, async (req, res) => {
   try {
     const b = bill(req.body.items, req.body.couponCode);
     const restaurant_id = b.lines[0].restaurant_id;
+    const restObj = RESTAURANTS.find(r => r.id === restaurant_id);
+    const u = ensureUser(req.phone);
+    let wallet_used = 0;
+    if (req.body.useWallet || Number(req.body.walletAmount) > 0) {
+      if (pool) await syncUserFromDb(u);
+      const requested = Number(req.body.walletAmount) > 0 ? Number(req.body.walletAmount) : b.total;
+      wallet_used = round2(Math.max(0, Math.min(round2(u.wallet), requested, b.total)));
+    }
     const order = { id: ++orderSeq, phone: req.phone, restaurant_id,
       restaurant_name: RESTAURANTS.find(r => r.id === restaurant_id).name,
       items: b.lines, subtotal: b.subtotal, delivery_fee: b.delivery_fee, taxes: b.taxes,
-      discount: b.discount, total: b.total, coupon: b.coupon,
+      discount: b.discount, total: round2(Math.max(0, b.total - wallet_used)), wallet_used, wallet_refunded: false, coupon: b.coupon,
       payment: req.body.paymentMethod || 'cod', address: req.body.address || '',
       customer_lat: (Number.isFinite(Number(req.body.customerLat)) && Math.abs(Number(req.body.customerLat)) <= 90 && req.body.customerLat !== undefined && req.body.customerLat !== null) ? Number(req.body.customerLat) : null,
       customer_lng: (Number.isFinite(Number(req.body.customerLng)) && Math.abs(Number(req.body.customerLng)) <= 180 && req.body.customerLng !== undefined && req.body.customerLng !== null) ? Number(req.body.customerLng) : null,
-      status: 'placed', rider_id: null, rider_name: null, status_history: [{ status: 'placed', at: new Date().toISOString() }], eta_mins: RESTAURANTS.find(r => r.id === restaurant_id).delivery_mins,
+      status: 'placed', rider_id: null, rider_name: null, status_history: [{ status: 'placed', at: new Date().toISOString() }], eta_mins: restObj.delivery_mins + (restObj.is_busy ? 10 : 0),
       created_at: new Date().toISOString() };
     if (pool) {
-      const r = await pool.query('INSERT INTO pw_orders(phone,restaurant_id,items,subtotal,delivery_fee,taxes,discount,total,coupon,payment,address,status,customer_lat,customer_lng) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id',
-        [order.phone, restaurant_id, JSON.stringify(b.lines), b.subtotal, b.delivery_fee, b.taxes, b.discount, b.total, b.coupon, order.payment, order.address, 'placed', order.customer_lat, order.customer_lng]);
+      const r = await pool.query('INSERT INTO pw_orders(phone,restaurant_id,items,subtotal,delivery_fee,taxes,discount,total,coupon,payment,address,status,customer_lat,customer_lng,wallet_used) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id',
+        [order.phone, restaurant_id, JSON.stringify(b.lines), b.subtotal, b.delivery_fee, b.taxes, b.discount, order.total, b.coupon, order.payment, order.address, 'placed', order.customer_lat, order.customer_lng, wallet_used]);
       order.id = r.rows[0].id;
     }
     orders.unshift(order);
+    if (wallet_used > 0) { // order save ho gaya, ab wallet se kaato
+      u.wallet = round2(Math.max(0, round2(u.wallet) - wallet_used));
+      await persistUserWallet(u);
+    }
     notifyOrder(order, 'placed'); // mail fire-and-forget hai, order iska wait nahi karega
-    res.json({ ok: true, order });
+    res.json({ ok: true, order, wallet: round2(u.wallet) });
   } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
 app.get('/api/orders', needAuth, (req, res) => res.json({ ok: true, orders: pubOrders(orders.filter(o => o.phone === req.phone)) }));
@@ -380,6 +511,18 @@ app.post('/api/orders/:id/cancel', needAuth, (req, res) => {
     return res.status(400).json({ ok: false, error: 'Khana banna shuru ho gaya hai, ab cancel nahi hoga' });
   try { setStatus(o, 'cancelled'); res.json({ ok: true, order: o }); }
   catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+
+app.post('/api/orders/:id/rate', needAuth, (req, res) => {
+  const o = orders.find(x => x.id === Number(req.params.id) && x.phone === req.phone);
+  if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
+  if (o.status !== 'delivered') return res.status(400).json({ ok: false, error: 'Order delivered hone ke baad hi rating de sakte ho ⭐' });
+  const rating = Number((req.body || {}).rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5)
+    return res.status(400).json({ ok: false, error: 'Rating 1 se 5 star ke beech daalo ⭐' });
+  o.rating = rating;
+  if ((req.body || {}).review !== undefined) o.review = String(req.body.review || '').trim().slice(0, 500);
+  res.json({ ok: true, order: pubOrder(o) });
 });
 
 // ---------- Restaurant panel ----------
@@ -414,7 +557,7 @@ app.post('/api/restaurant/dishes', needRestaurant, (req, res) => {
   if (!name || !(price > 0)) return res.status(400).json({ ok: false, error: 'Dish naam aur sahi price daalo' });
   const dish = { id: ++dishSeq, restaurant_id: req.restaurantId, name,
     description: String(req.body.description || ''), category: String(req.body.category || 'Special'),
-    price, is_veg: !!req.body.is_veg, is_bestseller: false, available: true };
+    price, is_veg: !!req.body.is_veg, is_bestseller: false, available: true, rating: 4.5, rating_count: 0 };
   DISHES.push(dish); res.json({ ok: true, dish });
 });
 app.patch('/api/restaurant/dishes/:id', needRestaurant, (req, res) => {
@@ -432,6 +575,19 @@ app.post('/api/restaurant/toggle-open', needRestaurant, (req, res) => {
   const r = RESTAURANTS.find(x => x.id === req.restaurantId);
   r.is_open = !r.is_open; res.json({ ok: true, restaurant: pubRest(r) });
 });
+app.post('/api/restaurant/toggle-busy', needRestaurant, (req, res) => {
+  const r = RESTAURANTS.find(x => x.id === req.restaurantId);
+  r.is_busy = !r.is_busy; res.json({ ok: true, restaurant: pubRest(r) });
+});
+app.get('/api/restaurant/earnings', needRestaurant, (req, res) => {
+  const delivered = orders.filter(o => o.restaurant_id === req.restaurantId && o.status === 'delivered');
+  const today = istDateStr(), week = new Set(last7IstDays());
+  const agg = list => { const revenue = round2(list.reduce((a, o) => a + Number(o.total || 0), 0));
+    return { revenue, orders: list.length, avg_order: list.length ? round2(revenue / list.length) : 0 }; };
+  res.json({ ok: true,
+    today: agg(delivered.filter(o => istDateStr(deliveredAt(o)) === today)),
+    last7: agg(delivered.filter(o => week.has(istDateStr(deliveredAt(o))))) });
+});
 
 // ---------- Rider panel ----------
 function needRider(req, res, next) {
@@ -448,6 +604,20 @@ app.post('/api/rider/login', (req, res) => {
 });
 app.get('/api/rider/me', needRider, (req, res) =>
   res.json({ ok: true, rider: pubRider(RIDERS.find(r => r.id === req.riderId)), location: riderLocations.get(req.riderId) || null }));
+app.post('/api/rider/toggle-online', needRider, (req, res) => {
+  const r = RIDERS.find(x => x.id === req.riderId);
+  const body = req.body || {};
+  r.is_online = typeof body.online === 'boolean' ? body.online : !r.is_online;
+  res.json({ ok: true, online: r.is_online, rider: pubRider(r) });
+});
+app.get('/api/rider/earnings', needRider, (req, res) => {
+  const delivered = orders.filter(o => o.rider_id === req.riderId && o.status === 'delivered');
+  const today = istDateStr(), week = new Set(last7IstDays());
+  const agg = list => ({ earnings: list.length * RIDER_PAY_PER_ORDER, deliveries: list.length });
+  res.json({ ok: true, pay_per_order: RIDER_PAY_PER_ORDER,
+    today: agg(delivered.filter(o => istDateStr(deliveredAt(o)) === today)),
+    last7: agg(delivered.filter(o => week.has(istDateStr(deliveredAt(o))))) });
+});
 // Rider live GPS: panel watchPosition se har ~10s yaha bhejta hai. GPS band/deny ho to
 // delivery flow par koi asar nahi — customer ko bas rider dot nahi dikhega.
 app.post('/api/rider/location', needRider, (req, res) => {
@@ -464,11 +634,17 @@ app.post('/api/rider/location', needRider, (req, res) => {
     [lat, lng, req.riderId]).catch(() => {});
   res.json({ ok: true, location: loc });
 });
-app.get('/api/rider/available', needRider, (req, res) =>
-  res.json({ ok: true, orders: pubOrders(orders.filter(o => o.status === 'ready' && !o.rider_id)) }));
+app.get('/api/rider/available', needRider, (req, res) => {
+  const rider = RIDERS.find(r => r.id === req.riderId);
+  if (rider && rider.is_online === false) return res.json({ ok: true, online: false, orders: [] });
+  res.json({ ok: true, online: true, orders: pubOrders(orders.filter(o => o.status === 'ready' && !o.rider_id)) });
+});
 app.post('/api/rider/orders/:id/accept', needRider, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id));
   if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
+  const meRider = RIDERS.find(r => r.id === req.riderId);
+  if (meRider && meRider.is_online === false)
+    return res.status(403).json({ ok: false, error: 'Tum abhi offline ho 🛑 Pehle Online karo, phir delivery accept hogi' });
   if (o.status !== 'ready') return res.status(400).json({ ok: false, error: 'Order abhi ready nahi hai' });
   if (o.rider_id) return res.status(409).json({ ok: false, error: 'Ye delivery ' + o.rider_name + ' pehle hi le chuka hai' });
   const rider = RIDERS.find(r => r.id === req.riderId);
@@ -518,8 +694,29 @@ app.get('/api/admin/orders', needAdmin, async (req, res) => {
 app.get('/api/admin/stats', needAdmin, (req, res) => {
   const by_status = {};
   for (const o of orders) by_status[o.status] = (by_status[o.status] || 0) + 1;
+  const delivered = orders.filter(o => o.status === 'delivered');
+  const by_day = last7IstDays().map(date => {
+    const dayDelivered = delivered.filter(o => istDateStr(deliveredAt(o)) === date);
+    return { date,
+      label: new Date(date + 'T12:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }),
+      orders: orders.filter(o => istDateStr(o.created_at) === date).length,
+      revenue: round2(dayDelivered.reduce((a, o) => a + Number(o.total || 0), 0)) };
+  });
+  const restAgg = new Map();
+  for (const o of delivered) {
+    const cur = restAgg.get(o.restaurant_id) || { id: o.restaurant_id,
+      name: o.restaurant_name || (RESTAURANTS.find(r => r.id === o.restaurant_id) || {}).name || ('Restaurant ' + o.restaurant_id),
+      orders: 0, revenue: 0 };
+    cur.orders += 1; cur.revenue = round2(cur.revenue + Number(o.total || 0));
+    restAgg.set(o.restaurant_id, cur);
+  }
+  const top_restaurants = [...restAgg.values()].sort((a, b) => b.revenue - a.revenue || b.orders - a.orders).slice(0, 5);
   res.json({ ok: true, database: dbMode, total_orders: orders.length,
-    revenue: orders.filter(o => o.status === 'delivered').reduce((a, o) => a + Number(o.total), 0),
+    revenue: round2(delivered.reduce((a, o) => a + Number(o.total || 0), 0)),
+    revenue_today: by_day[by_day.length - 1].revenue,
+    revenue_7d: round2(by_day.reduce((a, d) => a + d.revenue, 0)),
+    orders_today: by_day[by_day.length - 1].orders,
+    by_day, top_restaurants,
     by_status, restaurants: RESTAURANTS.length, riders: RIDERS.length, users: users.size });
 });
 app.post('/api/admin/orders/:id/status', needAdmin, (req, res) => {
