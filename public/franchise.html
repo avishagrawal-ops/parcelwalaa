@@ -167,6 +167,48 @@ html[data-theme=light] .err{color:#dc2626}
 .err:not(:empty){background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);padding:11px 14px;border-radius:12px}
 .note{background:linear-gradient(150deg,rgba(255,196,0,.14),rgba(255,196,0,.05));border:1px solid rgba(255,196,0,.42);color:#fde68a;padding:13px 15px;border-radius:14px;font-size:13.5px;line-height:1.65;margin-top:14px}
 html[data-theme=light] .note{background:#fff8e1;color:#7c5800;border-color:#f0c94d}
+
+/* ---------- CUSTOM CITY PICKER (bottom sheet) ---------- */
+.citybtn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:15px;margin:7px 0 2px;border:1.5px solid rgba(255,196,0,.55);border-radius:14px;background:linear-gradient(150deg,rgba(255,196,0,.13),var(--input) 65%);color:var(--text);font-size:16px;font-weight:800;min-height:58px}
+.citybtn:focus-visible{outline:0;border-color:var(--yellow);box-shadow:0 0 0 4px rgba(255,196,0,.25)}
+.citybtn.invalid{border-color:var(--red);box-shadow:0 0 0 4px rgba(239,68,68,.15)}
+.citybtn .cb-main{display:block;line-height:1.3}
+.citybtn .cb-sub{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-top:2px}
+.citybtn .cb-chev{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,var(--yellow2),var(--amber));color:var(--on-accent);font-size:17px;font-weight:950;box-shadow:0 6px 14px rgba(255,196,0,.4)}
+#city-sheet{position:fixed;inset:0;z-index:2000;display:none}
+#city-sheet.open{display:block}
+#city-sheet .cs-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.cs-panel{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:640px;max-height:88dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);border:1px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.55);padding:10px 16px calc(14px + env(safe-area-inset-bottom));animation:sheetUp .32s cubic-bezier(.2,1,.3,1) both}
+@keyframes sheetUp{from{transform:translate(-50%,60px);opacity:.4}to{transform:translate(-50%,0);opacity:1}}
+@media(min-width:700px){.cs-panel{bottom:auto;top:50%;transform:translate(-50%,-50%);border-radius:26px;border-bottom:1px solid var(--line);max-height:84dvh;animation:sheetPop .28s cubic-bezier(.2,1.2,.3,1) both}}
+@keyframes sheetPop{from{transform:translate(-50%,-46%) scale(.97);opacity:.4}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.cs-handle{width:46px;height:5px;border-radius:99px;background:rgba(255,196,0,.55);margin:2px auto 10px;flex:0 0 auto}
+@media(min-width:700px){.cs-handle{display:none}}
+.cs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto}
+.cs-head h3{font-size:18px;letter-spacing:-.2px}
+.cs-head p{color:var(--muted);font-size:12.5px;font-weight:700;margin-top:2px}
+.cs-close{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px;font-weight:900;flex:0 0 auto}
+.cs-search{flex:0 0 auto;margin-top:12px}
+.cs-search input{margin:0;font-size:16px}
+#city-count{flex:0 0 auto;margin-top:9px}
+#city-list{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin-top:8px;padding-right:2px;min-height:180px}
+.cs-state{position:sticky;top:0;z-index:2;background:var(--bg);color:var(--accent);font-size:12px;font-weight:950;letter-spacing:1.2px;text-transform:uppercase;padding:13px 4px 7px}
+.city-row{width:100%;display:flex;align-items:center;gap:11px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:13px 14px;margin-bottom:8px;color:var(--text);min-height:62px}
+.city-row:active{transform:scale(.99)}
+.city-row.selected{border:2px solid var(--yellow);box-shadow:0 8px 20px rgba(255,196,0,.28)}
+.city-row .cr-pin{font-size:20px;flex:0 0 auto}
+.city-row .cr-main{flex:1;min-width:0}
+.city-row .cr-name{display:block;font-size:16px;font-weight:900;line-height:1.25}
+.city-row .cr-meta{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-top:2px}
+.city-row .cr-right{flex:0 0 auto;text-align:right}
+.city-row .cr-inv{display:block;font-size:12.5px;font-weight:900;color:var(--accent);margin-top:5px;white-space:nowrap}
+.city-row .badge{margin-top:0;font-size:11px;padding:4px 9px;white-space:nowrap}
+.city-row .cr-check{display:none;width:26px;height:26px;border-radius:50%;background:var(--yellow);color:var(--on-accent);place-items:center;font-weight:950;flex:0 0 auto}
+.city-row.selected .cr-check{display:grid}
+.cs-empty,.cs-loading{text-align:center;color:var(--muted);font-weight:750;padding:34px 14px;line-height:1.65}
+.cs-other{border-style:dashed;border-color:rgba(255,196,0,.6);background:rgba(255,196,0,.07)}
+body.sheet-open{overflow:hidden}
+
 /* success */
 .success{display:none;text-align:center;padding:28px 14px;position:relative;overflow:hidden}
 .success.show{display:block}
@@ -321,11 +363,13 @@ humari team hamesha ek call door hai. 📞</p></div>
 <label for="f-phone">Mobile number (10 digit) *</label>
 <input id="f-phone" type="tel" inputmode="numeric" maxlength="13" placeholder="9876543210" autocomplete="tel">
 <p class="ferr" id="e-phone">10 digit ka sahi mobile number daalo 📱</p>
-<label for="f-search">Apni city search karo 🔎</label>
-<div class="searchwrap"><span class="sicon">🔎</span><input id="f-search" type="search" placeholder="City ya state ka naam likho… jaise Jaipur, MP, Gujarat" autocomplete="off"></div>
-<p class="hint" id="city-count"></p>
-<label for="f-city">Kaunsi city ki franchise chahiye? *</label>
-<select id="f-city"><option value="">— Cities load ho rahi hain… —</option></select>
+<label id="f-city-label">Kaunsi city ki franchise chahiye? *</label>
+<button type="button" class="citybtn" id="f-city-btn" aria-haspopup="dialog" aria-controls="city-sheet" aria-labelledby="f-city-label f-city-text" onclick="openCityPicker()">
+<span><span class="cb-main" id="f-city-text">📍 Apni city chuno</span><span class="cb-sub" id="f-city-sub">Cities load ho rahi hain… ⏳</span></span>
+<span class="cb-chev" aria-hidden="true">⌄</span>
+</button>
+<input type="hidden" id="f-city" value="">
+<p class="hint">👆 Upar dabao — <b id="city-total-hint">saari cities</b> ki list khulegi, search karke apni city chuno.</p>
 <p class="ferr" id="e-city">Kaunsi city ki franchise chahiye, wo chuno 📍</p>
 <div id="otherbox">
 <label for="f-other-city">Apni city ka naam likho *</label>
@@ -379,6 +423,20 @@ Bina agreement ke kisi ko paisa mat dena.</div>
 <a href="/">← Customer App</a> · <a href="/city-admin">City Admin Login</a></div>
 </main></div>
 
+
+<!-- CITY PICKER SHEET -->
+<div id="city-sheet" role="dialog" aria-modal="true" aria-labelledby="cs-title" aria-hidden="true">
+<div class="cs-backdrop" onclick="closeCityPicker()"></div>
+<div class="cs-panel">
+<div class="cs-handle"></div>
+<div class="cs-head"><div><h3 id="cs-title">📍 Apni city chuno</h3><p id="cs-sub">Saari cities neeche hain — scroll ya search karo</p></div>
+<button type="button" class="cs-close" onclick="closeCityPicker()" aria-label="Band karo">✕</button></div>
+<div class="searchwrap cs-search"><span class="sicon">🔎</span><input id="f-search" type="search" placeholder="City ya state likho… jaise Jaipur, Surat, MP" autocomplete="off" aria-label="City search karo"></div>
+<p class="hint" id="city-count"></p>
+<div id="city-list" role="listbox" aria-label="Cities ki list"><div class="cs-loading">Cities load ho rahi hain… ⏳<br>Ek second ruko, poori list aa rahi hai.</div></div>
+</div>
+</div>
+
 <div id="stickycta"><a href="#enquiry">🤝 Franchise Enquiry Karo — Free Hai →</a></div>
 
 <script>
@@ -418,20 +476,71 @@ function statusLabel(c){
  if(c.status==='coming_soon')return '🚀 Jald aa raha hai · Franchise available';
  return 'Franchise available';
 }
+let citiesLoaded=false;
+function statusBadge(c){
+ if(c.status==='live')return '<span class="badge live">🟢 Live hai</span>';
+ if(c.status==='coming_soon')return '<span class="badge soon">🚀 Jald aa raha hai</span>';
+ return '<span class="badge avail">Franchise available</span>';
+}
 function buildCityOptions(filter){
- const sel=$('f-city'),prev=sel.value,q=(filter||'').trim().toLowerCase();
+ const list=$('city-list'),q=(filter||'').trim().toLowerCase(),sel=$('f-city').value;
+ if(!citiesLoaded){list.innerHTML='<div class="cs-loading">Cities load ho rahi hain… ⏳<br>Ek second ruko, poori list aa rahi hai.</div>';return 0}
  let count=0,html='';
  ALL_STATES.forEach(g=>{
   const matches=g.cities.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.state||g.state).toLowerCase().includes(q));
   if(!matches.length)return;
   count+=matches.length;
-  html+='<optgroup label="'+esc(g.state)+'">'+matches.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' — '+esc(statusLabel(c))+'</option>').join('')+'</optgroup>';
+  html+='<div class="cs-state">'+esc(g.state)+' · '+matches.length+'</div>';
+  html+=matches.map(c=>{
+   const inv=(c.investment&&c.investment.label)||(TIER_INFO[c.tier]||{}).investment||'';
+   const pin=c.status==='live'?'🟢':c.status==='coming_soon'?'🚀':'📍';
+   return '<button type="button" class="city-row'+(sel===c.id?' selected':'')+'" role="option" aria-selected="'+(sel===c.id)+'" data-city="'+esc(c.id)+'" onclick="pickCity(\''+esc(c.id)+'\')">'
+    +'<span class="cr-pin">'+pin+'</span>'
+    +'<span class="cr-main"><span class="cr-name">'+esc(c.name)+'</span><span class="cr-meta">'+esc(c.state||g.state)+'</span></span>'
+    +'<span class="cr-right">'+statusBadge(c)+(inv?'<span class="cr-inv">'+esc(inv)+'</span>':'')+'</span>'
+    +'<span class="cr-check">✓</span></button>';
+  }).join('');
  });
- sel.innerHTML='<option value="">'+(q?('— '+count+' city mili, chuno —'):'— City chuno —')+'</option>'+html+'<option value="__other__">Meri city list me nahi hai ✍️</option>';
- if(prev&&(prev==='__other__'||CITY_BY_ID[prev]&&[...sel.options].some(o=>o.value===prev)))sel.value=prev;
- $('city-count').textContent=q?(count?('🔎 '+count+' city mili'):'😕 Koi city nahi mili — neeche "Meri city list me nahi hai" chuno'):'';
+ if(!count)html='<div class="cs-empty">😕 "'+esc(filter)+'" naam ki koi city nahi mili.<br>Naam check karo, ya neeche apni city khud likh do 👇</div>';
+ html+='<button type="button" class="city-row cs-other'+(sel==='__other__'?' selected':'')+'" onclick="pickCity(\'__other__\')">'
+  +'<span class="cr-pin">✍️</span><span class="cr-main"><span class="cr-name">Meri city list me nahi hai</span><span class="cr-meta">Apni city ka naam khud likho</span></span>'
+  +'<span class="cr-check">✓</span></button>';
+ list.innerHTML=html;
+ $('city-count').textContent=q?(count?('🔎 '+count+' city mili'):'😕 Koi city nahi mili'):('🏙️ Kul '+count+' cities · '+ALL_STATES.length+' states — apni city dabao');
  return count;
 }
+function updateCityButton(){
+ const val=$('f-city').value,text=$('f-city-text'),sub=$('f-city-sub');
+ if(val==='__other__'){text.textContent='✍️ Meri city list me nahi hai';sub.textContent='Neeche apni city ka naam likho · badalne ke liye dabao';return}
+ const c=CITY_BY_ID[val];
+ if(c){
+  const inv=(c.investment&&c.investment.label)||(TIER_INFO[c.tier]||{}).investment||'';
+  text.textContent='📍 '+c.name+', '+(c.state||'');
+  sub.textContent=statusLabel(c)+(inv?' · '+inv:'')+' · badalne ke liye dabao';
+ }else{
+  text.textContent='📍 Apni city chuno';
+  sub.textContent=citiesLoaded?('Kul '+Object.keys(CITY_BY_ID).length+' cities available — dabakar chuno 👇'):'Cities load ho rahi hain… ⏳';
+ }
+}
+function openCityPicker(){
+ const sheet=$('city-sheet');sheet.classList.add('open');sheet.setAttribute('aria-hidden','false');
+ document.body.classList.add('sheet-open');
+ buildCityOptions($('f-search').value);
+ const selRow=document.querySelector('#city-list .city-row.selected');
+ if(selRow)selRow.scrollIntoView({block:'center'});else $('city-list').scrollTop=0;
+ if(window.matchMedia&&matchMedia('(pointer:fine)').matches)setTimeout(()=>$('f-search').focus(),60);
+}
+function closeCityPicker(){
+ const sheet=$('city-sheet');sheet.classList.remove('open');sheet.setAttribute('aria-hidden','true');
+ document.body.classList.remove('sheet-open');
+}
+function pickCity(id){
+ $('f-city').value=id;
+ closeCityPicker();
+ onCityChange();
+ if(id==='__other__')setTimeout(()=>$('f-other-city').focus(),80);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('city-sheet').classList.contains('open'))closeCityPicker()});
 function renderFeatured(){
  const all=ALL_STATES.flatMap(g=>g.cities);
  const popular=['jaipur','surat','lucknow','patna','nagpur','kochi','ahmedabad','pune','jabalpur'];
@@ -473,7 +582,7 @@ function highlightTier(tier){
 function showPricing(html){const p=$('pricing');p.classList.add('show');p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}
 function onCityChange(){
  const val=$('f-city').value;
- clearErr('e-city','f-city');
+ clearErr('e-city','f-city-btn');updateCityButton();
  document.querySelectorAll('#featured .citycard').forEach(el=>el.classList.toggle('selected',el.dataset.city===val));
  if(val==='__other__'){
   $('otherbox').classList.add('show');highlightTier(null);markBudget(null);
@@ -499,8 +608,8 @@ function onCityChange(){
 }
 function selectCity(id,scroll){
  if(!CITY_BY_ID[id])return false;
- $('f-search').value='';buildCityOptions('');
- $('f-city').value=id;onCityChange();
+ $('f-search').value='';
+ $('f-city').value=id;buildCityOptions('');onCityChange();
  if(scroll)$('enquiry').scrollIntoView({behavior:reduced?'auto':'smooth'});
  return true;
 }
@@ -514,7 +623,9 @@ async function loadCities(){
   ALL_STATES=FALLBACK;total=ALL_STATES.reduce((n,g)=>n+g.cities.length,0);
  }
  CITY_BY_ID={};ALL_STATES.forEach(g=>g.cities.forEach(c=>{c.state=c.state||g.state;CITY_BY_ID[c.id]=c}));
- buildCityOptions('');renderFeatured();setStats(total,ALL_STATES.length);
+ citiesLoaded=true;
+ const th=$('city-total-hint');if(th)th.textContent='kul '+total+' cities';
+ buildCityOptions($('f-search')?$('f-search').value:'');renderFeatured();setStats(total,ALL_STATES.length);updateCityButton();
  const param=new URLSearchParams(location.search).get('city');
  if(param){
   const p=param.trim().toLowerCase();
@@ -532,7 +643,7 @@ async function submitEnquiry(){
  if(name.length<2){showErr('e-name','f-name');firstBad=firstBad||'f-name'}else clearErr('e-name','f-name');
  if(phone.length!==10){showErr('e-phone','f-phone');firstBad=firstBad||'f-phone'}else clearErr('e-phone','f-phone');
  let payload={name,phone,budget:$('f-budget').value,message:$('f-message').value.trim()};
- if(!cityVal){showErr('e-city','f-city');firstBad=firstBad||'f-city'}
+ if(!cityVal){showErr('e-city','f-city-btn');firstBad=firstBad||'f-city-btn'}
  else if(cityVal==='__other__'){
   const oc=$('f-other-city').value.trim();
   if(oc.length<2){showErr('e-other','f-other-city');firstBad=firstBad||'f-other-city'}
@@ -560,7 +671,6 @@ async function submitEnquiry(){
 /* events */
 let searchTimer;
 $('f-search').addEventListener('input',e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>buildCityOptions(e.target.value),120)});
-$('f-city').addEventListener('change',onCityChange);
 $('f-budget').addEventListener('change',()=>{budgetTouched=true});
 ['f-name','f-phone','f-other-city'].forEach(id=>$(id).addEventListener('input',()=>clearErr('e-'+id.replace('f-','').replace('other-city','other'),id)));
 document.querySelectorAll('.tier').forEach(el=>{
