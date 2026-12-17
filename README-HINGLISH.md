@@ -3,7 +3,7 @@
 
 Ye ek hi app hai: website (frontend) + API (backend) ek saath. Render / Railway jaise third-party par
 free me live ho jayega. Database setup ki zaroorat nahi — bina DATABASE_URL ke app seeded data par
-pura chalta hai (33 restaurants — Indore 30 (10 demo + 10 Rau + 10 mashhoor) + 3 Bhopal demo, 148 dishes, coupons, OTP login demo, cart, order, tracking, Parcel AI).
+pura chalta hai (73 restaurants — Indore 70 (10 demo + 10 Rau + 10 mashhoor + 40 Avish ki list wale) + 3 Bhopal demo, 308 dishes, coupons, OTP login demo, cart, order, tracking, Parcel AI).
 
 ## Panels — sab connected (Swiggy/Zomato style) 🧩
 | Panel | URL | Kaun use karega |
@@ -25,7 +25,7 @@ Restaurant reject kar sakta hai (rejected) · Customer/Admin cancel kar sakte ha
 Har status customer ki live tracking me apne aap dikhta hai, rider assign hote hi rider ka naam bhi.
 
 **Demo logins (real launch par badalne hain!):**
-- Restaurant: ID 1–33, sabka PIN `1234`
+- Restaurant: ID 1–73, sabka PIN `1234`
 - Rider: ID 1 Ramesh Kumar (Indore) PIN `1111` · ID 2 Suresh Yadav (Indore) PIN `2222` ·
   ID 3 Amit Singh (Indore) PIN `3333` · ID 4 Vikram Patel (Bhopal demo) PIN `4444`
   (Rider ko har delivered order par ₹30 kamai dikhti hai. Rider ko sirf apni city ki deliveries dikhti hain.)
@@ -45,7 +45,7 @@ apni city ke restaurants, riders aur orders sambhalta hai.
 **Cities (`GET /api/cities`):**
 | City | Status | Franchise |
 |---|---|---|
-| Indore (MP) | 🟢 Live | — (30 restaurants: 10 demo + 10 Rau + 10 mashhoor) |
+| Indore (MP) | 🟢 Live | — (70 restaurants: 10 demo + 10 Rau + 10 mashhoor + 40 list wale) |
 | Bhopal (MP) | 🟢 Live (demo) | — (3 demo restaurants: MP Nagar, Arera Colony, Kolar Road) |
 | Gwalior (MP) | 🟠 Jald aa raha hai | ✅ Available |
 | Jabalpur (MP) | 🟠 Jald aa raha hai | ✅ Available |
@@ -116,6 +116,21 @@ Noor's Kitchen, 54 Praangan, Kebabsville, Johnny Hot Dog, Vijay Chaat House, Jos
 ⚠️ **Asli order se pehle owner se rate pakka karke Admin → Menu se badlo**, PIN `1234` bhi badlo.
 Purana PostgreSQL snapshot ho to catalog_seed_version v2 migration Rau id14–23 ke naam/menu
 khud update kar deta hai (open/busy/disabled/PIN bache rehte hain).
+
+**Indore ke 40 aur restaurants (id 34–73):** Avish ki bheji list se naam/rating/cuisine/
+cost-for-one/delivery time liya — Biryani By Kilo, Apna Sweets, Suffa, Hummus And Chips,
+Dutt Guru Kripa, Saju Chef's Biryani, Shree Nakoda Dham, Tik Tik Tikka, Hotel Apna Avenue,
+99 Rotiwala, Rajhans Dal Bafle, JMB, MBA Thaliwalaa, Nafees, Shreemaya Celebration,
+Burger Farm, Pishori, Om Namkeen, Ravi Alpahar, Tea Bar Pocket Cafe, Mahadev, Bapu Ki Kutia,
+Rasgulla House, RollsKing, Rajkamal Dal Bafle, Maharaja Kachori, Chai Thikana, Agrawal Sweets,
+Guru Ji Khalsa Dhaba, DB Chinese, Hatims Kebabs, Behrouz Biryani, Indian Coffee House,
+Chai Sutta Bar, Shreemaya, Natural Ice Cream, Martino'z Pizza, Nafees Bakers, Cafe Udipi,
+Dal Bati Surma. Har ek ke 4 dishes cuisine-template se hain, rates cost ke hisaab se
+**ANDAAZ hain — asli order se pehle owner se pakka karke Admin → Menu se badlo.**
+Offer humare generic hain (list wale offer copy nahi kiye).
+⚠️ **Bade chains NAHI jode** — McDonald's, Domino's, KFC, Burger King, Pizza Hut, Subway,
+Starbucks franchise permission ke bina nahi jod sakte; unse likhit permission mile tabhi jodo.
+Purana snapshot ho to catalog_seed_version **v3 migration** id 34–73 khud jod deta hai.
 
 ## 👑 Strong Admin Panel (`/admin`) — sab kuch yahi se control hota hai
 Admin key (`ADMIN_KEY`) se login karo. Tabs me pura business hai, har button chalta hai:
