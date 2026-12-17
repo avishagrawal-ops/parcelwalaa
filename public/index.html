@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121212">
 <script>(function(){try{var t=localStorage.getItem('pw_theme');if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=(t==='light'?'#fff7ed':'#121212')}catch(e){document.documentElement.dataset.theme='dark'}})();</script>
-<meta name="description" content="Parcelwalaa — Smart Food. Fast Delivery. Indore ke best restaurants se garam khana, seedha ghar tak.">
+<meta name="description" content="Parcelwalaa — Smart Food. Fast Delivery. Apne city ke best restaurants se garam khana, seedha ghar tak.">
 <title>Parcelwalaa — Smart Food. Fast Delivery.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,9 +13,9 @@
 <body>
 <div class="phone">
 <header class="topbar">
-  <button class="locbox" onclick="detectLocation()" title="Meri location use karo" aria-label="Delivery location badlo">
+  <button class="locbox" onclick="openCityPicker()" title="City badlo" aria-label="City badlo">
     <span class="pin" aria-hidden="true">📍</span>
-    <span class="loctext"><b>Deliver to <span class="chev">⌄</span></b><small id="locSmall">Vijay Nagar, Indore · 10-35 min</small></span>
+    <span class="loctext"><b id="locTitle">Deliver to Indore <span class="chev">⌄</span></b><small id="locSmall">Vijay Nagar, Indore · 10-35 min</small></span>
   </button>
   <div class="topactions">
     <button class="iconbtn themebtn" onclick="pwToggleTheme()" aria-label="Light mode karo" title="Light mode karo">☀️</button>

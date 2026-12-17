@@ -25,12 +25,114 @@ function distKm(r) {
 }
 const fmtDist = r => { const d = distKm(r); return d == null ? '' : (d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'); };
 const byNearest = list => [...list].sort((x, y) => (distKm(x) ?? 99) - (distKm(y) ?? 99));
-function updateLocHeader() {
-  const el = document.querySelector('#locSmall'); if (!el) return;
-  el.textContent = userLoc ? (userLoc.label || 'Meri Location') + ' · paas wale pehle' : 'Vijay Nagar, Indore · 10-35 min';
+// ---- City selector ----
+// pw_city me sirf last LIVE ordering city save hota hai (default 'indore').
+// Coming-soon city sirf viewingCityId (memory) me rehta hai — persist nahi hota,
+// taaki app dobara khulne par user seedha apne live city se order kar sake.
+const FALLBACK_CITIES = [
+  { id: 'indore', name: 'Indore', status: 'live', lat: 22.7196, lng: 75.8577, franchise_available: true },
+  { id: 'bhopal', name: 'Bhopal', status: 'live', lat: 23.2599, lng: 77.4126, franchise_available: true },
+  { id: 'jaipur', name: 'Jaipur', status: 'coming_soon', lat: 26.9124, lng: 75.7873, franchise_available: true },
+  { id: 'ujjain', name: 'Ujjain', status: 'coming_soon', lat: 23.1765, lng: 75.7885, franchise_available: true },
+  { id: 'dewas', name: 'Dewas', status: 'coming_soon', lat: 22.9623, lng: 76.0534, franchise_available: true },
+];
+let cities = FALLBACK_CITIES.map(c => ({ ...c }));
+let selectedCityId = 'indore';
+try { const s = localStorage.getItem('pw_city'); if (s) selectedCityId = s; } catch {}
+if (!cities.some(c => c.id === selectedCityId && c.status === 'live')) selectedCityId = 'indore';
+let viewingCityId = null; // coming-soon preview (persist nahi hota)
+let cartCityId = null;    // cart ke items kis city ke hain
+const escHtml = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const cityById = id => cities.find(c => c.id === id) || null;
+const selectedCity = () => cityById(selectedCityId) || FALLBACK_CITIES[0];
+const viewingCity = () => viewingCityId ? cityById(viewingCityId) : null;
+const displayCity = () => viewingCity() || selectedCity();
+const cityCenter = () => { const c = selectedCity(); return (c.lat && c.lng) ? { lat: c.lat, lng: c.lng, label: c.name } : VIJAY_NAGAR; };
+async function loadCities() {
+  try {
+    const j = await api('/api/cities');
+    if (j && Array.isArray(j.cities) && j.cities.length) {
+      cities = j.cities;
+      if (!cities.some(c => c.id === selectedCityId && c.status === 'live')) {
+        selectedCityId = (cities.find(c => c.status === 'live') || cities[0]).id;
+        try { localStorage.setItem('pw_city', selectedCityId); } catch {}
+        updateLocHeader();
+        return true; // city badla — restaurants dobara load karne padenge
+      }
+    }
+  } catch {} // API na mile to fallback list hi chalegi
+  return false;
 }
-window.detectLocation = () => {
-  if (!navigator.geolocation) return toast('Is browser me location support nahi hai 📍 Vijay Nagar se dikha rahe hain');
+async function loadRestaurants() {
+  let list = [];
+  try { list = (await api('/api/restaurants?city=' + encodeURIComponent(selectedCityId))).restaurants || []; }
+  catch { try { list = (await api('/api/restaurants')).restaurants || []; } catch { list = []; } }
+  // Server filter kare ya na kare, client par bhi city scope pakka rakho
+  restaurants = list.filter(r => !r.city || r.city === selectedCityId);
+  return restaurants;
+}
+function clearCartForCity(newCity) {
+  if (cartCount() && cartCityId && cartCityId !== newCity.id) {
+    cart.clear(); cartCityId = null; pendingCheckout = null; coupon = ''; useWallet = false; renderCartBar();
+    return true;
+  }
+  return false;
+}
+window.selectCity = async (id, opts = {}) => {
+  const c = cityById(id); if (!c) return;
+  if (c.status !== 'live') { // coming-soon: sirf preview, ordering city wahi purana live
+    viewingCityId = id; currentRest = null;
+    closeSheet(); updateLocHeader(); showHome(); scrollTo(0, 0);
+    if (!opts.silent) toast(c.name + ' me Parcelwalaa jald aa raha hai 🚀');
+    return;
+  }
+  const changed = id !== selectedCityId || !!viewingCityId;
+  viewingCityId = null;
+  const cleared = clearCartForCity(c);
+  selectedCityId = id;
+  try { localStorage.setItem('pw_city', id); } catch {}
+  activeCat = 'All'; searchQ = ''; currentRest = null;
+  updateLocHeader(); closeSheet();
+  await loadRestaurants(); showHome(); scrollTo(0, 0);
+  let msg = opts.toastMsg || '';
+  if (cleared) msg = (msg ? msg + ' ' : '') + 'Purana cart clear kar diya 🛒 — ' + c.name + ' se fresh order karo';
+  else if (!msg && changed && !opts.silent) msg = c.name + ' select ho gaya 🏙️ Ab ' + c.name + ' ke restaurants dikhenge';
+  if (msg) toast(msg);
+};
+window.backToLiveCity = () => selectCity(selectedCityId, { silent: true });
+window.openCityPicker = () => {
+  const live = cities.filter(c => c.status === 'live'), soon = cities.filter(c => c.status !== 'live');
+  const row = c => {
+    const isSel = (c.id === selectedCityId && !viewingCityId) || c.id === viewingCityId;
+    if (c.status === 'live') return `<button class="cityrow ${isSel ? 'sel' : ''}" onclick="selectCity('${c.id}')">
+      <span class="cityinfo"><b>🏙️ ${escHtml(c.name)}</b><small>🟢 Live hai · abhi order kar sakte ho</small></span>
+      <span class="citycheck">${isSel ? '✓' : ''}</span></button>`;
+    return `<div class="cityrow soon ${isSel ? 'sel' : ''}">
+      <button class="citymain" onclick="selectCity('${c.id}')">
+        <span class="cityinfo"><b>🏙️ ${escHtml(c.name)}</b><small>🚀 Jald aa raha hai · Franchise lo</small></span>
+      </button>
+      ${c.franchise_available === false ? '' : `<a class="cityfran" href="/franchise?city=${encodeURIComponent(c.id)}">Franchise →</a>`}
+    </div>`;
+  };
+  sheet(`<h2>🏙️ Apna City Chuno</h2>
+    <p class="meta" style="margin-bottom:12px">Abhi tum <b>${escHtml(displayCity().name)}</b> dekh rahe ho${viewingCity() ? ' (jald aa raha hai) — order ' + escHtml(selectedCity().name) + ' se hoga' : ''}.</p>
+    <button class="cta" style="margin-top:0" onclick="detectLocation(true)">📍 Meri GPS location use karo</button>
+    <h3 class="citysec">Live cities</h3>
+    ${live.map(row).join('') || '<p class="meta">Abhi koi live city nahi hai</p>'}
+    ${soon.length ? `<h3 class="citysec">Jald aa rahe hain 🚀</h3>` + soon.map(row).join('') : ''}
+    <a class="ghost franchisebtn" href="/franchise">🏙️ Apne city me Parcelwalaa franchise lo</a>`);
+};
+function updateLocHeader() {
+  const t = document.querySelector('#locTitle'), el = document.querySelector('#locSmall');
+  const d = displayCity();
+  if (t) t.innerHTML = 'Deliver to ' + escHtml(d.name) + ' <span class="chev">⌄</span>';
+  if (!el) return;
+  if (viewingCity()) el.textContent = d.name + ' · jald aa raha hai 🚀';
+  else if (userLoc) el.textContent = (userLoc.label || 'Meri Location') + ' · paas wale pehle';
+  else el.textContent = (selectedCityId === 'indore' ? 'Vijay Nagar, Indore' : d.name) + ' · 10-35 min';
+}
+window.detectLocation = (fromPicker) => {
+  if (!navigator.geolocation) return toast('Is browser me location support nahi hai 📍 ' + selectedCity().name + ' se dikha rahe hain');
   toast('Location dhoondh rahe hain… 📍');
   navigator.geolocation.getCurrentPosition(async pos => {
     const lat = pos.coords.latitude, lng = pos.coords.longitude;
@@ -43,18 +145,33 @@ window.detectLocation = () => {
     } catch {}
     userLoc = { lat, lng, label };
     localStorage.setItem('pw_loc', JSON.stringify(userLoc));
-    updateLocHeader(); toast('Location mil gayi 📍 ' + label + ' — paas wale restaurant pehle dikhenge');
-    if (!currentRest) showHome();
+    // Sabse paas wala LIVE city 60 km ke andar ho aur alag ho to wahi select kar do
+    let nearest = null, nd = Infinity;
+    cities.filter(c => c.status === 'live' && c.lat && c.lng).forEach(c => {
+      const d = haversineKm(lat, lng, c.lat, c.lng);
+      if (d < nd) { nd = d; nearest = c; }
+    });
+    if (nearest && nd <= 60 && (nearest.id !== selectedCityId || viewingCityId)) {
+      await selectCity(nearest.id, { toastMsg: 'Location mil gayi 📍 ' + label + ' — ' + nearest.name + ' select ho gaya 🏙️' });
+      return;
+    }
+    if (fromPicker) closeSheet();
+    updateLocHeader();
+    toast('Location mil gayi 📍 ' + label + (nearest && nd > 60
+      ? ' — abhi ' + selectedCity().name + ' se dikha rahe hain'
+      : ' — paas wale restaurant pehle dikhenge'));
+    if (!currentRest && !viewingCityId) showHome();
   }, err => {
     toast(err.code === 1
-      ? 'Location permission nahi mili 🙏 Browser settings me location allow karo — abhi Vijay Nagar se dikha rahe hain'
-      : 'Location nahi mil payi 📍 Vijay Nagar se dikha rahe hain, dobara try karo');
+      ? 'Location permission nahi mili 🙏 Browser settings me location allow karo — abhi ' + selectedCity().name + ' se dikha rahe hain'
+      : 'Location nahi mil payi 📍 ' + selectedCity().name + ' se dikha rahe hain, dobara try karo');
   }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 };
 window.showMap = () => {
+  if (viewingCityId) return openCityPicker();
   const list = byNearest(restaurants);
-  sheet(`<h2>🗺️ Map par Restaurants</h2>
-    <p class="meta" style="margin-bottom:10px">${userLoc ? '📍 Tumhari location: <b>' + (userLoc.label || 'Meri Location') + '</b> (neela dot)' : '📍 Location on karo to tumhara dot bhi dikhega — abhi Vijay Nagar center hai'}</p>
+  sheet(`<h2>🗺️ ${escHtml(selectedCity().name)} ke Restaurants</h2>
+    <p class="meta" style="margin-bottom:10px">${userLoc ? '📍 Tumhari location: <b>' + escHtml(userLoc.label || 'Meri Location') + '</b> (neela dot)' : '📍 Location on karo to tumhara dot bhi dikhega — abhi ' + escHtml(selectedCity().name) + ' center hai'}</p>
     <div id="pwMap"></div>
     ${userLoc ? '' : '<button class="cta" onclick="detectLocation()">📍 Meri Location On Karo</button>'}
     <h3 style="margin:14px 0 8px;color:var(--text)">Paas se door tak</h3>
@@ -62,7 +179,7 @@ window.showMap = () => {
   setTimeout(() => {
     const el = document.querySelector('#pwMap'); if (!el) return;
     if (!window.L) { el.innerHTML = '<div class="mapfallback">Map load nahi ho paya (internet/CDN issue) 😅<br>Neeche list me paas wale restaurant distance ke saath diye hain — wahi se chun lo.</div>'; return; }
-    const center = userLoc || VIJAY_NAGAR;
+    const center = userLoc || cityCenter();
     const map = L.map(el, { attributionControl: true }).setView([center.lat, center.lng], 13);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
     const bounds = [];
@@ -154,8 +271,16 @@ window._dishes = {};
 window.addDish = (id, delta) => {
   const dish = window._dishes[id]; if (!dish) return;
   if (dish.available === false) return toast(dish.name + ' abhi available nahi hai');
+  const dishCity = dish.city || dish.restaurant_city ||
+    (currentRest ? (restaurants.find(r => r.id === currentRest) || {}).city : null) || selectedCityId;
+  if (delta > 0 && cartCount() && cartCityId && dishCity !== cartCityId) {
+    cart.clear(); pendingCheckout = null;
+    toast('Cart clear kar diya 🛒 Doosre city ka khana ek saath order nahi hota — fresh add karo');
+  }
+  if (delta > 0) cartCityId = dishCity;
   const cur = cart.get(id)?.qty || 0, next = cur + delta;
   if (next <= 0) cart.delete(id); else cart.set(id, { dish, qty: next });
+  if (!cartCount()) cartCityId = null;
   renderCartBar();
   if (currentRest) showRestaurant(currentRest, true);
 };
@@ -177,8 +302,9 @@ function homeTop() {
   return `<section class="hero">🍛${imgTag(IMG.hero, 'Indian thali')}<div class="shade"></div>
     <div class="htext"><div class="namaste">Namaste</div>
     <h1>Aaj kya khaoge? <span class="org">Parcelwalaa</span> laayega.</h1></div></section>
-  <div class="search"><span>⌕</span><input id="search" placeholder='Search for "momos"' value="${searchQ.replace(/"/g, '&quot;')}"></div>
-  <div class="locbar"><button class="locbtn" onclick="detectLocation()">📍 Meri Location</button>
+  <div class="search"><span>⌕</span><input id="search" placeholder='Search for "momos" in ${escHtml(selectedCity().name)}' value="${searchQ.replace(/"/g, '&quot;')}"></div>
+  <div class="locbar"><button class="locbtn" onclick="openCityPicker()">🏙️ ${escHtml(selectedCity().name)} ⌄</button>
+  <button class="locbtn" onclick="detectLocation()">📍 GPS</button>
   <button class="locbtn map" onclick="showMap()">🗺️ Map par dekho</button></div>
   ${offerCarousel()}
   <h2 class="sec">What's on your mind?</h2>
@@ -238,12 +364,15 @@ function bindSearch() {
     t = setTimeout(async () => {
       searchQ = e.target.value.trim();
       if (!searchQ) return showHome();
-      const j = await api('/api/search?q=' + encodeURIComponent(searchQ));
-      j.dishes.forEach(d => window._dishes[d.id] = d);
-      const html = homeTop() + `<h2 class="sec">"${searchQ}" ke results</h2>` +
-        (j.restaurants.length || j.dishes.length
-          ? j.restaurants.map(restCard).join('') + j.dishes.map(dishRow).join('')
-          : '<div class="empty"><span class="empty-ico">🔍</span><b>Kuch nahi mila</b><br>Doosra naam try karo — pizza, momos, dosa…</div>');
+      const j = await api('/api/search?q=' + encodeURIComponent(searchQ) + '&city=' + encodeURIComponent(selectedCityId));
+      // Search sirf selected city tak scoped rahe (server filter kare ya na kare)
+      const rests = (j.restaurants || []).filter(r => !r.city || r.city === selectedCityId);
+      const dishes = (j.dishes || []).filter(d => { const dc = d.city || d.restaurant_city; return !dc || dc === selectedCityId; });
+      dishes.forEach(d => window._dishes[d.id] = d);
+      const html = homeTop() + `<h2 class="sec">"${escHtml(searchQ)}" ke results · ${escHtml(selectedCity().name)}</h2>` +
+        (rests.length || dishes.length
+          ? rests.map(restCard).join('') + dishes.map(dishRow).join('')
+          : '<div class="empty"><span class="empty-ico">🔍</span><b>' + escHtml(selectedCity().name) + ' me kuch nahi mila</b><br>Doosra naam try karo — pizza, momos, dosa…</div>');
       $('#view').innerHTML = html; bindSearch(); bindOfferCarousel(); animateView();
       const s2 = $('#search'); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length);
     }, 300);
@@ -258,16 +387,40 @@ function dishRow(d) {
     <span class="price">₹${d.price}</span></div>
     <div class="dside"><div class="dthumb">🍽️${imgTag(dishImg(d), d.name)}</div>${stepper(d)}</div></div>`;
 }
+const franchiseFooter = () => `<div class="homefoot">
+  <a href="/franchise">🏙️ Apne city me Parcelwalaa franchise lo →</a>
+  <small>Smart Food. Fast Delivery. · ${escHtml(selectedCity().name)} se order kar rahe ho</small></div>`;
 function showHome(list) {
   currentRest = null;
+  const vc = viewingCity();
+  if (vc && !list) { // coming-soon city ka home: restaurants ki jagah launch + franchise CTA
+    $('#view').innerHTML = `<section class="hero">🍛${imgTag(IMG.hero, 'Indian thali')}<div class="shade"></div>
+      <div class="htext"><div class="namaste">${escHtml(vc.name)}</div>
+      <h1><span class="org">Parcelwalaa</span> jald aa raha hai.</h1></div></section>
+    <div class="comingsoon"><div class="cs-ico">🚀</div>
+      <h2>${escHtml(vc.name)} me Parcelwalaa jald aa raha hai 🚀</h2>
+      <p>Hum ${escHtml(vc.name)} me launch ki taiyaari kar rahe hain. Tab tak ${escHtml(selectedCity().name)} se order kar sakte ho — ya franchise lekar Parcelwalaa ko khud ${escHtml(vc.name)} laao! 🏙️</p>
+      <a class="cta franchisebtn" href="/franchise?city=${encodeURIComponent(vc.id)}">🏙️ ${escHtml(vc.name)} me Franchise Lo</a>
+      <button class="ghost" onclick="backToLiveCity()">← ${escHtml(selectedCity().name)} se order karo</button>
+      <button class="ghost" onclick="openCityPicker()">Doosra city chuno</button>
+    </div>` + franchiseFooter();
+    animateView();
+    return;
+  }
+  const cityName = selectedCity().name;
   const fast = userLoc
     ? byNearest(restaurants.filter(r => r.is_open !== false)).slice(0, 4)
     : [...restaurants].filter(r => r.is_open !== false).sort((a, b) => a.delivery_mins - b.delivery_mins).slice(0, 4);
   const main = list ? byNearest(list) : (userLoc ? byNearest(restaurants) : restaurants);
   $('#view').innerHTML = homeTop() +
-    (list ? '' : `<h2 class="sec">${userLoc ? '📍 Tumhare sabse paas wale' : '⚡ Lightning fast near Vijay Nagar'}</h2>` + fast.map(restCard).join('')) +
-    `<h2 class="sec">${list ? activeCat + ' ke restaurants' : 'Indore ke best restaurants 🍽️'}</h2>` +
-    (main.length ? main.map(restCard).join('') : '<div class="empty"><span class="empty-ico">🍽️</span><b>Kuch nahi mila</b><br>Doosri category try karo</div>');
+    (list ? '' : `<h2 class="sec">${userLoc ? '📍 Tumhare sabse paas wale' : '⚡ Lightning fast near ' + escHtml(selectedCityId === 'indore' ? 'Vijay Nagar, Indore' : cityName)}</h2>` + fast.map(restCard).join('')) +
+    `<h2 class="sec">${list ? escHtml(activeCat) + ' ke restaurants · ' + escHtml(cityName) : escHtml(cityName) + ' ke best restaurants 🍽️'}</h2>` +
+    (main.length ? main.map(restCard).join('')
+      : list
+        ? '<div class="empty"><span class="empty-ico">🍽️</span><b>Kuch nahi mila</b><br>Doosri category try karo</div>'
+        : `<div class="empty"><span class="empty-ico">🏙️</span><b>${escHtml(cityName)} me restaurants add ho rahe hain</b><br>Jald hi yaha se order kar paoge — tab tak doosra live city chuno</div>
+           <button class="ghost" onclick="openCityPicker()">🏙️ City badlo</button>`) +
+    franchiseFooter();
   bindSearch(); bindOfferCarousel(); animateView();
 }
 window.showHome = showHome;
@@ -295,8 +448,9 @@ window.toggleFav = async id => {
 window.pickCat = async c => {
   activeCat = activeCat === c ? 'All' : c;
   if (activeCat === 'All') return showHome();
-  const j = await api('/api/search?q=' + encodeURIComponent(c));
-  showHome(j.restaurants.length ? j.restaurants : restaurants.filter(r => r.cuisines.includes(c)));
+  const j = await api('/api/search?q=' + encodeURIComponent(c) + '&city=' + encodeURIComponent(selectedCityId));
+  const rests = (j.restaurants || []).filter(r => !r.city || r.city === selectedCityId);
+  showHome(rests.length ? rests : restaurants.filter(r => r.cuisines.includes(c)));
   scrollTo(0, 420);
 };
 
@@ -326,7 +480,7 @@ async function showCart() {
          <span>👛 <b>Wallet use karo</b><small>Balance ₹${walletBal}${walletBal > 0 ? ' — bill se kat jayega' : ' — dost ko referral bhejo, ₹50 milega'}</small></span></label>`
       : '<div class="demo">👛 Login karne par wallet balance bill me use kar sakte ho + referral se ₹50 bonus milega.</div>'}
     <h3 style="margin-top:16px">Delivery address</h3>
-    <textarea id="addr" rows="2" placeholder="Ghar ka address, Indore">${userLoc && userLoc.label ? userLoc.label.replace(/</g, '') : ''}</textarea>
+    <textarea id="addr" rows="2" placeholder="Ghar ka address, ${escHtml(selectedCity().name)}">${userLoc && userLoc.label ? escHtml(userLoc.label) : ''}</textarea>
     ${userLoc ? '<div class="demo">📍 Tumhari GPS location order ke saath jayegi — rider ko ghar dhoondhne me asani hogi.</div>' : '<button class="ghost" onclick="detectLocation()">📍 Meri Location Add Karo (rider ke liye asaan)</button>'}
     <h3 style="margin-top:10px">Payment</h3>
     <div class="pay">${[['cod','💵 COD'],['upi','📱 UPI'],['card','💳 Card']].map(([v, l]) =>
@@ -360,7 +514,7 @@ window.placeOrder = async (fromPending) => {
   try {
     const { order } = await api('/api/orders', { method: 'POST', body: JSON.stringify(intent) });
     pendingCheckout = null;
-    cart.clear(); coupon = ''; useWallet = false; renderCartBar(); loadAccount();
+    cart.clear(); cartCityId = null; coupon = ''; useWallet = false; renderCartBar(); loadAccount();
     toast(order.wallet_used ? `Order place ho gaya 🎉 Wallet se ₹${order.wallet_used} kat gaya 👛` : 'Order place ho gaya 🎉');
     showTracking(order);
   } catch (e) {
@@ -493,7 +647,7 @@ window.showOffers = async () => {
 };
 window.showFav = () => {
   const list = restaurants.filter(r => favourites.has(r.id));
-  $('#view').innerHTML = '<h2 class="sec">❤️ Favourites</h2>' + (list.length ? list.map(restCard).join('') : '<div class="empty"><span class="empty-ico">🤍</span><b>Koi favourite nahi</b><br>Restaurant par 🤍 dabakar yaha save karo</div>');
+  $('#view').innerHTML = '<h2 class="sec">❤️ Favourites · ' + escHtml(selectedCity().name) + '</h2>' + (list.length ? list.map(restCard).join('') : '<div class="empty"><span class="empty-ico">🤍</span><b>' + escHtml(selectedCity().name) + ' me koi favourite nahi</b><br>Restaurant par 🤍 dabakar yaha save karo</div>');
   scrollTo(0, 0); animateView();
 };
 window.copyReferral = async () => {
@@ -525,7 +679,7 @@ window.showProfile = async () => {
   const referredBy = account ? account.referred_by : null;
   $('#view').innerHTML = `<div class="profilehead"><div class="avatar">👤</div>
     <div><h3 style="color:var(--text)">Namaste!</h3><div class="meta">Mobile: ${phone}</div>
-    <div class="meta">📍 ${userLoc ? (userLoc.label || 'Meri Location') : 'Vijay Nagar, Indore'}</div></div></div>
+    <div class="meta">🏙️ ${escHtml(selectedCity().name)}${userLoc ? ' · 📍 ' + escHtml(userLoc.label || 'Meri Location') : ''}</div></div></div>
     <div class="walletcard">
       <div class="row"><span>👛 <b>Wallet balance</b></span><b class="walletamt">₹${walletBal}</b></div>
       <div class="meta">Checkout par wallet on karne se ye balance bill se kat jayega.</div>
@@ -541,6 +695,8 @@ window.showProfile = async () => {
     <button class="menurow" onclick="showOrders()"><span>🧾 Mere Orders</span><span>›</span></button>
     <button class="menurow" onclick="showFav()"><span>❤️ Favourites</span><span>›</span></button>
     <button class="menurow" onclick="showOffers()"><span>🎁 Offers & Coupons</span><span>›</span></button>
+    <button class="menurow" onclick="openCityPicker()"><span>🏙️ City badlo — ${escHtml(selectedCity().name)}</span><span>›</span></button>
+    <a class="menurow" href="/franchise"><span>🏙️ Apne city me Parcelwalaa franchise lo</span><span>›</span></a>
     <button class="menurow" onclick="logout()"><span>🚪 Logout</span><span>›</span></button>`;
   scrollTo(0, 0); animateView();
 };
@@ -577,7 +733,7 @@ window.verifyOtp = async () => {
 };
 function updateLoginBtn() { $('#loginBtn').innerHTML = token ? '👤 ' + phone.slice(-4) : '👤 Login'; }
 $('#loginBtn').onclick = () => token ? showProfile() : showLogin();
-window.logout = () => { token = ''; phone = ''; account = null; useWallet = false; const _pwTheme = localStorage.getItem('pw_theme'); localStorage.clear(); if (_pwTheme) localStorage.setItem('pw_theme', _pwTheme); favourites.clear(); updateLoginBtn(); closeSheet(); showHome(); };
+window.logout = () => { token = ''; phone = ''; account = null; useWallet = false; viewingCityId = null; const _pwTheme = localStorage.getItem('pw_theme'), _pwCity = localStorage.getItem('pw_city'); localStorage.clear(); if (_pwTheme) localStorage.setItem('pw_theme', _pwTheme); if (_pwCity) localStorage.setItem('pw_city', _pwCity); favourites.clear(); updateLoginBtn(); updateLocHeader(); closeSheet(); showHome(); };
 async function loadAccount() { if (!token) return; try { const a = await api('/api/account'); favourites = new Set(a.favourites || []); account = a.user || a; } catch { token = ''; account = null; updateLoginBtn(); } }
 
 // Parcel AI
@@ -594,7 +750,7 @@ window.askAI = async () => {
   chat.innerHTML += `<div class="msg me">${msg.replace(/</g, '&lt;')}</div>`; inp.value = '';
   chat.innerHTML += '<div class="msg ai typing" id="aiTyping"><i></i><i></i><i></i></div>';
   chat.scrollTop = chat.scrollHeight;
-  const j = await api('/api/parcel-ai', { method: 'POST', body: JSON.stringify({ message: msg }) });
+  const j = await api('/api/parcel-ai', { method: 'POST', body: JSON.stringify({ message: msg, city: selectedCityId }) });
   document.querySelector('#aiTyping')?.remove();
   j.dishes.forEach(d => window._dishes[d.id] = d);
   chat.innerHTML += `<div class="msg ai">${j.reply}</div>` + j.dishes.map(d => `
@@ -609,17 +765,20 @@ document.querySelectorAll('.bottom button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.bottom button').forEach(x => x.classList.remove('active')); b.classList.add('active');
   const tab = b.dataset.tab;
   if (tab === 'home') { searchQ = ''; activeCat = 'All'; showHome(); scrollTo(0, 0); }
-  else if (tab === 'search') { showHome(); setTimeout(() => { const s = $('#search'); if (s) { s.focus(); s.scrollIntoView({ block: 'center' }); } }, 60); }
+  else if (tab === 'search') { if (viewingCityId) { toast(displayCity().name + ' me abhi search nahi — pehle live city chuno 🏙️'); openCityPicker(); } else { showHome(); setTimeout(() => { const s = $('#search'); if (s) { s.focus(); s.scrollIntoView({ block: 'center' }); } }, 60); } }
   else if (tab === 'cart') showCart();
   else if (tab === 'orders') showOrders();
   else if (tab === 'profile') showProfile();
 });
 
 (async () => {
-  const [restJ, coupJ] = await Promise.all([
-    api('/api/restaurants'),
+  updateLocHeader(); // saved city header me turant dikhe, API ka wait nahi
+  const [cityChanged, , coupJ] = await Promise.all([
+    loadCities(),
+    loadRestaurants(),
     api('/api/coupons').catch(() => ({ coupons: [] })),
   ]);
-  restaurants = restJ.restaurants; coupons = coupJ.coupons || [];
+  if (cityChanged) await loadRestaurants(); // saved city API me live nahi tha
+  coupons = coupJ.coupons || [];
   await loadAccount(); updateLoginBtn(); updateLocHeader(); showHome(); renderCartBar();
 })();
