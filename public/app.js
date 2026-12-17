@@ -1,6 +1,8 @@
 const $ = s => document.querySelector(s);
 let restaurants = [], cart = new Map(), favourites = new Set(), token = localStorage.getItem('pw_token') || '', phone = localStorage.getItem('pw_phone') || '';
 let currentRest = null, coupon = '', payment = 'cod', activeCat = 'All', searchQ = '';
+let coupons = [], offerIdx = 0, offerTimer = null;
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---- Location (customer ki GPS location, localStorage me yaad rehti hai) ----
 let userLoc = null; try { userLoc = JSON.parse(localStorage.getItem('pw_loc') || 'null'); } catch {}
 const VIJAY_NAGAR = { lat: 22.7533, lng: 75.8937, label: 'Vijay Nagar, Indore' };
@@ -115,7 +117,9 @@ async function api(path, opts = {}) {
   if (!r.ok) throw new Error(j.error || 'Kuch gadbad hui');
   return j;
 }
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2600); }
+let toastTimer = null;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('hidden'); void t.offsetWidth; t.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2600); }
+function animateView() { const v = $('#view'); v.classList.remove('view-in'); void v.offsetWidth; v.classList.add('view-in'); }
 window.toast = toast;
 function sheet(html) { $('#sheetCard').innerHTML = html; $('#sheet').classList.remove('hidden'); }
 function closeSheet() { $('#sheet').classList.add('hidden'); }
@@ -128,7 +132,8 @@ function renderCartBar() {
   const bar = $('#cartBar');
   if (!cartCount()) { bar.classList.add('hidden'); return; }
   bar.classList.remove('hidden');
-  bar.innerHTML = `<span>${cartCount()} item · ₹${cartTotal()}</span><span>View Cart →</span>`;
+  bar.innerHTML = `<span>🛒 ${cartCount()} item · ₹${cartTotal()}</span><span>View Cart →</span>`;
+  bar.classList.remove('pop'); void bar.offsetWidth; bar.classList.add('pop');
 }
 $('#cartBar').onclick = () => showCart();
 
@@ -136,7 +141,7 @@ function stepper(d) {
   if (d.available === false) return '<span class="meta">Unavailable</span>';
   const q = cart.get(d.id)?.qty || 0;
   if (!q) return `<button class="addbtn" onclick="addDish(${d.id},1)">ADD +</button>`;
-  return `<div class="stepper"><button onclick="addDish(${d.id},-1)">−</button><b>${q}</b><button onclick="addDish(${d.id},1)">+</button></div>`;
+  return `<div class="stepper"><button aria-label="Ek kam karo" onclick="addDish(${d.id},-1)">−</button><b class="qty">${q}</b><button aria-label="Ek aur add karo" onclick="addDish(${d.id},1)">+</button></div>`;
 }
 window._dishes = {};
 window.addDish = (id, delta) => {
@@ -152,11 +157,12 @@ function restCard(r) {
   return `<div class="card" onclick="showRestaurant(${r.id})">
     <div class="cover">${r.emoji}${imgTag(REST_IMG[r.id] || IMG.north, r.name)}<div class="shade"></div>
       <div class="ribbon">${r.offer_text}</div>
+      <div class="timepill">⏱ ${r.delivery_mins} mins</div>
       ${r.is_open === false ? '<div class="closedtag">🔴 Abhi band hai</div>' : ''}
       <button class="heart" onclick="event.stopPropagation();toggleFav(${r.id})">${favourites.has(r.id) ? '❤️' : '🤍'}</button>
     </div>
     <div class="cardbody"><h3>${r.name}</h3>
-    <div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins} mins · 📍 ${fmtDist(r)}${userLoc ? ' tumse' : ''} · ₹${r.cost_for_two} for two</div>
+    <div class="meta"><span class="rating">★ ${r.rating}</span> &nbsp;📍 ${fmtDist(r)}${userLoc ? ' tumse' : ''} · ₹${r.cost_for_two} for two</div>
     <div class="meta">${r.cuisines}${r.area ? ' · ' + r.area : ''}</div></div></div>`;
 }
 function homeTop() {
@@ -166,13 +172,55 @@ function homeTop() {
   <div class="search"><span>⌕</span><input id="search" placeholder='Search for "momos"' value="${searchQ.replace(/"/g, '&quot;')}"></div>
   <div class="locbar"><button class="locbtn" onclick="detectLocation()">📍 Meri Location</button>
   <button class="locbtn map" onclick="showMap()">🗺️ Map par dekho</button></div>
-  <div class="offer-card" onclick="showOffers()">${imgTag(IMG.offer, 'Biryani offer')}<div class="shade"></div>
-    <div class="otext"><div class="tag">🎟️ PARCELWALAA OFFER</div><h3>50% OFF up to ₹120</h3>
-    <p>Use code <b>PARCEL50</b> · min ₹199</p></div></div>
-  <div class="dots"><i class="on"></i><i></i><i></i></div>
+  ${offerCarousel()}
   <h2 class="sec">What's on your mind?</h2>
   <nav class="cats">${CATS.map(([c, e]) => `<button class="cat ${activeCat === c ? 'active' : ''}" onclick="pickCat('${c}')">
     <span class="cimg">${e}${imgTag(CAT_IMG[c], c)}</span><span>${c}</span></button>`).join('')}</nav>`;
+}
+const OFFER_IMGS = () => [IMG.offer, IMG.pizza, IMG.burger, IMG.desserts];
+function offerSlides() {
+  const list = coupons.length ? coupons : [{ code: 'PARCEL50', description: '50% OFF up to ₹120', min: 149 }];
+  return list.map((c, i) => ({ ...c, img: OFFER_IMGS()[i % OFFER_IMGS().length] }));
+}
+function offerCarousel() {
+  const slides = offerSlides();
+  if (offerIdx >= slides.length) offerIdx = 0;
+  return `<div class="offer-wrap"><div class="offer-viewport" id="offerVp"><div class="offer-track" id="offerTrack" style="transform:translateX(-${offerIdx * 100}%)">
+    ${slides.map(c => `<div class="offer-card" onclick="showOffers()">${imgTag(c.img, c.description)}<div class="shade"></div>
+      <div class="otext"><div class="tag">🎟️ PARCELWALAA OFFER</div><h3>${c.description}</h3>
+      <p>Min order ₹${c.min}</p><span class="code">${c.code}</span></div></div>`).join('')}
+    </div></div>
+    ${slides.length > 1 ? `<div class="dots" id="offerDots">${slides.map((_, i) => `<button aria-label="Offer ${i + 1}" class="${i === offerIdx ? 'on' : ''}" onclick="goOffer(${i})"></button>`).join('')}</div>` : ''}
+  </div>`;
+}
+window.goOffer = i => { offerIdx = i; paintOffer(); restartOfferTimer(); };
+function paintOffer() {
+  const track = $('#offerTrack'); if (!track) return;
+  track.style.transform = `translateX(-${offerIdx * 100}%)`;
+  document.querySelectorAll('#offerDots button').forEach((d, i) => d.classList.toggle('on', i === offerIdx));
+}
+function restartOfferTimer() {
+  clearInterval(offerTimer); offerTimer = null;
+  if (reducedMotion() || offerSlides().length < 2 || !$('#offerTrack')) return;
+  offerTimer = setInterval(() => {
+    if (!$('#offerTrack')) { clearInterval(offerTimer); offerTimer = null; return; }
+    offerIdx = (offerIdx + 1) % offerSlides().length; paintOffer();
+  }, 3600);
+}
+function bindOfferCarousel() {
+  const vp = $('#offerVp'); if (!vp) { clearInterval(offerTimer); offerTimer = null; return; }
+  restartOfferTimer();
+  let startX = null;
+  vp.addEventListener('touchstart', e => { startX = e.touches[0].clientX; clearInterval(offerTimer); }, { passive: true });
+  vp.addEventListener('touchend', e => {
+    if (startX == null) return;
+    const dx = e.changedTouches[0].clientX - startX; startX = null;
+    const n = offerSlides().length;
+    if (Math.abs(dx) > 42) offerIdx = (offerIdx + (dx < 0 ? 1 : -1) + n) % n;
+    paintOffer(); restartOfferTimer();
+  }, { passive: true });
+  vp.addEventListener('mouseenter', () => clearInterval(offerTimer));
+  vp.addEventListener('mouseleave', restartOfferTimer);
 }
 function bindSearch() {
   const inp = $('#search'); if (!inp) return;
@@ -187,8 +235,8 @@ function bindSearch() {
       const html = homeTop() + `<h2 class="sec">"${searchQ}" ke results</h2>` +
         (j.restaurants.length || j.dishes.length
           ? j.restaurants.map(restCard).join('') + j.dishes.map(dishRow).join('')
-          : '<div class="empty">Kuch nahi mila 😅<br>Doosra naam try karo</div>');
-      $('#view').innerHTML = html; bindSearch();
+          : '<div class="empty"><span class="empty-ico">🔍</span><b>Kuch nahi mila</b><br>Doosra naam try karo — pizza, momos, dosa…</div>');
+      $('#view').innerHTML = html; bindSearch(); bindOfferCarousel(); animateView();
       const s2 = $('#search'); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length);
     }, 300);
   });
@@ -210,12 +258,13 @@ function showHome(list) {
   $('#view').innerHTML = homeTop() +
     (list ? '' : `<h2 class="sec">${userLoc ? '📍 Tumhare sabse paas wale' : '⚡ Lightning fast near Vijay Nagar'}</h2>` + fast.map(restCard).join('')) +
     `<h2 class="sec">${list ? activeCat + ' ke restaurants' : 'Indore ke best restaurants 🍽️'}</h2>` +
-    (main.length ? main.map(restCard).join('') : '<div class="empty">Kuch nahi mila 😅<br>Doosri category try karo</div>');
-  bindSearch();
+    (main.length ? main.map(restCard).join('') : '<div class="empty"><span class="empty-ico">🍽️</span><b>Kuch nahi mila</b><br>Doosri category try karo</div>');
+  bindSearch(); bindOfferCarousel(); animateView();
 }
 window.showHome = showHome;
 window.showRestaurant = async (id, keepScroll) => {
   const y = scrollY;
+  if (!keepScroll) $('#view').innerHTML = '<div class="skel-wrap" aria-hidden="true"><div class="skel skel-hero"></div><div class="skel skel-search"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div>';
   const { restaurant: r, dishes } = await api('/api/restaurants/' + id);
   currentRest = id;
   dishes.forEach(d => window._dishes[d.id] = d);
@@ -225,7 +274,7 @@ window.showRestaurant = async (id, keepScroll) => {
     <div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins} mins · 📍 ${fmtDist(r)}${userLoc ? ' tumse' : ''} · ₹${r.cost_for_two} for two</div>
     <div class="meta">${r.cuisines}${r.area ? ' · ' + r.area : ''}</div><div class="offer">🏷️ ${r.offer_text}</div>
     <h2 class="sec">Menu</h2>` + dishes.map(dishRow).join('');
-  if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);
+  if (keepScroll) scrollTo(0, y); else { scrollTo(0, 0); animateView(); }
 };
 window.toggleFav = async id => {
   if (!token) return showLogin();
@@ -251,12 +300,12 @@ async function showCart() {
     ${bill.lines.map(l => `<div class="row"><span>${l.name} × ${l.quantity}</span><b>₹${l.price * l.quantity}</b></div>`).join('')}
     <input id="couponIn" placeholder="Coupon code (PARCEL50 try karo)" value="${coupon}">
     <button class="ghost" onclick="applyCoupon()">Coupon Lagao</button>
-    <div class="row" style="margin-top:10px"><span>Subtotal</span><span>₹${bill.subtotal}</span></div>
+    <div class="billcard"><div class="row"><span>Subtotal</span><span>₹${bill.subtotal}</span></div>
     <div class="row"><span>Delivery</span><span>${bill.delivery_fee ? '₹' + bill.delivery_fee : 'FREE 🎉'}</span></div>
     <div class="row"><span>Taxes (5%)</span><span>₹${bill.taxes}</span></div>
     ${bill.discount ? `<div class="row" style="color:#4ade80"><span>Discount (${bill.coupon})</span><span>−₹${bill.discount}</span></div>` : ''}
-    <div class="row total"><span>Total</span><span>₹${bill.total}</span></div>
-    <h3 style="margin-top:14px">Delivery address</h3>
+    <div class="row total"><span>Total</span><span>₹${bill.total}</span></div></div>
+    <h3 style="margin-top:16px">Delivery address</h3>
     <textarea id="addr" rows="2" placeholder="Ghar ka address, Indore">${userLoc && userLoc.label ? userLoc.label.replace(/</g, '') : ''}</textarea>
     ${userLoc ? '<div class="demo">📍 Tumhari GPS location order ke saath jayegi — rider ko ghar dhoondhne me asani hogi.</div>' : '<button class="ghost" onclick="detectLocation()">📍 Meri Location Add Karo (rider ke liye asaan)</button>'}
     <h3 style="margin-top:10px">Payment</h3>
@@ -340,7 +389,7 @@ function showTracking(o) {
       (STATUS_LABEL[cur.status] || cur.status) + (cur.rider_name ? ' · Rider: <b>' + cur.rider_name + '</b> 🛵' : '');
     document.querySelector('#trkBody').innerHTML = ['rejected','cancelled'].includes(cur.status)
       ? '<div class="demo">Ye order aage nahi badhega. Doosra restaurant try karo.</div>'
-      : `<div class="timeline">${steps.map((x, i) => `<div class="${i <= stage ? 'done' : ''}">${x}</div>`).join('')}</div>
+      : `<div class="timeline">${steps.map((x, i) => `<div class="${i <= stage ? 'done' : ''}${i === stage && cur.status !== 'delivered' ? ' current' : ''}">${x}</div>`).join('')}</div>
          <p class="meta">Status aur rider location live update hoti hai (har 4 second).</p>`;
     drawMap(cur);
   };
@@ -363,8 +412,8 @@ window.showOrders = async () => {
     <div class="row total"><span>Total (${o.payment.toUpperCase()})</span><span>₹${o.total}</span></div>
     <button class="ghost" onclick="trackOrder(${o.id})">🛵 Live Track Karo</button>
     ${['placed','accepted'].includes(o.status) ? `<button class="ghost" onclick="cancelOrder(${o.id})">Cancel Order</button>` : ''}</div></div>`).join('')
-    : '<div class="empty">Abhi koi order nahi.<br>Home se kuch tasty order karo 😋</div>');
-  scrollTo(0, 0);
+    : '<div class="empty"><span class="empty-ico">🧾</span><b>Abhi koi order nahi</b><br>Home se kuch tasty order karo 😋</div>');
+  scrollTo(0, 0); animateView();
 };
 window.cancelOrder = async id => { await api(`/api/orders/${id}/cancel`, { method: 'POST' }); toast('Order cancel ho gaya'); showOrders(); };
 
@@ -373,12 +422,12 @@ window.showOffers = async () => {
   $('#view').innerHTML = '<h2 class="sec">🎁 Offers & Coupons</h2>' + coupons.map(c => `
     <div class="coupon"><h3>${c.code}</h3><p>${c.description} · Min order ₹${c.min}</p>
     <button class="addbtn" style="margin-top:10px" onclick="coupon='${c.code}';toast('${c.code} cart me lag jayega');showCart()">Use Karo</button></div>`).join('');
-  scrollTo(0, 0);
+  scrollTo(0, 0); animateView();
 };
 window.showFav = () => {
   const list = restaurants.filter(r => favourites.has(r.id));
-  $('#view').innerHTML = '<h2 class="sec">❤️ Favourites</h2>' + (list.length ? list.map(restCard).join('') : '<div class="empty">Koi favourite nahi.<br>Restaurant par 🤍 dabao</div>');
-  scrollTo(0, 0);
+  $('#view').innerHTML = '<h2 class="sec">❤️ Favourites</h2>' + (list.length ? list.map(restCard).join('') : '<div class="empty"><span class="empty-ico">🤍</span><b>Koi favourite nahi</b><br>Restaurant par 🤍 dabakar yaha save karo</div>');
+  scrollTo(0, 0); animateView();
 };
 window.showProfile = () => {
   if (!token) return showLogin();
@@ -389,7 +438,7 @@ window.showProfile = () => {
     <button class="menurow" onclick="showFav()"><span>❤️ Favourites</span><span>›</span></button>
     <button class="menurow" onclick="showOffers()"><span>🎁 Offers & Coupons</span><span>›</span></button>
     <button class="menurow" onclick="logout()"><span>🚪 Logout</span><span>›</span></button>`;
-  scrollTo(0, 0);
+  scrollTo(0, 0); animateView();
 };
 
 // Login (OTP demo mode)
@@ -422,6 +471,7 @@ async function loadAccount() { if (!token) return; try { favourites = new Set((a
 $('#aiFab').onclick = () => {
   sheet(`<h2>✦ Parcel AI</h2><div class="chat" id="chat">
     <div class="msg ai">Namaste! Main Parcel AI hu 🙏 Batao kya khana hai? Jaise: "300 me 2 logo ke liye veg khana" ya "best biryani batao"</div></div>
+    <div class="ai-chips">${['300 me 2 logo ke liye veg khana', 'Best biryani batao', '200 ke andar pizza'].map(q => `<button onclick="document.querySelector('#aiIn').value='${q}';askAI()">${q}</button>`).join('')}</div>
     <input id="aiIn" placeholder="Parcel AI se poochho…" onkeydown="if(event.key==='Enter')askAI()">
     <button class="cta" onclick="askAI()">Bhejo</button>`);
 };
@@ -429,7 +479,10 @@ window.askAI = async () => {
   const inp = $('#aiIn'), msg = inp.value.trim(); if (!msg) return;
   const chat = $('#chat');
   chat.innerHTML += `<div class="msg me">${msg.replace(/</g, '&lt;')}</div>`; inp.value = '';
+  chat.innerHTML += '<div class="msg ai typing" id="aiTyping"><i></i><i></i><i></i></div>';
+  chat.scrollTop = chat.scrollHeight;
   const j = await api('/api/parcel-ai', { method: 'POST', body: JSON.stringify({ message: msg }) });
+  document.querySelector('#aiTyping')?.remove();
   j.dishes.forEach(d => window._dishes[d.id] = d);
   chat.innerHTML += `<div class="msg ai">${j.reply}</div>` + j.dishes.map(d => `
     <div class="dish" style="margin:0 0 10px"><div class="dinfo"><h3>${d.name}</h3><p>${d.restaurant_name}</p><span class="price">₹${d.price}</span></div>
@@ -450,6 +503,10 @@ document.querySelectorAll('.bottom button').forEach(b => b.onclick = () => {
 });
 
 (async () => {
-  restaurants = (await api('/api/restaurants')).restaurants;
+  const [restJ, coupJ] = await Promise.all([
+    api('/api/restaurants'),
+    api('/api/coupons').catch(() => ({ coupons: [] })),
+  ]);
+  restaurants = restJ.restaurants; coupons = coupJ.coupons || [];
   await loadAccount(); updateLoginBtn(); updateLocHeader(); showHome(); renderCartBar();
 })();
