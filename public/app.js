@@ -19,7 +19,8 @@ else userLoc = { lat: Number(userLoc.lat), lng: Number(userLoc.lng), label: user
 // Denied ho to is session me dobara auto-nahi maangte (banner se retry ho sakta hai).
 let locState = 'idle'; // idle | loading | granted | denied | unavailable
 let locRequesting = false, locWatchId = null, lastWatchApply = 0;
-let appReady = false, pendingAutoPos = null; // data load se pehle GPS aa jaye to yaha rakho
+let appReady = false, pendingAutoPos = null, pendingAutoOpts = null; // data load se pehle GPS aa jaye to yaha rakho
+let locSheetOpen = false; // location maangne wali sheet khuli hai ya nahi
 try { if (sessionStorage.getItem('pw_loc_denied')) locState = 'denied'; } catch {}
 // Default location Rau, Indore hai — GPS mile to asli location isse override kar degi,
 // cached GPS bhi default se upar hai. Doosra city select ho to Rau default nahi lagta.
@@ -277,6 +278,7 @@ async function applyPosition(pos, opts = {}) {
   userLoc = { lat, lng, label, ts: Date.now() };
   try { localStorage.setItem('pw_loc', JSON.stringify(userLoc)); } catch {}
   locState = 'granted';
+  if (opts.fromLocSheet) { locSheetOpen = false; closeSheet(); }
   try { sessionStorage.removeItem('pw_loc_denied'); sessionStorage.removeItem('pw_loc_banner_dismissed'); } catch {}
   startLocWatch();
   // Sabse paas wala LIVE city 60 km ke andar ho aur alag ho to wahi select kar do
@@ -309,6 +311,7 @@ function handleLocError(err, opts = {}) {
   locState = (err && err.code === 1) ? 'denied' : 'unavailable';
   if (locState === 'denied') { try { sessionStorage.setItem('pw_loc_denied', '1'); } catch {} }
   refreshLocUi();
+  if (opts.fromLocSheet) { showLocationSheet(true); return; } // sheet me hi denied samjhao, toast duplicate nahi
   if (!opts.auto) toast(locState === 'denied'
     ? 'Location permission nahi mili 🙏 Browser settings me location allow karo — abhi ' + selectedCity().name + ' se dikha rahe hain'
     : 'Location nahi mil payi 📍 ' + selectedCity().name + ' se dikha rahe hain, dobara try karo');
@@ -324,10 +327,11 @@ function requestLocation(opts = {}) {
   locRequesting = true;
   locState = 'loading';
   refreshLocUi();
+  if (opts.fromLocSheet) { const b = document.querySelector('#locAllowBtn'); if (b) { b.disabled = true; b.textContent = '📍 Location dhoondh rahe hain…'; } }
   if (!opts.auto && !opts.silent) toast('📍 Tumhari location dhoondh rahe hain…');
   navigator.geolocation.getCurrentPosition(pos => {
     locRequesting = false;
-    if (opts.auto && !appReady) { pendingAutoPos = pos; return; } // cities load hone ke baad apply
+    if (!appReady && (opts.auto || opts.fromLocSheet)) { pendingAutoPos = pos; pendingAutoOpts = opts; return; } // cities load hone ke baad apply
     applyPosition(pos, opts);
   }, err => {
     locRequesting = false;
@@ -346,21 +350,57 @@ function startLocWatch() {
     }, () => {}, { enableHighAccuracy: false, timeout: 20000, maximumAge: 30000 });
   } catch {}
 }
-// App khulte hi auto-fetch. Permission pehle se granted ho to chup-chaap,
-// pehli baar browser ka apna permission popup aayega (bypass nahi ho sakta).
-// Is session me denied ho chuka ho to dobara auto nahi maangte.
+// ---- Location sheet: web/app par aate hi location maango ----
+// Permission granted ho to sheet nahi, chup-chaap fetch. Prompt/denied ho to
+// friendly sheet ek baar per session; skip kare to Rau default, agli visit par phir.
+function locSheetShownThisSession() {
+  try { return !!sessionStorage.getItem('pw_loc_sheet_shown'); } catch { return false; }
+}
+function markLocSheetShown() {
+  try { sessionStorage.setItem('pw_loc_sheet_shown', '1'); } catch {}
+}
+window.showLocationSheet = (force) => {
+  if (!force && locSheetShownThisSession()) return;
+  if (locState === 'granted') return;
+  markLocSheetShown();
+  locSheetOpen = true;
+  const denied = locState === 'denied';
+  sheet(`<div class="locsheet">
+    <div class="locsheet-ico" aria-hidden="true">📍</div>
+    <h2>Apni location do, paas ke restaurant dikhayenge</h2>
+    <p class="meta">${denied
+      ? 'Location permission band hai 🙏 Browser ke address bar me <b>lock / tune icon</b> dabao → <b>Site settings → Location → Allow</b> karo, phir neeche wala button dabao. Tab tak hum <b>Rau, Indore</b> se dikha rahe hain.'
+      : 'Location allow karte hi tumhare sabse paas wale restaurant pehle dikhenge, delivery time sahi aayega aur rider ko ghar dhoondhna asaan hoga. 🛵'}</p>
+    <button id="locAllowBtn" class="cta locallow" onclick="allowLocationFromSheet()">📍 Location Allow Karo</button>
+    <button class="ghost" onclick="skipLocationSheet()">Baad me · Rau se dekho</button>
+    <small class="locsheet-note">Location sirf paas ke restaurant aur delivery ke liye use hoti hai.</small>
+  </div>`);
+};
+window.allowLocationFromSheet = () => requestLocation({ fromLocSheet: true });
+window.skipLocationSheet = () => {
+  locSheetOpen = false;
+  markLocSheetShown();
+  closeSheet();
+  toast('Theek hai 👍 Rau, Indore se dikha rahe hain — location kabhi bhi on kar sakte ho 📍');
+};
+// App khulte hi: granted = silent fetch, prompt/denied = location sheet.
 window.autoDetectLocation = () => {
-  if (locState === 'denied') { refreshLocUi(); return; }
   const go = () => requestLocation({ auto: true, silent: true });
   if (navigator.permissions && navigator.permissions.query) {
     navigator.permissions.query({ name: 'geolocation' }).then(st => {
-      if (st.state === 'denied') { locState = 'denied'; try { sessionStorage.setItem('pw_loc_denied', '1'); } catch {} refreshLocUi(); return; }
-      go(); // granted = silent fetch, prompt = pehli baar popup ke saath fetch
       if (st.addEventListener) st.addEventListener('change', () => {
         if (st.state === 'granted' && locState !== 'granted') requestLocation({ auto: true, silent: true });
       });
-    }).catch(go);
-  } else go();
+      if (st.state === 'granted') { go(); return; }
+      if (st.state === 'denied') {
+        locState = 'denied';
+        try { sessionStorage.setItem('pw_loc_denied', '1'); } catch {}
+        refreshLocUi(); showLocationSheet(); return;
+      }
+      showLocationSheet(); // prompt: pehle humari sheet, Allow dabane par browser popup
+    }).catch(() => { if (userLoc) go(); else showLocationSheet(); });
+  } else if (userLoc) go(); // permission API nahi + purani location hai: silent try
+  else showLocationSheet();
 };
 window.detectLocation = (fromPicker) => requestLocation({ fromPicker: !!fromPicker });
 window.showMap = () => {
@@ -442,7 +482,7 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('h
 function animateView() { const v = $('#view'); v.classList.remove('view-in'); void v.offsetWidth; v.classList.add('view-in'); }
 window.toast = toast;
 function sheet(html) { $('#sheetCard').innerHTML = html; $('#sheet').classList.remove('hidden'); }
-function closeSheet() { $('#sheet').classList.add('hidden'); }
+function closeSheet() { if (locSheetOpen) { locSheetOpen = false; markLocSheetShown(); } $('#sheet').classList.add('hidden'); }
 window.closeSheet = closeSheet;
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 
@@ -987,6 +1027,6 @@ document.querySelectorAll('.bottom button').forEach(b => b.onclick = () => {
   coupons = coupJ.coupons || [];
   await loadAccount(); updateLoginBtn(); updateLocHeader(); showHome(); renderCartBar();
   appReady = true;
-  if (pendingAutoPos) { const pos = pendingAutoPos; pendingAutoPos = null; applyPosition(pos, { auto: true, silent: true }); }
+  if (pendingAutoPos) { const pos = pendingAutoPos, po = pendingAutoOpts || { auto: true, silent: true }; pendingAutoPos = null; pendingAutoOpts = null; applyPosition(pos, po); }
   else if (locState === 'granted') startLocWatch();
 })();
