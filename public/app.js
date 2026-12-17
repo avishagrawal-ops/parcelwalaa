@@ -21,7 +21,11 @@ let locState = 'idle'; // idle | loading | granted | denied | unavailable
 let locRequesting = false, locWatchId = null, lastWatchApply = 0;
 let appReady = false, pendingAutoPos = null; // data load se pehle GPS aa jaye to yaha rakho
 try { if (sessionStorage.getItem('pw_loc_denied')) locState = 'denied'; } catch {}
-const VIJAY_NAGAR = { lat: 22.7533, lng: 75.8937, label: 'Vijay Nagar, Indore' };
+// Default location Rau, Indore hai — GPS mile to asli location isse override kar degi,
+// cached GPS bhi default se upar hai. Doosra city select ho to Rau default nahi lagta.
+const RAU = { lat: 22.630, lng: 75.805, label: 'Rau, Indore' };
+const effectiveLoc = () => userLoc || (selectedCityId === 'indore' ? RAU : null);
+const distFromLabel = () => userLoc ? ' tumse' : (selectedCityId === 'indore' ? ' Rau se' : '');
 function haversineKm(lat1, lng1, lat2, lng2) {
   const R = 6371, rad = x => x * Math.PI / 180;
   const dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
@@ -29,7 +33,8 @@ function haversineKm(lat1, lng1, lat2, lng2) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 function distKm(r) {
-  if (userLoc && r.lat && r.lng) return haversineKm(userLoc.lat, userLoc.lng, r.lat, r.lng);
+  const loc = effectiveLoc();
+  if (loc && r.lat && r.lng) return haversineKm(loc.lat, loc.lng, r.lat, r.lng);
   return r.distance_km;
 }
 const fmtDist = r => { const d = distKm(r); return d == null ? '' : (d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'); };
@@ -57,7 +62,7 @@ const cityById = id => cities.find(c => c.id === id) || null;
 const selectedCity = () => cityById(selectedCityId) || FALLBACK_CITIES[0];
 const viewingCity = () => viewingCityId ? cityById(viewingCityId) : null;
 const displayCity = () => viewingCity() || selectedCity();
-const cityCenter = () => { const c = selectedCity(); return (c.lat && c.lng) ? { lat: c.lat, lng: c.lng, label: c.name } : VIJAY_NAGAR; };
+const cityCenter = () => { if (selectedCityId === 'indore') return RAU; const c = selectedCity(); return (c.lat && c.lng) ? { lat: c.lat, lng: c.lng, label: c.name } : RAU; };
 async function loadCities() {
   try {
     const j = await api('/api/cities');
@@ -225,9 +230,10 @@ function updateLocHeader() {
   if (t) t.innerHTML = 'Deliver to ' + escHtml(d.name) + ' <span class="chev">⌄</span>';
   if (!el) return;
   if (viewingCity()) el.textContent = d.name + ' · jald aa raha hai 🚀';
-  else if (locState === 'loading') el.textContent = '📍 Tumhari location dhoondh rahe hain…';
   else if (userLoc) el.textContent = (userLoc.label || 'Meri Location') + ' · paas wale pehle';
-  else el.textContent = (selectedCityId === 'indore' ? 'Vijay Nagar, Indore' : d.name) + ' · 10-35 min';
+  else if (selectedCityId === 'indore') el.textContent = 'Rau, Indore · paas wale pehle';
+  else if (locState === 'loading') el.textContent = '📍 Tumhari location dhoondh rahe hain…';
+  else el.textContent = d.name + ' · 10-35 min';
 }
 // ---- Auto location: app khulte hi GPS, manual button bhi wahi flow ----
 function locBannerHtml() {
@@ -235,10 +241,10 @@ function locBannerHtml() {
   try { dismissed = !!sessionStorage.getItem('pw_loc_banner_dismissed'); } catch {}
   if (locState === 'loading')
     return `<div class="locbanner loading" role="status"><span class="locspin" aria-hidden="true">📍</span>
-      <span><b>Tumhari location dhoondh rahe hain…</b><small>${userLoc ? 'Purani location (' + escHtml(userLoc.label || 'Meri Location') + ') se paas wale pehle dikha rahe hain' : 'Paas ke restaurant sabse pehle dikhenge'}</small></span></div>`;
+      <span><b>Tumhari location dhoondh rahe hain…</b><small>${userLoc ? 'Purani location (' + escHtml(userLoc.label || 'Meri Location') + ') se paas wale pehle dikha rahe hain' : 'Tab tak Rau, Indore ke paas wale restaurant pehle dikha rahe hain'}</small></span></div>`;
   if ((locState === 'denied' || locState === 'unavailable') && !dismissed)
     return `<div class="locbanner"><span aria-hidden="true">📍</span>
-      <span><b>Location on karo</b><small>${locState === 'denied' ? 'Permission nahi mili — ' : 'Location nahi mil payi — '}${userLoc ? 'purani location se dikha rahe hain' : escHtml(selectedCity().name) + ' se dikha rahe hain'}. On karne se paas ke restaurant pehle aayenge.</small></span>
+      <span><b>Location on karo</b><small>${locState === 'denied' ? 'Permission nahi mili — ' : 'Location nahi mil payi — '}${userLoc ? 'purani location se dikha rahe hain' : (selectedCityId === 'indore' ? 'Rau, Indore' : escHtml(selectedCity().name)) + ' se dikha rahe hain'}. On karne se paas ke restaurant pehle aayenge.</small></span>
       <button class="locbannerbtn" onclick="detectLocation()">Location on karo</button>
       <button class="locbannerx" aria-label="Banner band karo" onclick="dismissLocBanner()">✕</button></div>`;
   return '';
@@ -361,7 +367,7 @@ window.showMap = () => {
   if (viewingCityId) return openCityPicker();
   const list = byNearest(restaurants);
   sheet(`<h2>🗺️ ${escHtml(selectedCity().name)} ke Restaurants</h2>
-    <p class="meta" style="margin-bottom:10px">${userLoc ? '📍 Tumhari location: <b>' + escHtml(userLoc.label || 'Meri Location') + '</b> (neela dot)' : '📍 Location on karo to tumhara dot bhi dikhega — abhi ' + escHtml(selectedCity().name) + ' center hai'}</p>
+    <p class="meta" style="margin-bottom:10px">${userLoc ? '📍 Tumhari location: <b>' + escHtml(userLoc.label || 'Meri Location') + '</b> (neela dot)' : '📍 Location on karo to tumhara dot bhi dikhega — abhi ' + escHtml(effectiveLoc() ? effectiveLoc().label : selectedCity().name) + ' center hai'}</p>
     <div id="pwMap"></div>
     ${userLoc ? '' : '<button class="cta" onclick="detectLocation()">📍 Meri Location On Karo</button>'}
     <h3 style="margin:14px 0 8px;color:var(--text)">Paas se door tak</h3>
@@ -369,7 +375,7 @@ window.showMap = () => {
   setTimeout(() => {
     const el = document.querySelector('#pwMap'); if (!el) return;
     if (!window.L) { el.innerHTML = '<div class="mapfallback">Map load nahi ho paya (internet/CDN issue) 😅<br>Neeche list me paas wale restaurant distance ke saath diye hain — wahi se chun lo.</div>'; return; }
-    const center = userLoc || cityCenter();
+    const center = effectiveLoc() || cityCenter();
     const map = L.map(el, { attributionControl: true }).setView([center.lat, center.lng], 13);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
     const bounds = [];
@@ -389,8 +395,8 @@ window.showMap = () => {
     setTimeout(() => map.invalidateSize(), 250);
   }, 60);
 };
-const directionsUrl = r => 'https://www.google.com/maps/dir/?api=1' +
-  (userLoc ? `&origin=${userLoc.lat},${userLoc.lng}` : '') + `&destination=${r.lat},${r.lng}`;
+const directionsUrl = r => { const loc = effectiveLoc(); return 'https://www.google.com/maps/dir/?api=1' +
+  (loc ? `&origin=${loc.lat},${loc.lng}` : '') + `&destination=${r.lat},${r.lng}`; };
 
 // ---- Food photography (verified Unsplash URLs, onerror = gradient+emoji fallback) ----
 const U = id => `https://images.unsplash.com/${id}?w=800&q=80&auto=format&fit=crop`;
@@ -485,7 +491,7 @@ function restCard(r) {
       <button class="heart" onclick="event.stopPropagation();toggleFav(${r.id})">${favourites.has(r.id) ? '❤️' : '🤍'}</button>
     </div>
     <div class="cardbody"><h3>${r.name}</h3>
-    <div class="meta"><span class="rating">★ ${r.rating}</span> &nbsp;📍 ${fmtDist(r)}${userLoc ? ' tumse' : ''} · ₹${r.cost_for_two} for two</div>
+    <div class="meta"><span class="rating">★ ${r.rating}</span> &nbsp;📍 ${fmtDist(r)}${distFromLabel()} · ₹${r.cost_for_two} for two</div>
     <div class="meta">${r.cuisines}${r.area ? ' · ' + r.area : ''}</div></div></div>`;
 }
 function homeTop() {
@@ -597,12 +603,12 @@ function showHome(list) {
     return;
   }
   const cityName = selectedCity().name;
-  const fast = userLoc
+  const fast = effectiveLoc()
     ? byNearest(restaurants.filter(r => r.is_open !== false)).slice(0, 4)
     : [...restaurants].filter(r => r.is_open !== false).sort((a, b) => a.delivery_mins - b.delivery_mins).slice(0, 4);
-  const main = list ? byNearest(list) : (userLoc ? byNearest(restaurants) : restaurants);
+  const main = byNearest(list || restaurants);
   $('#view').innerHTML = homeTop() +
-    (list ? '' : `<h2 class="sec">${userLoc ? '📍 Tumhare sabse paas wale' : '⚡ Lightning fast near ' + escHtml(selectedCityId === 'indore' ? 'Vijay Nagar, Indore' : cityName)}</h2>` + fast.map(restCard).join('')) +
+    (list ? '' : `<h2 class="sec">${userLoc ? '📍 Tumhare sabse paas wale' : selectedCityId === 'indore' ? '📍 Rau ke sabse paas wale' : '⚡ Lightning fast near ' + escHtml(cityName)}</h2>` + fast.map(restCard).join('')) +
     `<h2 class="sec">${list ? escHtml(activeCat) + ' ke restaurants · ' + escHtml(cityName) : escHtml(cityName) + ' ke best restaurants 🍽️'}</h2>` +
     (main.length ? main.map(restCard).join('')
       : list
@@ -622,7 +628,7 @@ window.showRestaurant = async (id, keepScroll) => {
   $('#view').innerHTML = `<div class="resthead">${r.emoji}${imgTag(REST_IMG[r.id] || IMG.north, r.name)}<div class="shade"></div>
       <button class="backbtn" onclick="showHome()">←</button></div>
     <h2 class="sec" style="margin-top:14px">${r.name} ${r.is_open === false ? '🔴 Band hai' : '🟢 Open hai'}</h2>
-    <div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins + (r.is_busy ? 10 : 0)} mins${r.is_busy ? ' (busy hai, +10 min)' : ''} · 📍 ${fmtDist(r)}${userLoc ? ' tumse' : ''} · ₹${r.cost_for_two} for two</div>
+    <div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins + (r.is_busy ? 10 : 0)} mins${r.is_busy ? ' (busy hai, +10 min)' : ''} · 📍 ${fmtDist(r)}${distFromLabel()} · ₹${r.cost_for_two} for two</div>
     <div class="meta">${r.cuisines}${r.area ? ' · ' + r.area : ''}</div><div class="offer">🏷️ ${r.offer_text}</div>
     ${r.is_busy && r.is_open !== false ? '<div class="busybar">🔥 Busy — delivery thoda late ho sakti hai (ETA me +10 min jod diya hai)</div>' : ''}
     <h2 class="sec">Menu</h2>` + dishes.map(dishRow).join('');
@@ -669,8 +675,8 @@ async function showCart() {
          <span>👛 <b>Wallet use karo</b><small>Balance ₹${walletBal}${walletBal > 0 ? ' — bill se kat jayega' : ' — dost ko referral bhejo, ₹50 milega'}</small></span></label>`
       : '<div class="demo">👛 Login karne par wallet balance bill me use kar sakte ho + referral se ₹50 bonus milega.</div>'}
     <h3 style="margin-top:16px">Delivery address</h3>
-    <textarea id="addr" rows="2" placeholder="Ghar ka address, ${escHtml(selectedCity().name)}">${userLoc && userLoc.label ? escHtml(userLoc.label) : ''}</textarea>
-    ${locState === 'loading' ? '<div class="demo">📍 Tumhari location dhoondh rahe hain… milte hi order ke saath apne aap jud jayegi.</div>' : userLoc ? '<div class="demo">📍 Tumhari GPS location (' + escHtml(userLoc.label || 'Meri Location') + ') order ke saath jayegi — rider ko ghar dhoondhne me asani hogi.</div>' : '<button class="ghost" onclick="detectLocation()">📍 Location on karo (rider ke liye asaan)</button>'}
+    <textarea id="addr" rows="2" placeholder="Ghar ka address, ${escHtml(effectiveLoc() ? effectiveLoc().label : selectedCity().name)}">${userLoc && userLoc.label ? escHtml(userLoc.label) : (selectedCityId === 'indore' ? 'Rau, Indore' : '')}</textarea>
+    ${locState === 'loading' ? '<div class="demo">📍 Tumhari location dhoondh rahe hain… milte hi order ke saath apne aap jud jayegi.</div>' : userLoc ? '<div class="demo">📍 Tumhari GPS location (' + escHtml(userLoc.label || 'Meri Location') + ') order ke saath jayegi — rider ko ghar dhoondhne me asani hogi.</div>' : (selectedCityId === 'indore' ? '<div class="demo">📍 Default location Rau, Indore rakhi hai — upar apna poora address likh do.</div>' : '') + '<button class="ghost" onclick="detectLocation()">📍 Location on karo (rider ke liye asaan)</button>'}
     <h3 style="margin-top:10px">Payment</h3>
     <div class="pay">${[['cod','💵 COD'],['upi','📱 UPI'],['card','💳 Card']].map(([v, l]) =>
       `<button class="${payment === v ? 'active' : ''}" onclick="setPay('${v}')">${l}</button>`).join('')}</div>
@@ -740,7 +746,7 @@ function showTracking(o) {
     const rider = (cur.rider_lat && cur.rider_lng) ? [cur.rider_lat, cur.rider_lng] : null;
     if (!window.L) { el.innerHTML = '<div class="mapfallback">Map load nahi ho paya 😅 Status neeche live dikh raha hai.</div>'; return; }
     if (!map) {
-      const center = rider || rest || cust || [VIJAY_NAGAR.lat, VIJAY_NAGAR.lng];
+      const center = rider || rest || cust || [RAU.lat, RAU.lng];
       map = L.map(el).setView(center, 14);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
       setTimeout(() => map && map.invalidateSize(), 250);
@@ -875,7 +881,7 @@ window.showProfile = async () => {
   const referredBy = account ? account.referred_by : null;
   $('#view').innerHTML = `<div class="profilehead"><div class="avatar"><img class="avatarlogo" src="/logo.png" alt="Parcelwalaa logo"></div>
     <div><h3 style="color:var(--text)">Namaste!</h3><div class="meta">Mobile: ${phone}</div>
-    <div class="meta">🏙️ ${escHtml(selectedCity().name)}${userLoc ? ' · 📍 ' + escHtml(userLoc.label || 'Meri Location') : ''}</div></div></div>
+    <div class="meta">🏙️ ${escHtml(selectedCity().name)}${userLoc ? ' · 📍 ' + escHtml(userLoc.label || 'Meri Location') : (selectedCityId === 'indore' ? ' · 📍 Rau, Indore (default)' : '')}</div></div></div>
     <div class="walletcard">
       <div class="row"><span>👛 <b>Wallet balance</b></span><b class="walletamt">₹${walletBal}</b></div>
       <div class="meta">Checkout par wallet on karne se ye balance bill se kat jayega.</div>
