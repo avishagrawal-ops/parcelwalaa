@@ -616,6 +616,12 @@ const STATUS_LABEL = { placed:'Order placed ✅', accepted:'Restaurant ne accept
   ready:'Ready hai, rider aa raha hai 📦', picked_up:'Rider nikal gaya 🛵', delivered:'Delivered 🎉',
   rejected:'Restaurant ne reject kar diya ❌', cancelled:'Order cancelled 🚫' };
 const STAGE = { placed:0, accepted:1, preparing:2, ready:3, picked_up:4, delivered:5 };
+// External courier (Rapido/Porter) ho to customer ko wahi naam + booking ref dikhao.
+function orderStatusLabel(o) {
+  if (o && o.external_courier && o.status === 'picked_up')
+    return o.external_courier + ' rider aa raha hai 🛵' + (o.courier_ref ? ' · Ref: ' + o.courier_ref : '');
+  return STATUS_LABEL[o.status] || o.status;
+}
 function showTracking(o) {
   const steps = ['Order placed ✅','Restaurant ne accept kiya 👨‍🍳','Khana ban raha hai 🍳','Ready — rider pickup karega 📦','Rider nikal gaya 🛵','Delivered 🎉'];
   // Sheet ek baar banao, phir sirf text + map markers update karo (map flicker nahi hoga)
@@ -661,6 +667,10 @@ function showTracking(o) {
     } else if (rider && rest) {
       const d = haversineKm(rider[0], rider[1], rest[0], rest[1]);
       rt.innerHTML = `🛵 <b>Rider yaha hai</b> — restaurant se <b>${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}</b> door hai`;
+    } else if (cur.external_courier && !['delivered','rejected','cancelled'].includes(cur.status)) {
+      rt.innerHTML = '🛵 <b>' + cur.external_courier + ' rider aa raha hai</b>' +
+        (cur.courier_ref ? ' — Booking ref: <b>' + cur.courier_ref + '</b>' : '') +
+        '. Is courier ki live location map par nahi dikhti, khana jald pahunch jayega.';
     } else if (cur.rider_name && !['delivered','rejected','cancelled'].includes(cur.status)) {
       rt.innerHTML = '🛵 Rider location jald dikhegi — rider ke phone par location ON hote hi map par dot aa jayega.';
     } else if (!cur.rider_name && !['delivered','rejected','cancelled'].includes(cur.status)) {
@@ -672,7 +682,7 @@ function showTracking(o) {
     const stage = STAGE[cur.status] ?? -1;
     head.innerHTML = `<b>Order #${cur.id}</b> · ${cur.restaurant_name} · ₹${cur.total} · ${cur.payment.toUpperCase()}`;
     document.querySelector('#trkStatus').innerHTML =
-      (STATUS_LABEL[cur.status] || cur.status) + (cur.rider_name ? ' · Rider: <b>' + cur.rider_name + '</b> 🛵' : '');
+      orderStatusLabel(cur) + (cur.rider_name ? ' · Rider: <b>' + cur.rider_name + '</b> 🛵' : '');
     document.querySelector('#trkBody').innerHTML = ['rejected','cancelled'].includes(cur.status)
       ? '<div class="demo">Ye order aage nahi badhega. Doosra restaurant try karo.</div>'
       : `<div class="timeline">${steps.map((x, i) => `<div class="${i <= stage ? 'done' : ''}${i === stage && cur.status !== 'delivered' ? ' current' : ''}">${x}</div>`).join('')}</div>
@@ -684,7 +694,7 @@ function showTracking(o) {
   const iv = setInterval(async () => {
     if ($('#sheet').classList.contains('hidden')) { clearInterval(iv); if (map) { map.remove(); map = null; } return; }
     try { const { order } = await api('/api/orders/' + o.id);
-      if (order.status !== lastStatus) { lastStatus = order.status; toast(STATUS_LABEL[order.status] || order.status); }
+      if (order.status !== lastStatus) { lastStatus = order.status; toast(orderStatusLabel(order)); }
       draw(order);
       if (['delivered','rejected','cancelled'].includes(order.status)) clearInterval(iv);
     } catch { clearInterval(iv); }
@@ -710,12 +720,12 @@ window.showOrders = async () => {
   if (!token) return showLogin();
   const { orders } = await api('/api/orders');
   for (const o of orders) {
-    if (lastOrderStatus[o.id] && lastOrderStatus[o.id] !== o.status) toast(`Order #${o.id}: ${STATUS_LABEL[o.status] || o.status}`);
+    if (lastOrderStatus[o.id] && lastOrderStatus[o.id] !== o.status) toast(`Order #${o.id}: ${orderStatusLabel(o)}`);
     lastOrderStatus[o.id] = o.status;
   }
   $('#view').innerHTML = '<h2 class="sec">🧾 Mere Orders</h2><button class="ghost" style="margin-bottom:12px" onclick="showOrders()">↻ Status Refresh Karo</button>' + (orders.length ? orders.map(o => `
     <div class="card"><div class="cardbody"><h3>${o.restaurant_name}</h3>
-    <div class="meta">Order #${o.id} · ${new Date(o.created_at).toLocaleString('en-IN')} · <b>${STATUS_LABEL[o.status] || o.status}</b>${o.rider_name ? ' · Rider: ' + o.rider_name : ''}</div>
+    <div class="meta">Order #${o.id} · ${new Date(o.created_at).toLocaleString('en-IN')} · <b>${orderStatusLabel(o)}</b>${o.rider_name ? ' · Rider: ' + o.rider_name : ''}</div>
     <div class="meta">${o.items.map(i => `${i.name} × ${i.quantity}`).join(', ')}</div>
     <div class="row total"><span>Total (${o.payment.toUpperCase()})</span><span>₹${o.total}</span></div>
     ${o.wallet_used ? `<div class="meta">👛 Wallet se ₹${o.wallet_used} kata tha${o.wallet_refunded ? ' · refund ho gaya' : ''}</div>` : ''}
