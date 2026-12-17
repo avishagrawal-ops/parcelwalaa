@@ -32,7 +32,8 @@ const byNearest = list => [...list].sort((x, y) => (distKm(x) ?? 99) - (distKm(y
 const FALLBACK_CITIES = [
   { id: 'indore', name: 'Indore', status: 'live', lat: 22.7196, lng: 75.8577, franchise_available: true },
   { id: 'bhopal', name: 'Bhopal', status: 'live', lat: 23.2599, lng: 77.4126, franchise_available: true },
-  { id: 'jaipur', name: 'Jaipur', status: 'coming_soon', lat: 26.9124, lng: 75.7873, franchise_available: true },
+  { id: 'gwalior', name: 'Gwalior', status: 'coming_soon', lat: 26.2183, lng: 78.1828, franchise_available: true },
+  { id: 'jabalpur', name: 'Jabalpur', status: 'coming_soon', lat: 23.1815, lng: 79.9864, franchise_available: true },
   { id: 'ujjain', name: 'Ujjain', status: 'coming_soon', lat: 23.1765, lng: 75.7885, franchise_available: true },
   { id: 'dewas', name: 'Dewas', status: 'coming_soon', lat: 22.9623, lng: 76.0534, franchise_available: true },
 ];
@@ -103,26 +104,26 @@ window.backToLiveCity = () => selectCity(selectedCityId, { silent: true });
 // ---- Franchise cities (picker ke "franchise lo" section ke liye) ----
 // Ye cities ordering ke liye NAHI hain — inpar click sirf /franchise page kholta hai,
 // selectedCityId/viewingCityId kabhi nahi badalta. Order sirf LIVE cities se hota hai.
-const POPULAR_FRANCHISE_IDS = ['mumbai', 'delhi', 'bengaluru', 'hyderabad', 'chennai', 'kolkata', 'pune', 'ahmedabad', 'surat', 'lucknow', 'kanpur', 'nagpur', 'patna', 'vadodara', 'ludhiana', 'agra', 'nashik', 'rajkot', 'meerut', 'varanasi', 'jabalpur', 'gwalior', 'vijayawada', 'jodhpur', 'madurai', 'raipur', 'kota', 'guwahati', 'noida', 'gurugram'];
+const POPULAR_FRANCHISE_IDS = ['sagar', 'satna', 'rewa', 'ratlam', 'singrauli', 'katni', 'burhanpur', 'khandwa', 'morena', 'bhind', 'chhindwara', 'guna', 'shivpuri', 'vidisha', 'chhatarpur', 'damoh', 'mandsaur', 'khargone', 'neemuch', 'pithampur', 'narmadapuram', 'betul', 'seoni', 'datia', 'dhar', 'sidhi', 'balaghat', 'ashoknagar', 'tikamgarh', 'shahdol']; // sirf MP cities
 const TIER_LABELS = { metro: 'Metro / Badi City', medium: 'Medium City', small: 'Chhoti City' };
 const TIER_INVESTMENT = { metro: '₹2 – ₹5 Lakh', medium: '₹1 – ₹2 Lakh', small: '₹50,000 – ₹1 Lakh' };
-// API na mile to bhi picker me ye popular cities dikhengi (fallback).
+// API na mile to bhi picker me ye popular MP cities dikhengi (fallback).
 const FALLBACK_FRANCHISE_CITIES = [
-  ['mumbai', 'Mumbai', 'Maharashtra', 'metro'], ['delhi', 'Delhi', 'Delhi NCR', 'metro'],
-  ['bengaluru', 'Bengaluru', 'Karnataka', 'metro'], ['hyderabad', 'Hyderabad', 'Telangana', 'metro'],
-  ['chennai', 'Chennai', 'Tamil Nadu', 'metro'], ['kolkata', 'Kolkata', 'West Bengal', 'metro'],
-  ['pune', 'Pune', 'Maharashtra', 'metro'], ['ahmedabad', 'Ahmedabad', 'Gujarat', 'metro'],
-  ['surat', 'Surat', 'Gujarat', 'metro'], ['lucknow', 'Lucknow', 'Uttar Pradesh', 'metro'],
-  ['kanpur', 'Kanpur', 'Uttar Pradesh', 'metro'], ['nagpur', 'Nagpur', 'Maharashtra', 'metro'],
-  ['patna', 'Patna', 'Bihar', 'metro'], ['vadodara', 'Vadodara', 'Gujarat', 'metro'],
-  ['ludhiana', 'Ludhiana', 'Punjab', 'metro'], ['agra', 'Agra', 'Uttar Pradesh', 'metro'],
-  ['nashik', 'Nashik', 'Maharashtra', 'metro'], ['rajkot', 'Rajkot', 'Gujarat', 'metro'],
-  ['meerut', 'Meerut', 'Uttar Pradesh', 'metro'], ['varanasi', 'Varanasi', 'Uttar Pradesh', 'metro'],
-  ['jabalpur', 'Jabalpur', 'Madhya Pradesh', 'metro'], ['gwalior', 'Gwalior', 'Madhya Pradesh', 'metro'],
-  ['vijayawada', 'Vijayawada', 'Andhra Pradesh', 'metro'], ['jodhpur', 'Jodhpur', 'Rajasthan', 'metro'],
-  ['madurai', 'Madurai', 'Tamil Nadu', 'metro'], ['raipur', 'Raipur', 'Chhattisgarh', 'medium'],
-  ['kota', 'Kota', 'Rajasthan', 'metro'], ['guwahati', 'Guwahati', 'Assam', 'medium'],
-  ['noida', 'Noida', 'Delhi NCR', 'metro'], ['gurugram', 'Gurugram', 'Delhi NCR', 'metro'],
+  ['sagar', 'Sagar', 'Madhya Pradesh', 'medium'], ['satna', 'Satna', 'Madhya Pradesh', 'medium'],
+  ['rewa', 'Rewa', 'Madhya Pradesh', 'medium'], ['ratlam', 'Ratlam', 'Madhya Pradesh', 'medium'],
+  ['singrauli', 'Singrauli', 'Madhya Pradesh', 'medium'], ['katni', 'Katni', 'Madhya Pradesh', 'medium'],
+  ['burhanpur', 'Burhanpur', 'Madhya Pradesh', 'medium'], ['khandwa', 'Khandwa', 'Madhya Pradesh', 'medium'],
+  ['morena', 'Morena', 'Madhya Pradesh', 'medium'], ['bhind', 'Bhind', 'Madhya Pradesh', 'medium'],
+  ['chhindwara', 'Chhindwara', 'Madhya Pradesh', 'medium'], ['guna', 'Guna', 'Madhya Pradesh', 'medium'],
+  ['shivpuri', 'Shivpuri', 'Madhya Pradesh', 'small'], ['vidisha', 'Vidisha', 'Madhya Pradesh', 'small'],
+  ['chhatarpur', 'Chhatarpur', 'Madhya Pradesh', 'small'], ['damoh', 'Damoh', 'Madhya Pradesh', 'small'],
+  ['mandsaur', 'Mandsaur', 'Madhya Pradesh', 'small'], ['khargone', 'Khargone', 'Madhya Pradesh', 'small'],
+  ['neemuch', 'Neemuch', 'Madhya Pradesh', 'small'], ['pithampur', 'Pithampur', 'Madhya Pradesh', 'small'],
+  ['narmadapuram', 'Narmadapuram', 'Madhya Pradesh', 'small'], ['betul', 'Betul', 'Madhya Pradesh', 'small'],
+  ['seoni', 'Seoni', 'Madhya Pradesh', 'small'], ['datia', 'Datia', 'Madhya Pradesh', 'small'],
+  ['dhar', 'Dhar', 'Madhya Pradesh', 'small'], ['sidhi', 'Sidhi', 'Madhya Pradesh', 'small'],
+  ['balaghat', 'Balaghat', 'Madhya Pradesh', 'small'], ['ashoknagar', 'Ashoknagar', 'Madhya Pradesh', 'small'],
+  ['tikamgarh', 'Tikamgarh', 'Madhya Pradesh', 'small'], ['shahdol', 'Shahdol', 'Madhya Pradesh', 'small'],
 ].map(([id, name, state, tier]) => ({ id, name, state, tier, tier_label: TIER_LABELS[tier],
   status: 'franchise_available', franchise_available: true,
   investment: { label: TIER_INVESTMENT[tier] } }));
@@ -146,7 +147,7 @@ const franchiseCatalog = () => franchiseCitiesCache || FALLBACK_FRANCHISE_CITIES
 function popularFranchiseCities() {
   const catalog = franchiseCatalog();
   const byId = new Map(catalog.map(c => [c.id, c]));
-  const picked = POPULAR_FRANCHISE_IDS.map(id => byId.get(id)).filter(c => c && c.franchise_available);
+  const picked = POPULAR_FRANCHISE_IDS.map(id => byId.get(id)).filter(c => c && c.franchise_available && c.status === 'franchise_available');
   if (picked.length >= 10) return picked.slice(0, 30);
   return catalog.filter(c => c.franchise_available && c.status === 'franchise_available').slice(0, 30);
 }
@@ -180,7 +181,7 @@ function renderCityPickerList() {
     const hits = all.filter(c => (c.name + ' ' + (c.state || '') + ' ' + c.id).toLowerCase().includes(q));
     if (!hits.length) {
       box.innerHTML = `<div class="citynoresult">😅 “${escHtml(q)}” naam ki koi city nahi mili.<br>
-        Spelling check karke dobara try karo — ya franchise page par apni city likh kar enquiry bhej do, hum waha bhi pahunchenge! 🏙️
+        Abhi franchise sirf Madhya Pradesh ki cities me hai — spelling check karo, ya franchise page par apni MP city likh kar enquiry bhej do! 🏙️
         <a class="ghost franchisebtn" href="/franchise">Franchise page kholo →</a></div>`;
       return;
     }
@@ -192,17 +193,17 @@ function renderCityPickerList() {
   box.innerHTML = `<h3 class="citysec">Live cities</h3>
     ${live.map(cityPickerRow).join('') || '<p class="meta">Abhi koi live city nahi hai</p>'}
     ${soon.length ? `<h3 class="citysec">Jald aa rahe hain 🚀</h3>` + soon.map(cityPickerRow).join('') : ''}
-    <h3 class="citysec">🤝 Apni city me franchise lo</h3>
-    <p class="meta" style="margin-bottom:10px">Popular cities neeche hain — apni city upar search karo, poore India ki cities milengi. Franchise city se order nahi hota, waha Parcelwalaa tum la sakte ho!</p>
+    <h3 class="citysec">🤝 Apni MP city me franchise lo</h3>
+    <p class="meta" style="margin-bottom:10px">Popular MP cities neeche hain — apni city upar search karo, MP ki 128 launch-worthy cities milengi (Tier-3 bhi). Franchise city se order nahi hota, waha Parcelwalaa tum la sakte ho!</p>
     ${popularFranchiseCities().map(cityPickerRow).join('')}
-    <a class="ghost franchisebtn" href="/franchise">🏙️ Apne city me Parcelwalaa franchise lo</a>`;
+    <a class="ghost franchisebtn" href="/franchise">🏙️ Apni MP city me Parcelwalaa franchise lo</a>`;
 }
 window.openCityPicker = () => {
   sheet(`<h2>🏙️ Apna City Chuno</h2>
     <p class="meta" style="margin-bottom:12px">Abhi tum <b>${escHtml(displayCity().name)}</b> dekh rahe ho${viewingCity() ? ' (jald aa raha hai) — order ' + escHtml(selectedCity().name) + ' se hoga' : ''}.</p>
     <button class="cta" style="margin-top:0" onclick="detectLocation(true)">📍 Meri GPS location use karo</button>
     <div class="citysearch"><span>⌕</span><input id="citySearch" type="search" autocomplete="off"
-      placeholder="Apni city search karo — jaise Mumbai, Surat, Patna…" oninput="renderCityPickerList()"></div>
+      placeholder="Apni MP city search karo — jaise Gwalior, Sagar, Ratlam…" oninput="renderCityPickerList()"></div>
     <div id="cityPickerList"></div>`);
   renderCityPickerList(); // fallback/popular turant dikhao, API ka wait nahi
   // Poora catalog lazily lao + cache karo; aa jaye to sirf list refresh karo
@@ -476,7 +477,7 @@ function dishRow(d) {
 }
 const franchiseFooter = () => `<div class="homefoot">
   <img class="brandlogo footlogo" src="/logo.png" alt="Parcelwalaa logo">
-  <a href="/franchise">🏙️ Apne city me Parcelwalaa franchise lo →</a>
+  <a href="/franchise">🏙️ Apni MP city me Parcelwalaa franchise lo →</a>
   <small>Smart Food. Fast Delivery. · ${escHtml(selectedCity().name)} se order kar rahe ho</small></div>`;
 function showHome(list) {
   currentRest = null;
@@ -784,7 +785,7 @@ window.showProfile = async () => {
     <button class="menurow" onclick="showFav()"><span>❤️ Favourites</span><span>›</span></button>
     <button class="menurow" onclick="showOffers()"><span>🎁 Offers & Coupons</span><span>›</span></button>
     <button class="menurow" onclick="openCityPicker()"><span>🏙️ City badlo — ${escHtml(selectedCity().name)}</span><span>›</span></button>
-    <a class="menurow" href="/franchise"><span>🏙️ Apne city me Parcelwalaa franchise lo</span><span>›</span></a>
+    <a class="menurow" href="/franchise"><span>🏙️ Apni MP city me Parcelwalaa franchise lo</span><span>›</span></a>
     <button class="menurow" onclick="logout()"><span>🚪 Logout</span><span>›</span></button>`;
   scrollTo(0, 0); animateView();
 };
