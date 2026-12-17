@@ -542,7 +542,7 @@ function restCard(r) {
     <div class="cover">${r.emoji}${imgTag(REST_IMG[r.id] || IMG.north, r.name)}<div class="shade"></div>
       <div class="ribbon">${r.offer_text}</div>
       ${r.is_busy && r.is_open !== false ? '<div class="busytag">🔥 Busy — delivery thoda late</div>' : ''}
-      ${Number(r.rating) >= 4.5 ? '<div class="toprated">⭐ Top Rated</div>' : ''}${r.pure_veg?'<div class="pureveg">🟢 Pure Veg</div>':''}
+${r.pure_veg?'<div class="pureveg">🟢 Pure Veg</div>':''}
       <div class="timepill">⏱ ${r.delivery_mins + (r.is_busy ? 10 : 0)} mins</div>
       ${r.is_open === false ? '<div class="closedtag">🔴 Abhi band hai</div>' : ''}
       <button class="heart" onclick="event.stopPropagation();toggleFav(${r.id})">${favourites.has(r.id) ? '❤️' : '🤍'}</button>
@@ -555,7 +555,7 @@ function homeTop() {
   return `<section class="hero">🍛${imgTag(IMG.hero, 'Indian thali')}<div class="shade"></div>
     <div class="htext"><div class="namaste">Namaste</div>
     <h1>Aaj kya khaoge? <span class="org">Parcelwalaa</span> laayega.</h1>
-    <div class="herobadges"><span>⚡ 30 min delivery</span><span>🎟️ Auto coupon</span><span>📍 Live tracking</span></div></div></section>
+</div></section>
   <div class="search"><span>⌕</span><input id="search" placeholder='Search for "momos" in ${escHtml(selectedCity().name)}' value="${searchQ.replace(/"/g, '&quot;')}"></div>
   <div class="trendrow"><span>🔥 Trending:</span>${['Biryani','Pizza','Momos','Dosa','Burger','Thali'].map(q=>`<button onclick="trendSearch('${q}')">${q}</button>`).join('')}</div>
   <div id="locBanner">${locBannerHtml()}</div>

@@ -590,3 +590,69 @@ html[data-theme=light] .search{box-shadow:0 10px 24px rgba(146,110,20,.14)}
 .cartline{align-items:center}.addontext{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .linestep{display:flex;align-items:center;gap:8px}.linestep button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:900}
 .eta{font-size:17px;color:var(--text);margin:6px 0}.helpbtns{display:grid;gap:8px;margin-top:12px}
+
+/* ---------- Minimalistic polish (Avish: thodi minimalistic or acha) ---------- */
+:root{--grad:#FFC400;--grad-soft:#1e1c14;--shadow:none;--shadow-orange:none;--r-lg:18px;--r-md:16px}
+:root[data-theme=light]{--grad-soft:#fff6d6;--shadow:none;--shadow-orange:none;--card2:#fff}
+body{background:#0a0a0a}
+html[data-theme=light] body{background:#f7f3ea}
+.phone{box-shadow:none}
+.topbar{background:var(--bg);backdrop-filter:none;border-bottom:1px solid var(--line)}
+.pin{background:transparent;border:1px solid var(--line);box-shadow:none;border-radius:12px}
+.iconbtn{background:transparent;border-color:var(--line)}
+.loginpill,.cta,.cartbar,.addbtn,.stepper,.fchip.on,.chip.active,.againcard button,.locbannerbtn,.franbadge,.cityfran{box-shadow:none}
+#view.view-in,.card,.dish,.coupon,.comingsoon,.msg,.herobadges span{animation:none}
+.hero{height:196px;border-radius:0 0 20px 20px;background:#1a1a1a}
+.hero img{animation:none}
+.hero .shade{background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.78))}
+.hero h1{font-size:26px;text-shadow:none}
+.hero h1 .org{background:none;color:#FFC400;-webkit-text-fill-color:#FFC400}
+.herobadges{display:none}
+.search{border-radius:14px;box-shadow:none;background:var(--card);border:1px solid var(--line);margin-top:18px}
+.search:focus-within{box-shadow:none;border-color:#FFC400}
+.offer-viewport{box-shadow:none;border-radius:18px}
+.offer-card{height:112px;background:#1c1a12}
+.offer-card h3{font-size:20px}
+.sec{font-size:17px;margin:28px 0 12px;padding-left:0}
+.sec::before{display:none}
+.cat .cimg{width:64px;height:64px;border-radius:50%;border:1px solid var(--line);box-shadow:none;transform:none!important}
+.cat.active .cimg{box-shadow:none;border-color:#FFC400;transform:none}
+.chip,.fchip,.trendrow button{background:transparent;border:1px solid var(--line);font-weight:600;padding:8px 13px}
+.chip.active,.fchip.on{background:#FFC400;color:#111;border-color:#FFC400}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:none;margin-bottom:14px;transition:none}
+.card:hover{transform:none;box-shadow:none}
+.cover{height:150px;background:#222}
+.cover img{transition:none}
+.card:hover .cover img,.card:active .cover img{transform:none}
+.cover .shade{background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.55))}
+.cover .ribbon{background:#FFC400;box-shadow:none;font-size:12.5px;padding:5px 11px;border-radius:0 8px 8px 0}
+.toprated{display:none}
+.pureveg{background:rgba(0,0,0,.65);color:#fff;border:0;font-weight:700;padding:5px 9px}
+.cover .busytag{top:11px;background:rgba(0,0,0,.7);border:0;box-shadow:none;backdrop-filter:none}
+.cover .timepill{backdrop-filter:none;background:rgba(0,0,0,.7);border:0}
+.heart{backdrop-filter:none;background:rgba(0,0,0,.5);border:0}
+.cardbody{padding:13px 15px 14px}.card h3{font-size:16.5px}
+.rating{background:#1e7d32;box-shadow:none}
+.dish{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:none;transition:none}
+.dish:hover{transform:none}
+.dthumb{width:88px;height:76px;border-radius:12px;box-shadow:none;background:#222}
+.veg,.nonveg,.best{background:transparent}
+.bottom{background:var(--bg);backdrop-filter:none;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+.bottom button::before,.bottom button::after{display:none}
+.bottom button.active .tabico{transform:none}
+.cartbar{border-radius:14px;padding:14px 17px}
+#aiFab{background:var(--card);backdrop-filter:none;border:1px solid var(--line);box-shadow:none}
+#aiFab .ai-ico{animation:none;box-shadow:none;background:#FFC400}
+.sheet{backdrop-filter:none;background:rgba(0,0,0,.6)}
+.sheet-card{background:var(--bg);border-top:1px solid var(--line);box-shadow:none;border-radius:20px 20px 0 0;animation:none}
+.coupon,.walletcard,.profilehead,.comingsoon{background:var(--card);border:1px solid var(--line)}
+.coupon{border-style:dashed}
+.msg.ai{background:var(--card);border:1px solid var(--line);color:var(--text)}
+.msg.me{box-shadow:none}
+.toast{box-shadow:none;animation:none}
+.menurow,.againcard,.freedel,.locbanner{background:var(--card);border:1px solid var(--line)}
+.locsheet-ico{animation:none;box-shadow:none;background:transparent;border:1px solid var(--line)}
+.avatar,.brandlogo{box-shadow:none}
+html[data-theme=light] .card,html[data-theme=light] .dish,html[data-theme=light] .sheet-card{background:#fff}
+html[data-theme=light] .search,html[data-theme=light] .chip,html[data-theme=light] .fchip{background:#fff;box-shadow:none}
+html[data-theme=light] .coupon,html[data-theme=light] .walletcard,html[data-theme=light] .profilehead{background:#fff}
