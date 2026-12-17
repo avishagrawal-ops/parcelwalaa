@@ -485,10 +485,13 @@ let toastTimer = null;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('hidden'); void t.offsetWidth; t.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2600); }
 function animateView() { const v = $('#view'); v.classList.remove('view-in'); void v.offsetWidth; v.classList.add('view-in'); }
 window.toast = toast;
-function sheet(html) { $('#sheetCard').innerHTML = html; $('#sheet').classList.remove('hidden'); }
-function closeSheet() { if (locSheetOpen) { locSheetOpen = false; markLocSheetShown(); } $('#sheet').classList.add('hidden'); }
+let pwBackGuard=false;
+function pwPushState(kind){try{if(!pwBackGuard){history.pushState({pw:kind},'');pwBackGuard=true;}}catch{}}
+function sheet(html) { $('#sheetCard').innerHTML = html; $('#sheet').classList.remove('hidden'); pwPushState('sheet'); const c=$('#sheetCard'); if(c)c.scrollTop=0; }
+function closeSheet() { if (locSheetOpen) { locSheetOpen = false; markLocSheetShown(); } $('#sheet').classList.add('hidden'); pwBackGuard=false; }
 window.closeSheet = closeSheet;
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+window.addEventListener('popstate',()=>{pwBackGuard=false; if(!$('#sheet').classList.contains('hidden')){closeSheet();return;} if(currentRest){showHome();scrollTo(0,0);}});
 
 function cartCount() { return [...cart.values()].reduce((a, b) => a + b.qty, 0); }
 const addonPrice=x=>(x.addons||[]).reduce((a,b)=>a+(b.price||0),0);
@@ -498,7 +501,7 @@ function renderCartBar() {
   const bar = $('#cartBar');
   if (!cartCount()) { bar.classList.add('hidden'); return; }
   bar.classList.remove('hidden');
-  bar.innerHTML = `<span>🛒 ${cartCount()} item · ₹${cartTotal()}</span><span>View Cart →</span>`;
+  bar.innerHTML = `<span>🛒 ${cartCount()} item · ₹${cartTotal()}</span><span class="cartbar-cta">Cart Dekho →</span>`; bar.setAttribute('tabindex','0'); bar.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showCart();}};
   bar.classList.remove('pop'); void bar.offsetWidth; bar.classList.add('pop');
 }
 $('#cartBar').onclick = () => showCart();
@@ -506,7 +509,7 @@ $('#cartBar').onclick = () => showCart();
 function stepper(d) {
   if (d.available === false) return '<span class="meta">Unavailable</span>';
   const q = [...cart.values()].filter(x=>x.dish.id===d.id).reduce((a,x)=>a+x.qty,0);
-  if (!q) return `<button class="addbtn" onclick="addDish(${d.id},1)">ADD +</button>`;
+  if (!q) return `<button class="addbtn" aria-label="${escHtml(d.name)} cart me add karo, ₹${d.price}" onclick="addDish(${d.id},1)">ADD +</button>`;
   return `<div class="stepper"><button aria-label="Ek kam karo" onclick="addDish(${d.id},-1)">−</button><b class="qty">${q}</b><button aria-label="Ek aur add karo" onclick="addDish(${d.id},1)">+</button></div>`;
 }
 window._dishes = {};
@@ -538,29 +541,33 @@ window.customizeDish=id=>{const d=window._dishes[id]; if(!d)return;
 window.addCustomized=id=>{const ids=[...document.querySelectorAll('.addonchk:checked')].map(x=>x.value); closeSheet(); addDish(id,1,ids); toast('Customized dish cart me add ho gayi ✅');};
 
 function restCard(r) {
-  return `<div class="card" onclick="showRestaurant(${r.id})">
+  return `<article class="card" role="button" tabindex="0" aria-label="${escHtml(r.name)}, rating ${r.rating}, ${r.delivery_mins+(r.is_busy?10:0)} minute, ₹${r.cost_for_two} do logo ke liye" onclick="showRestaurant(${r.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showRestaurant(${r.id})}">
     <div class="cover">${r.emoji}${imgTag(REST_IMG[r.id] || IMG.north, r.name)}<div class="shade"></div>
       <div class="ribbon">${r.offer_text}</div>
       ${r.is_busy && r.is_open !== false ? '<div class="busytag">🔥 Busy — delivery thoda late</div>' : ''}
 ${r.pure_veg?'<div class="pureveg">🟢 Pure Veg</div>':''}
       <div class="timepill">⏱ ${r.delivery_mins + (r.is_busy ? 10 : 0)} mins</div>
       ${r.is_open === false ? '<div class="closedtag">🔴 Abhi band hai</div>' : ''}
-      <button class="heart" onclick="event.stopPropagation();toggleFav(${r.id})">${favourites.has(r.id) ? '❤️' : '🤍'}</button>
+      <button class="heart" aria-label="${escHtml(r.name)} favourite ${favourites.has(r.id)?'se hatao':'me add karo'}" onclick="event.stopPropagation();toggleFav(${r.id})">${favourites.has(r.id) ? '❤️' : '🤍'}</button>
     </div>
     <div class="cardbody"><h3>${r.name}</h3>
     <div class="meta"><span class="rating">★ ${r.rating}</span> &nbsp;📍 ${fmtDist(r)}${distFromLabel()} · ₹${r.cost_for_two} for two</div>
-    <div class="meta">${r.cuisines}${r.area ? ' · ' + r.area : ''}</div><div class="meta">🛵 Delivery ${r.delivery_fee?('₹'+r.delivery_fee):'FREE'}${r.min_order?' · Min ₹'+r.min_order:''}</div></div></div>`;
+    <div class="meta">${r.cuisines}${r.area ? ' · ' + r.area : ''}</div><div class="meta cardmeta2">🛵 Delivery ${r.delivery_fee?('₹'+r.delivery_fee):'FREE'}${r.min_order?' · Kam se kam ₹'+r.min_order:''} · ⏱ ${r.delivery_mins+(r.is_busy?10:0)} min</div></div></article>`;
 }
+function restMini(r){return `<article class="minicard" role="button" tabindex="0" aria-label="${escHtml(r.name)} kholo" onclick="showRestaurant(${r.id})" onkeydown="if(event.key==='Enter'){showRestaurant(${r.id})}">
+ <div class="minicover">${r.emoji||'🍽️'}${imgTag(REST_IMG[r.id]||IMG.north,r.name)}<span class="minitime">⏱ ${r.delivery_mins+(r.is_busy?10:0)} min</span></div>
+ <b>${escHtml(r.name)}</b><small><span class="rating">★ ${r.rating}</span> · ₹${r.cost_for_two} for two</small><small>${escHtml(r.cuisines||'')}</small></article>`;}
+function homeSection(title,list){return list&&list.length?`<h2 class="sec">${title}</h2><div class="minirow">${list.map(restMini).join('')}</div>`:'';}
 function homeTop() {
   return `<section class="hero">🍛${imgTag(IMG.hero, 'Indian thali')}<div class="shade"></div>
     <div class="htext"><div class="namaste">Namaste</div>
     <h1>Aaj kya khaoge? <span class="org">Parcelwalaa</span> laayega.</h1>
 </div></section>
-  <div class="search"><span>⌕</span><input id="search" placeholder='Search for "momos" in ${escHtml(selectedCity().name)}' value="${searchQ.replace(/"/g, '&quot;')}"></div>
+  <div class="searchwrap"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" enterkeyhint="search" autocomplete="off" aria-label="Restaurant ya dish search karo" placeholder='Kya khana hai? "momos", "pizza"…' value="${searchQ.replace(/"/g, '&quot;')}">${searchQ?'<button class="searchclear" aria-label="Search saaf karo" onclick="clearSearch()">✕</button>':''}</label></div>
   <div class="trendrow"><span>🔥 Trending:</span>${['Biryani','Pizza','Momos','Dosa','Burger','Thali'].map(q=>`<button onclick="trendSearch('${q}')">${q}</button>`).join('')}</div>
   <div id="locBanner">${locBannerHtml()}</div>
-  ${offerCarousel()}
-  <h2 class="sec">What's on your mind?</h2>
+  <h2 class="sec">🎁 Aaj ke Offers</h2><p class="secsub">Best coupon cart me automatic lag jayega</p>${offerCarousel()}
+  <h2 class="sec">🍽️ Kya khane ka mann hai?</h2><p class="secsub">Category chuno, usi type ke restaurant dikhenge</p>
   <nav class="cats">${CATS.map(([c, e]) => `<button class="cat ${activeCat === c ? 'active' : ''}" onclick="pickCat('${c}')">
     <span class="cimg">${e}${imgTag(CAT_IMG[c], c)}</span><span>${c}</span></button>`).join('')}</nav>`;
 }
@@ -661,6 +668,7 @@ function filterBar(){return `<div class="filterbar">
  <button class="fchip ${fastOnly?'on':''}" onclick="toggleFilter('fast')">30 min ke andar</button></div>`;}
 window.setSort=v=>{sortMode=v;showHome();};
 window.toggleFilter=k=>{if(k==='veg'){vegOnly=!vegOnly;try{localStorage.setItem('pw_veg_only',vegOnly?'1':'0')}catch{}} if(k==='rating4')rating4=!rating4; if(k==='fast')fastOnly=!fastOnly; showHome();};
+window.clearSearch=()=>{searchQ='';showHome();setTimeout(()=>{const i=$('#search');if(i)i.focus();},30);};
 window.trendSearch=q=>{searchQ=q;showHome();setTimeout(()=>{const i=$('#search');if(i){i.value=q;i.dispatchEvent(new Event('input',{bubbles:true}));}},50);};
 function orderAgainStrip(){
  const list=recentOrders.filter(o=>o.restaurant_id&&['delivered','placed','accepted','preparing','ready','picked_up'].includes(o.status)).slice(0,5);
@@ -687,33 +695,46 @@ function showHome(list) {
   }
   const cityName = selectedCity().name;
   const filtered=applyFilters(list||restaurants);
-  const fast = filtered.filter(r=>r.is_open!==false).slice(0,4);
+  const openList=filtered.filter(r=>r.is_open!==false);
+  const topRated=[...openList].filter(r=>Number(r.rating)>=4.3).sort((a,b)=>b.rating-a.rating).slice(0,8);
+  const fastDelivery=[...openList].filter(r=>(r.delivery_mins+(r.is_busy?10:0))<=30).sort((a,b)=>(a.delivery_mins+(a.is_busy?10:0))-(b.delivery_mins+(b.is_busy?10:0))).slice(0,8);
   const main = filtered;
   $('#view').innerHTML = homeTop() + filterBar() + (list?'':orderAgainStrip()) +
-    (list ? '' : `<h2 class="sec">${userLoc ? '📍 Tumhare sabse paas wale' : selectedCityId === 'indore' ? '📍 Rau ke sabse paas wale' : '⚡ Lightning fast near ' + escHtml(cityName)}</h2>` + fast.map(restCard).join('')) +
-    `<h2 class="sec">${list ? escHtml(activeCat) + ' ke restaurants · ' + escHtml(cityName) : escHtml(cityName) + ' ke best restaurants 🍽️'}</h2>` +
+    (list ? '' : homeSection('⭐ Top Rated — logo ke favourite',topRated)+homeSection('⚡ Jaldi Delivery — 30 min ke andar',fastDelivery)) +
+    `<h2 class="sec">${list ? escHtml(activeCat) + ' ke restaurants · ' + escHtml(cityName) : escHtml(cityName) + ' ke saare restaurants 🍽️'}</h2>` +
     (main.length ? main.map(restCard).join('')
       : list
-        ? '<div class="empty"><span class="empty-ico">🍽️</span><b>Kuch nahi mila</b><br>Doosri category try karo</div>'
+        ? '<div class="empty"><span class="empty-ico">🍽️</span><b>Is category me kuch nahi mila</b><br>Doosri category try karo ya saare restaurant dekho<button class="cta emptycta" onclick="pickCat(\'All\')">Saare Restaurant Dekho</button></div>'
         : `<div class="empty"><span class="empty-ico">🏙️</span><b>${escHtml(cityName)} me restaurants add ho rahe hain</b><br>Jald hi yaha se order kar paoge — tab tak doosra live city chuno</div>
            <button class="ghost" onclick="openCityPicker()">🏙️ City badlo</button>`) +
     franchiseFooter();
   bindSearch(); bindOfferCarousel(); animateView();
 }
 window.showHome = showHome;
+let menuVegOnly=false;
+window.toggleMenuVeg=()=>{menuVegOnly=!menuVegOnly;if(currentRest)showRestaurant(currentRest,true);};
+window.scrollMenuCat=i=>{const el=document.getElementById('menucat-'+i);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});document.querySelectorAll('.menunav button').forEach((b,j)=>b.classList.toggle('on',j===i));};
 window.showRestaurant = async (id, keepScroll) => {
   const y = scrollY;
-  if (!keepScroll) $('#view').innerHTML = '<div class="skel-wrap" aria-hidden="true"><div class="skel skel-hero"></div><div class="skel skel-search"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div>';
-  const { restaurant: r, dishes } = await api('/api/restaurants/' + id);
+  if (!keepScroll) { pwPushState('restaurant'); $('#view').innerHTML = '<div class="skel-wrap" aria-label="Menu load ho raha hai"><div class="skel skel-hero"></div><div class="skel skel-search"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div>'; }
+  let r,dishes;
+  try{ ({ restaurant: r, dishes } = await api('/api/restaurants/' + id)); }
+  catch(e){ $('#view').innerHTML=`<div class="empty"><span class="empty-ico">📶</span><b>Menu load nahi hua</b><br>${escHtml(e.message||'Internet check karke dobara try karo')}<button class="cta emptycta" onclick="showRestaurant(${id})">↻ Dobara Try Karo</button><button class="ghost" onclick="showHome()">← Home par jao</button></div>`; return; }
   currentRest = id;
   dishes.forEach(d => window._dishes[d.id] = d);
+  const shown=menuVegOnly?dishes.filter(d=>d.is_veg):dishes;
+  const cats=[...new Set(shown.map(d=>d.category||'Menu'))];
+  const grouped=cats.map((c,i)=>`<h3 class="menucat" id="menucat-${i}">${escHtml(c)} <small>(${shown.filter(d=>(d.category||'Menu')===c).length})</small></h3>`+shown.filter(d=>(d.category||'Menu')===c).map(dishRow).join('')).join('');
   $('#view').innerHTML = `<div class="resthead">${r.emoji}${imgTag(REST_IMG[r.id] || IMG.north, r.name)}<div class="shade"></div>
-      <button class="backbtn" onclick="showHome()">←</button></div>
-    <h2 class="sec" style="margin-top:14px">${r.name} ${r.is_open === false ? '🔴 Band hai' : '🟢 Open hai'}</h2>
-    <div class="meta"><span class="rating">★ ${r.rating}</span> · ${r.delivery_mins + (r.is_busy ? 10 : 0)} mins${r.is_busy ? ' (busy hai, +10 min)' : ''} · 📍 ${fmtDist(r)}${distFromLabel()} · ₹${r.cost_for_two} for two</div>
-    <div class="meta">${r.cuisines}${r.area ? ' · ' + r.area : ''}</div><div class="offer">🏷️ ${r.offer_text}</div>
-    ${r.is_busy && r.is_open !== false ? '<div class="busybar">🔥 Busy — delivery thoda late ho sakti hai (ETA me +10 min jod diya hai)</div>' : ''}
-    <h2 class="sec">Menu</h2>` + dishes.map(dishRow).join('');
+      <button class="backbtn" aria-label="Peeche jao" onclick="history.back()">←</button></div>
+    <h2 class="sec resttitle">${escHtml(r.name)} ${r.is_open === false ? '<span class="openbadge closed">🔴 Band hai</span>' : '<span class="openbadge">🟢 Open hai</span>'}</h2>
+    <div class="restfacts"><span class="rating">★ ${r.rating}</span><span>⏱ ${r.delivery_mins + (r.is_busy ? 10 : 0)} min</span><span>📍 ${fmtDist(r)}${distFromLabel()}</span><span>₹${r.cost_for_two} do logo ke liye</span><span>🛵 ${r.delivery_fee?'₹'+r.delivery_fee:'FREE delivery'}</span></div>
+    <div class="meta">${escHtml(r.cuisines)}${r.area ? ' · ' + escHtml(r.area) : ''}</div><div class="offer">🏷️ ${escHtml(r.offer_text||'')}</div>
+    ${r.is_busy && r.is_open !== false ? '<div class="busybar">🔥 Busy hai — delivery me thoda zyada time lagega (+10 min jod diya hai)</div>' : ''}
+    ${r.is_open===false?'<div class="busybar">🔴 Ye restaurant abhi band hai — menu dekh sakte ho, order open hone par hoga.</div>':''}
+    <div class="menuhead"><h2 class="sec">📋 Menu</h2><button class="fchip ${menuVegOnly?'on':''}" onclick="toggleMenuVeg()" aria-pressed="${menuVegOnly}">🟢 Sirf Veg</button></div>
+    ${cats.length>1?`<nav class="menunav" aria-label="Menu categories">${cats.map((c,i)=>`<button class="${i===0?'on':''}" onclick="scrollMenuCat(${i})">${escHtml(c)}</button>`).join('')}</nav>`:''}
+    ${shown.length?grouped:'<div class="empty"><span class="empty-ico">🥗</span><b>Veg dish nahi mili</b><br>Sirf Veg band karke poora menu dekho<button class="cta emptycta" onclick="toggleMenuVeg()">Poora Menu Dekho</button></div>'}`;
   if (keepScroll) scrollTo(0, y); else { scrollTo(0, 0); animateView(); }
 };
 window.toggleFav = async id => {
@@ -743,7 +764,7 @@ async function showCart() {
   catch (e) { coupon = ''; bill = (await api('/api/coupons/apply', { method: 'POST', body: JSON.stringify({ items, autoCoupon, useWallet, tip:riderTip }) })).bill; toast(e.message); }
   const payable = bill.payable_total !== undefined ? bill.payable_total : bill.total;
   const cartKeys=[...cart.keys()];
-  sheet(`<h2>🛒 Tumhara Cart</h2>
+  sheet(`<h2>🛒 Cart aur Checkout</h2><p class="secsub">Ek hi screen par sab — address, payment, phir Order Karo dabao.</p><h3 class="stephead"><span>1</span> Tumhara khana</h3>
     ${bill.amount_to_free_delivery>0?`<div class="freedel"><b>₹${bill.amount_to_free_delivery} aur add karo, delivery FREE 🎉</b><div class="fdbar"><i style="width:${bill.free_delivery_progress}%"></i></div><small>₹${bill.free_delivery_above} par free delivery</small></div>`:'<div class="freedel done"><b>🎉 Delivery FREE ho gayi!</b><div class="fdbar"><i style="width:100%"></i></div></div>'}
     ${bill.lines.map((l,i) => `<div class="row cartline"><span>${l.name}${l.addons&&l.addons.length?`<small class="addontext">+ ${l.addons.map(a=>escHtml(a.name)).join(', ')}</small>`:''}</span><span class="linestep"><button onclick="changeCartLine('${cartKeys[i]}',-1)">−</button><b>${l.quantity}</b><button onclick="changeCartLine('${cartKeys[i]}',1)">+</button></span><b>₹${l.price * l.quantity}</b></div>`).join('')}
     ${bill.savings?`<div class="savings">🎉 Tumhari kul bachat ₹${bill.savings}</div>`:''}
@@ -764,19 +785,19 @@ async function showCart() {
       ? `<label class="walletrow"><input type="checkbox" ${useWallet ? 'checked' : ''} ${walletBal > 0 ? '' : 'disabled'} onchange="toggleWallet(this.checked)">
          <span>👛 <b>Wallet use karo</b><small>Balance ₹${walletBal}${walletBal > 0 ? ' — bill se kat jayega' : ' — dost ko referral bhejo, ₹50 milega'}</small></span></label>`
       : '<div class="demo">👛 Login karne par wallet balance bill me use kar sakte ho + referral se ₹50 bonus milega.</div>'}
-    <h3 style="margin-top:16px">🛵 Rider ko tip (optional)</h3>
+    <h3 class="stephead"><span>2</span> Rider ko tip <small>(optional)</small></h3>
     <div class="pay">${[0,20,30,50].map(v=>`<button class="${riderTip===v?'active':''}" onclick="setTip(${v})">${v?'₹'+v:'No tip'}</button>`).join('')}</div>
     <input id="instr" placeholder="Restaurant ke liye note — kam teekha, extra chutney…">
     <label class="walletrow"><input type="checkbox" id="nocontact"><span><b>No-contact delivery</b><small>Rider darwaze par rakh dega</small></span></label>
-    <h3 style="margin-top:16px">Delivery address</h3>
+    <h3 class="stephead"><span>3</span> Delivery address</h3>
     ${savedAddresses().length?`<div class="trendrow">${savedAddresses().map((a,i)=>`<button onclick="useSavedAddress(${i})">🏠 ${escHtml(a.label)}</button>`).join('')}</div>`:''}
     <textarea id="addr" rows="2" placeholder="Ghar ka address, ${escHtml(effectiveLoc() ? effectiveLoc().label : selectedCity().name)}">${userLoc && userLoc.label ? escHtml(userLoc.label) : (selectedCityId === 'indore' ? 'Rau, Indore' : '')}</textarea>
     ${locState === 'loading' ? '<div class="demo">📍 Tumhari location dhoondh rahe hain… milte hi order ke saath apne aap jud jayegi.</div>' : userLoc ? '<div class="demo">📍 Tumhari GPS location (' + escHtml(userLoc.label || 'Meri Location') + ') order ke saath jayegi — rider ko ghar dhoondhne me asani hogi.</div>' : (selectedCityId === 'indore' ? '<div class="demo">📍 Default location Rau, Indore rakhi hai — upar apna poora address likh do.</div>' : '') + '<button class="ghost" onclick="detectLocation()">📍 Location on karo (rider ke liye asaan)</button>'}
-    <h3 style="margin-top:10px">Payment</h3>
-    <div class="pay">${[['cod','💵 COD'],['upi','📱 UPI'],['card','💳 Card']].map(([v, l]) =>
+    <h3 class="stephead"><span>4</span> Payment kaise karoge?</h3>
+    <div class="pay">${[['cod','💵 Cash (COD)'],['upi','📱 UPI'],['card','💳 Card']].map(([v, l]) =>
       `<button class="${payment === v ? 'active' : ''}" onclick="setPay('${v}')">${l}</button>`).join('')}</div>
     <div class="demo">Demo payment: UPI/Card abhi app ke andar hi complete hota hai. Real launch par Razorpay lagega.</div>
-    <button class="cta" id="placeBtn" onclick="placeOrder()">Order Karo · ₹${payable}</button>`);
+    <div class="stickycta"><div><small>Total dena hai</small><b>₹${payable}</b></div><button class="cta" id="placeBtn" onclick="placeOrder()">✅ Order Karo</button></div>`);
 }
 window.showCart = showCart;
 window.setPay = v => { payment = v; showCart(); };
@@ -833,7 +854,7 @@ function orderStatusLabel(o) {
 function showTracking(o) {
   const steps = ['Order placed ✅','Restaurant ne accept kiya 👨‍🍳','Khana ban raha hai 🍳','Ready — rider pickup karega 📦','Rider nikal gaya 🛵','Delivered 🎉'];
   // Sheet ek baar banao, phir sirf text + map markers update karo (map flicker nahi hoga)
-  sheet(`<h2>🛵 Live Tracking</h2>
+  sheet(`<h2>🛵 Tumhara order kaha hai?</h2><p class="secsub">Status apne aap update hota rahega, page band mat karo.</p>
     <p id="trkHead"></p><p class="eta" id="trkEta"></p><p class="meta" id="trkStatus"></p>
     <div id="trackMap"></div>
     <p class="meta" id="trkRider" style="margin-top:8px"></p>
@@ -945,7 +966,7 @@ window.showOrders = async () => {
     ${ratingRow(o)}
     <button class="ghost" onclick="trackOrder(${o.id})">🛵 Live Track Karo</button><button class="ghost" onclick="reorder(${o.id})">🔁 Dobara Order</button>
     ${['placed','accepted'].includes(o.status) ? `<button class="ghost" onclick="cancelOrder(${o.id})">Cancel Order</button>` : ''}</div></div>`).join('')
-    : '<div class="empty"><span class="empty-ico">🧾</span><b>Abhi koi order nahi</b><br>Home se kuch tasty order karo 😋</div>');
+    : '<div class="empty"><span class="empty-ico">🧾</span><b>Abhi koi order nahi hai</b><br>Home se kuch tasty order karo 😋<button class="cta emptycta" onclick="showHome();scrollTo(0,0)">🍽️ Khana Dekho</button></div>');
   scrollTo(0, 0); animateView();
 };
 window.cancelOrder = async id => { await api(`/api/orders/${id}/cancel`, { method: 'POST' }); toast('Order cancel ho gaya'); showOrders(); };
