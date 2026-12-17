@@ -3,7 +3,7 @@
 
 Ye ek hi app hai: website (frontend) + API (backend) ek saath. Render / Railway jaise third-party par
 free me live ho jayega. Database setup ki zaroorat nahi — bina DATABASE_URL ke app seeded data par
-pura chalta hai (13 restaurants — 10 Indore + 3 Bhopal demo, 48 dishes, coupons, OTP login demo, cart, order, tracking, Parcel AI).
+pura chalta hai (33 restaurants — Indore 30 (10 demo + 10 Rau + 10 mashhoor) + 3 Bhopal demo, 148 dishes, coupons, OTP login demo, cart, order, tracking, Parcel AI).
 
 ## Panels — sab connected (Swiggy/Zomato style) 🧩
 | Panel | URL | Kaun use karega |
@@ -25,7 +25,7 @@ Restaurant reject kar sakta hai (rejected) · Customer/Admin cancel kar sakte ha
 Har status customer ki live tracking me apne aap dikhta hai, rider assign hote hi rider ka naam bhi.
 
 **Demo logins (real launch par badalne hain!):**
-- Restaurant: ID 1–10, sabka PIN `1234`
+- Restaurant: ID 1–33, sabka PIN `1234`
 - Rider: ID 1 Ramesh Kumar (Indore) PIN `1111` · ID 2 Suresh Yadav (Indore) PIN `2222` ·
   ID 3 Amit Singh (Indore) PIN `3333` · ID 4 Vikram Patel (Bhopal demo) PIN `4444`
   (Rider ko har delivered order par ₹30 kamai dikhti hai. Rider ko sirf apni city ki deliveries dikhti hain.)
@@ -45,7 +45,7 @@ apni city ke restaurants, riders aur orders sambhalta hai.
 **Cities (`GET /api/cities`):**
 | City | Status | Franchise |
 |---|---|---|
-| Indore (MP) | 🟢 Live | — (10 restaurants) |
+| Indore (MP) | 🟢 Live | — (30 restaurants: 10 demo + 10 Rau + 10 mashhoor) |
 | Bhopal (MP) | 🟢 Live (demo) | — (3 demo restaurants: MP Nagar, Arera Colony, Kolar Road) |
 | Gwalior (MP) | 🟠 Jald aa raha hai | ✅ Available |
 | Jabalpur (MP) | 🟠 Jald aa raha hai | ✅ Available |
@@ -93,8 +93,30 @@ apni city ke restaurants, riders aur orders sambhalta hai.
 
 ---
 
+## 🍽️ Rau + Indore mashhoor restaurants (rates andaaz hain!)
+**Rau pehle joda hai** (AB Road / Rau Circle / Medi-Caps-IPS student area, student prices ₹30–320):
+Rau Circle Poha Jalebi, AB Road Dhaba Rau, Student Thali Point Rau, Rau Momos & Chinese Corner,
+Campus Chai Adda Rau, Rau South Indian Corner, Highway Pizza Burger Rau, Rau Paneer House,
+Shri Ganesh Bhojnalaya Rau, Rau Biryani & Rolls Point. Ye naam area-based local listings hain —
+asli dukaan ka sahi naam owner se pakka karke admin se badal do.
+**Indore mashhoor:** Gurukripa (MG Road), Shree Krishna Gujarati Kadi Fafda (Chiman Bagh),
+Little Monk, Food Fantasy, Noor's Kitchen, 54 Praangan, Kebabsville (Vijay Nagar/Scheme 54),
+Johnny Hot Dog, Vijay Chaat House, Joshi Dahi Bada House (Chappan Dukan).
+Har ek ke 5 dishes hain. **Menu/rates Zomato/Swiggy se copy nahi hain — humare andaaz hain**
+(poha ₹50, dahi bada ₹60, hot dog ₹90, paneer butter masala ₹260–320, kebab ₹300–420 aadi).
+⚠️ **Asli order lene se pehle har restaurant se rate pakka karke Admin → Menu se badlo**,
+aur restaurant ka PIN `1234` bhi badlo. Admin Restaurants tab me bhi ye note dikhta hai.
+Purana admin data (PostgreSQL snapshot) ho to naye seed restaurants pehle load par khud jud jate hain.
+
 ## 👑 Strong Admin Panel (`/admin`) — sab kuch yahi se control hota hai
 Admin key (`ADMIN_KEY`) se login karo. Tabs me pura business hai, har button chalta hai:
+
+**🔴 LIVE Orders (Dashboard sabse upar):** login karte hi jo order abhi chal rahe hain
+(Placed/Accepted/Preparing/Ready/Picked up) bade card me dikhte hain — restaurant, customer,
+amount, kitni der pehle aaya, aur wahi se Accept/Ready/Rapido/Cancel/Detail button.
+Har **15 second me apne aap refresh** hota hai, naya order aaye to **sound + laal banner**
+aata hai (🔔 Sound button se band/chalu). Orders tab me bade chip hain:
+**🔴 Live (default) · 🧾 Saare · 🎉 Delivered · 🚫 Cancelled**.
 
 | Tab | Kya kar sakte ho |
 |---|---|
