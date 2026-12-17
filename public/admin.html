@@ -252,6 +252,33 @@ html[data-theme=light] .smallbtn.red{background:#fef2f2;color:#dc2626}
 .warn{background:linear-gradient(150deg,rgba(245,197,66,.13),rgba(245,197,66,.05));border:1px solid rgba(245,197,66,.35);color:#fde68a;padding:12px 14px;border-radius:14px;font-size:13px;margin:12px 0;line-height:1.6}
 html[data-theme=light] .warn{background:#fff8e1;color:#8a6100;border-color:#f5d67a}
 select option{color:#17130a}
+/* ---- Simple live admin ---- */
+#loadbar{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,#ffd23f,#22c55e);z-index:4000;transition:width .25s ease,opacity .3s ease;opacity:0}
+#loadbar.on{opacity:1;width:72%}
+#loadbar.done{width:100%;opacity:0}
+.tabbtn{padding:13px 19px;font-size:15px}
+.tabbtn .livecount{display:inline-block;min-width:22px;text-align:center;background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:5px;vertical-align:1px}
+.tabbtn.active .livecount{background:#17130a;color:#ffd23f}
+.livehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px}
+.livehead h2{font-size:23px;letter-spacing:-.4px}
+.livedot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ef4444;margin-right:7px;box-shadow:0 0 0 0 rgba(239,68,68,.55);animation:livepulse 1.4s infinite;vertical-align:1px}
+@keyframes livepulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}70%{box-shadow:0 0 0 10px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+.livecard{border:2px solid rgba(255,196,0,.55);box-shadow:0 14px 34px rgba(255,196,0,.16),var(--shadow)}
+.livecard.urgent{border-color:rgba(239,68,68,.75);animation:pulseGlow 1.6s infinite}
+.livecard h3{font-size:19px}
+.livecard .total{font-size:22px}
+.timeago{font-weight:900;color:#fca5a5}
+html[data-theme=light] .timeago{color:#dc2626}
+.chiprow{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 14px}
+.filterchip{flex:1 1 auto;border:2px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);padding:13px 10px;border-radius:15px;font-weight:900;font-size:15px}
+.filterchip.active{background:linear-gradient(120deg,#ffd23f,#ffc400);color:#17130a;border-color:transparent;box-shadow:0 9px 22px rgba(255,196,0,.35)}
+html[data-theme=light] .filterchip{background:#fff;border-color:#e5d3bf}
+html[data-theme=light] .filterchip.active{background:linear-gradient(120deg,#ffd23f,#ffc400);color:#17130a}
+button.busy{opacity:.55;pointer-events:none}
+.stat.clickable{cursor:pointer}
+.chipbtn{cursor:pointer;border:0;font-family:inherit}
+#newOrderBanner{display:none;background:linear-gradient(120deg,#ef4444,#b91c1c);color:#fff;border-radius:16px;padding:14px 16px;font-weight:900;font-size:16px;margin-bottom:13px;box-shadow:0 14px 32px rgba(239,68,68,.4);cursor:pointer}
+#newOrderBanner.show{display:block;animation:fadeUp .3s ease both}
 /* External courier (Rapido/Porter) */
 .courierbadge{display:inline-block;padding:4px 11px;border-radius:999px;font-weight:900;font-size:12px;background:rgba(6,182,212,.14);color:#67e8f9;border:1px solid rgba(6,182,212,.55);white-space:nowrap}
 html[data-theme=light] .courierbadge{background:#cffafe;color:#0e7490;border-color:rgba(8,145,178,.5)}
@@ -261,6 +288,7 @@ html[data-theme=light] .copybox{background:#fffaf4}
 .couriergrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 @media(max-width:520px){.couriergrid{grid-template-columns:1fr}}
 </style></head><body>
+<div id="loadbar"></div>
 <div class="wrap">
 <header><div class="brand"><img class="logo" src="/logo.png" alt="Parcelwalaa logo"><div><b>Parcel<span>walaa</span></b><small>ADMIN PANEL · OWNER</small></div></div>
 <div class="headright"><span class="dbpill" id="dbpill"></span><button class="themebtn" onclick="pwToggleTheme()" aria-label="Light mode karo" title="Light mode karo">☀️</button><button class="logout" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div></header>
@@ -271,13 +299,13 @@ html[data-theme=light] .copybox{background:#fffaf4}
 <div class="card"><img class="loginlogo" src="/logo.png" alt="Parcelwalaa logo"><h2>Admin Login</h2>
 <div class="demo">🔐 Admin key daalo. Real launch par <b>ADMIN_KEY</b> strong rakhna hai.</div>
 <label>Admin key</label><input id="k" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')loadAll()">
-<button class="cta" onclick="loadAll()">Panel Kholo →</button>
+<button class="cta" id="loginBtn" onclick="loadAll()">Panel Kholo →</button>
 <p id="out" class="err"></p></div></div>
 
 <div id="dash" style="display:none">
 <nav class="tabs" id="tabs">
 <button class="tabbtn active" data-tab="dashboard" onclick="showTab('dashboard')">📊 Dashboard</button>
-<button class="tabbtn" data-tab="orders" onclick="showTab('orders')">🧾 Orders</button>
+<button class="tabbtn" data-tab="orders" onclick="showTab('orders')">🧾 Orders<span class="livecount" id="ordersLiveCount" style="display:none">0</span></button>
 <button class="tabbtn" data-tab="restaurants" onclick="showTab('restaurants')">🍽️ Restaurants</button>
 <button class="tabbtn" data-tab="menu" onclick="showTab('menu')">🍔 Menu</button>
 <button class="tabbtn" data-tab="riders" onclick="showTab('riders')">🛵 Riders</button>
@@ -289,9 +317,15 @@ html[data-theme=light] .copybox{background:#fffaf4}
 </nav>
 
 <section class="tabpane active" id="tab-dashboard">
-<div class="sec" style="margin-top:4px"><h2>📊 Dashboard</h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
+<div id="newOrderBanner" onclick="dismissNewOrder();showTab('orders');setOrderFilter('live')"></div>
+<div class="livehead"><h2><span class="livedot"></span>LIVE Orders Abhi <span class="citychip" id="liveCountChip">0 live</span></h2>
+<span class="btnrow" style="margin:0"><button class="refresh" id="soundBtn" onclick="toggleSound()">🔔 Sound ON</button>
+<button class="refresh" onclick="refreshLive(true)">↻ Refresh</button></span></div>
+<p class="muted" style="margin:-4px 0 12px">Jo order abhi chal rahe hain, woh yaha dikhenge. Har 15 second me apne aap refresh hota hai. <span id="lastRefresh"></span></p>
+<div id="liveOrders"><div class="skel"><i></i><i></i><i></i></div></div>
+<div class="sec"><h2>📊 Aaj ka hisaab</h2><button class="refresh" onclick="loadAll()">↻ Sab Refresh</button></div>
 <div class="stats" id="stats"></div>
-<div class="card" style="margin-top:13px"><b>Status ke hisaab se orders</b><div class="chips" id="byStatus"></div></div>
+<div class="card" style="margin-top:13px"><b>Status ke hisaab se orders</b> <span class="muted">(dabao, wahi orders khulenge)</span><div class="chips" id="byStatus"></div></div>
 <div class="dashgrid">
 <div class="card"><b>📈 Pichle 7 din ke orders</b><div id="byDayChart"></div></div>
 <div class="card"><b>🏆 Top restaurants</b><div id="topRests" style="margin-top:6px"></div></div>
@@ -306,9 +340,15 @@ html[data-theme=light] .copybox{background:#fffaf4}
 
 <section class="tabpane" id="tab-orders">
 <div class="sec" style="margin-top:4px"><h2>🧾 Orders</h2><span><button class="refresh" onclick="exportCsv()">⬇️ CSV Export</button> <button class="refresh" onclick="loadOrders()">↻ Refresh</button></span></div>
+<div class="chiprow" id="orderChips">
+<button class="filterchip active" data-filter="live" onclick="setOrderFilter('live')">🔴 Live</button>
+<button class="filterchip" data-filter="all" onclick="setOrderFilter('all')">🧾 Saare</button>
+<button class="filterchip" data-filter="delivered" onclick="setOrderFilter('delivered')">🎉 Delivered</button>
+<button class="filterchip" data-filter="cancelled" onclick="setOrderFilter('cancelled')">🚫 Cancelled</button>
+</div>
 <div class="toolbar">
 <input id="oSearch" placeholder="🔎 Search: order id, phone, restaurant, dish…" oninput="renderOrders()">
-<select id="oStatus" onchange="loadOrders()"><option value="">Sab status</option><option value="placed">🆕 Placed</option><option value="accepted">✅ Accepted</option><option value="preparing">🍳 Preparing</option><option value="ready">📦 Ready</option><option value="picked_up">🛵 Picked up</option><option value="delivered">🎉 Delivered</option><option value="rejected">❌ Rejected</option><option value="cancelled">🚫 Cancelled</option></select>
+<select id="oStatus" onchange="syncOrderChips();loadOrders()"><option value="live" selected>🔴 Live (chal rahe hain)</option><option value="">Sab status</option><option value="placed">🆕 Placed</option><option value="accepted">✅ Accepted</option><option value="preparing">🍳 Preparing</option><option value="ready">📦 Ready</option><option value="picked_up">🛵 Picked up</option><option value="delivered">🎉 Delivered</option><option value="cancelled,rejected">🚫 Cancelled/Rejected</option></select>
 <select id="oCity" onchange="loadOrders()"><option value="">Sab cities</option></select>
 <input id="oDate" type="date" onchange="loadOrders()">
 </div>
@@ -449,8 +489,17 @@ const $=id=>document.getElementById(id);
 let key=sessionStorage.getItem('pw_admin_key')||''; if(key)$('k').value=key;
 let DATA={stats:null,orders:[],restaurants:[],dishes:[],riders:[],customers:[],coupons:[],enquiries:[],cities:[],settings:null};
 let currentTab='dashboard';
-async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json','x-admin-key':key},...o});
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return j}
+const LIVE_STATUSES=['placed','accepted','preparing','ready','picked_up'];
+let pendingFetches=0;
+function loadBar(delta){pendingFetches=Math.max(0,pendingFetches+delta);const b=$('loadbar');if(!b)return;
+ if(pendingFetches>0){b.className='on'}else{b.className='done';setTimeout(()=>{if(!pendingFetches)b.className=''},350)}}
+async function api(p,o={}){loadBar(1);
+ try{const r=await fetch(p,{...o,headers:{'Content-Type':'application/json','x-admin-key':key,...(o.headers||{})}});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||('Server error '+r.status+' — dobara try karo'));
+  return j;
+ }catch(e){if(e instanceof TypeError)throw new Error('Internet/server se connect nahi hua — dobara try karo 📶');throw e}
+ finally{loadBar(-1)}}
 const LABEL={placed:'🆕 Placed',accepted:'✅ Accepted',preparing:'🍳 Preparing',ready:'📦 Ready',picked_up:'🛵 Picked up',delivered:'🎉 Delivered',rejected:'❌ Rejected',cancelled:'🚫 Cancelled'};
 const NEXT={placed:['accepted','rejected','cancelled'],accepted:['preparing','cancelled'],preparing:['ready','cancelled'],ready:['picked_up','cancelled'],picked_up:['delivered']};
 const fmtRs=v=>v==null?'—':'₹'+Math.round(+v||0).toLocaleString('en-IN');
@@ -467,26 +516,45 @@ function confirmBox(msg){return new Promise(res=>{confirmResolve=res;
  '<div class="btnrow"><button class="smallbtn red" onclick="confirmDone(true)">Haan, karo</button>'+
  '<button class="smallbtn" onclick="confirmDone(false)">Nahi, rehne do</button></div>')})}
 function confirmDone(v){closeModal();if(confirmResolve)confirmResolve(v);confirmResolve=null}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;
+ unlockAudio();
+ if(b.type==='submit'||b.classList.contains('tabbtn')||b.classList.contains('filterchip')||
+    b.classList.contains('themebtn')||b.disabled)return;
+ b.classList.add('busy');b.setAttribute('aria-busy','true');
+ const done=()=>{if(!pendingFetches){b.classList.remove('busy');b.removeAttribute('aria-busy')}else setTimeout(done,300)};
+ setTimeout(done,450)},true);
 function showTab(tab){currentTab=tab;
  document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active',p.id==='tab-'+tab));
  window.scrollTo({top:0,behavior:'smooth'})}
-function logout(){key='';sessionStorage.removeItem('pw_admin_key');$('k').value='';
+function logout(){key='';sessionStorage.removeItem('pw_admin_key');$('k').value='';dismissNewOrder();
  $('dash').style.display='none';$('loginbox').style.display='block';$('logoutBtn').style.display='none';
  $('dbpill').style.display='none';toast('Logout ho gaya 👋')}
 
-async function loadAll(){key=$('k').value.trim();sessionStorage.setItem('pw_admin_key',key);
+async function loadAll(){key=$('k').value.trim();
+ if(!key){$('out').textContent='Admin key daalo 🔐';toast('Admin key daalo 🔐',true);return}
+ const btn=$('loginBtn');if(btn){btn.disabled=true;btn.textContent='Khul raha hai… ⏳'}
  try{
   const s=await api('/api/admin/stats');DATA.stats=s;
+  sessionStorage.setItem('pw_admin_key',key);
   $('out').textContent='';$('loginbox').style.display='none';$('dash').style.display='block';
   $('logoutBtn').style.display='inline-block';
   $('dbpill').style.display='inline-block';$('dbpill').textContent='🟢 '+s.database;
-  renderStats();
-  await Promise.all([loadCities(true),loadOrders(true),loadRestaurants(true),loadDishes(true),
-    loadRiders(true),loadCustomers(true),loadCoupons(true),loadEnquiries(true),loadSettings(true)]);
+  renderStats();noteLiveOrders(s.live_orders||[],true);
+  const results=await Promise.allSettled([loadCities(),loadOrders(),loadRestaurants(),loadDishes(),
+    loadRiders(),loadCustomers(),loadCoupons(),loadEnquiries(),loadSettings()]);
+  const failed=results.filter(r=>r.status==='rejected');
   fillCitySelects();renderStats();
- }catch(e){$('out').textContent=e.message;if(/key/i.test(e.message)){$('dash').style.display='none';$('loginbox').style.display='block'}}}
+  if(failed.length)toast(failed.length+' section load nahi hue — Refresh dabao ⚠️',true);
+  else toast('Admin panel taiyaar hai ✅');
+ }catch(e){$('out').textContent=e.message;toast(e.message,true);
+  if(/key/i.test(e.message)){sessionStorage.removeItem('pw_admin_key');
+   $('dash').style.display='none';$('loginbox').style.display='block'}}
+ finally{if(btn){btn.disabled=false;btn.textContent='Panel Kholo →'}}}
 function fillCitySelects(){
+ if(!DATA.cities.length)DATA.cities=[{id:'indore',name:'Indore',status:'live'},{id:'bhopal',name:'Bhopal',status:'live'},
+  {id:'jabalpur',name:'Jabalpur',status:'coming_soon'},{id:'gwalior',name:'Gwalior',status:'coming_soon'},
+  {id:'ujjain',name:'Ujjain',status:'coming_soon'},{id:'dewas',name:'Dewas',status:'coming_soon'}];
  const opts=DATA.cities.map(c=>'<option value="'+c.id+'">'+esc(c.name)+' ('+(c.status==='live'?'LIVE':'jald')+')</option>').join('');
  const all='<option value="">Sab cities</option>'+opts;
  for(const id of ['oCity','restCityFilter']){const el=$(id);const v=el.value;el.innerHTML=all;el.value=v}
@@ -497,16 +565,29 @@ function fillCitySelects(){
  if(drv)dr.value=drv;
 }
 /* ---------- Dashboard ---------- */
+function timeAgo(ts){const t=new Date(ts).getTime();if(!t)return'';
+ const m=Math.max(0,Math.round((Date.now()-t)/60000));
+ if(m<1)return'abhi abhi';if(m<60)return m+' min pehle';
+ const h=Math.floor(m/60);if(h<24)return h+' ghante '+(m%60)+' min pehle';
+ return Math.floor(h/24)+' din pehle'}
+function renderLiveOrders(){const s=DATA.stats;const list=(s&&s.live_orders)||[];
+ const chip=$('liveCountChip');if(chip)chip.textContent=list.length+' live';
+ const badge=$('ordersLiveCount');if(badge){badge.style.display=list.length?'inline-block':'none';badge.textContent=list.length}
+ const el=$('liveOrders');if(!el)return;
+ el.innerHTML=list.length?list.map(x=>orderCard(x,true)).join('')
+  :'<div class="empty"><span class="big">😴</span><b>Abhi koi live order nahi hai.</b><br>Naya order aate hi yaha dikhega aur sound bajega 🔔</div>';
+ const lr=$('lastRefresh');if(lr)lr.textContent='Last refresh: '+new Date().toLocaleTimeString('en-IN')}
 function renderStats(){const s=DATA.stats;if(!s)return;
+ renderLiveOrders();
  $('stats').innerHTML=[['💰','Aaj ki revenue',fmtRs(s.revenue_today),'hot'],['📅','7 din revenue',fmtRs(s.revenue_7d),''],
   ['📆','30 din revenue',fmtRs(s.revenue_30d),''],['🧾','Aaj ke orders',s.orders_today,''],
-  ['🔥','Active orders',s.active_orders,''],['🎉','Delivered',s.delivered_orders,''],
+  ['🔥','LIVE orders (dabao)',s.live_count!=null?s.live_count:s.active_orders,'',"showTab('orders');setOrderFilter('live')"],['🎉','Delivered',s.delivered_orders,'',"showTab('orders');setOrderFilter('delivered')"],
   ['🛒','Avg order',fmtRs(s.avg_order),''],['👥','Customers',s.customers,''],
   ['🍽️','Restaurants',s.restaurants,''],['🛵','Riders online',s.riders_online+'/'+s.riders,''],
-  ['🎟️','Active coupons',s.coupons,''],['🤝','Franchise enquiries',s.franchise_enquiries,'']]
-  .map(([i,l,v,c])=>'<div class="stat '+c+'"><span class="ico">'+i+'</span><b>'+v+'</b><span>'+l+'</span></div>').join('');
+  ['🎟️','Active coupons',s.coupons,'',"showTab('coupons')"],['🤝','Franchise enquiries',s.franchise_enquiries,'',"showTab('enquiries')"]]
+  .map(([i,l,v,c,act])=>'<div class="stat '+c+(act?' clickable':'')+'"'+(act?' onclick="'+act+'" title="Dabao, khul jayega"':'')+'><span class="ico">'+i+'</span><b>'+v+'</b><span>'+l+'</span></div>').join('');
  const bs=Object.entries(s.by_status||{});
- $('byStatus').innerHTML=bs.length?bs.map(([k,v])=>'<span class="badge st-'+k+'">'+(LABEL[k]||k)+': '+v+'</span>').join(''):'<span class="muted">Abhi koi order nahi</span>';
+ $('byStatus').innerHTML=bs.length?bs.map(([k,v])=>'<button class="badge chipbtn st-'+k+'" onclick="showTab(\'orders\');setOrderFilter(\''+(LIVE_STATUSES.includes(k)?'live':k==='delivered'?'delivered':'cancelled')+'\')">'+(LABEL[k]||k)+': '+v+' →</button>').join(''):'<span class="muted">Abhi koi order nahi</span>';
  renderChart(s.by_day);renderTop($('topRests'),s.top_restaurants,'restaurant');
  renderTop($('topDishes'),s.top_dishes,'dish');renderByCity(s.by_city);
  $('recentOrders').innerHTML=(s.recent_orders||[]).length?s.recent_orders.map(orderCard).join('')
@@ -530,27 +611,34 @@ function renderByCity(list){const rows=Array.isArray(list)?list:[];
   '<small>🧾 '+c.orders+' orders · 🍽️ '+c.restaurants+' restaurants · 🛵 '+c.riders+' riders</small></span>'+
   '<span class="rankrev">'+fmtRs(c.revenue)+'</span></div>').join(''):'<div class="muted">City data nahi hai.</div>'}
 /* ---------- Orders ---------- */
+function setOrderFilter(name){const map={live:'live',all:'',delivered:'delivered',cancelled:'cancelled,rejected'};
+ $('oStatus').value=map[name]!=null?map[name]:name;syncOrderChips();loadOrders()}
+function syncOrderChips(){const v=$('oStatus').value;
+ const name=v==='live'?'live':v===''?'all':v==='delivered'?'delivered':(v.includes('cancelled')?'cancelled':'');
+ document.querySelectorAll('#orderChips .filterchip').forEach(b=>b.classList.toggle('active',b.dataset.filter===name))}
 async function loadOrders(silent){try{
  const p=new URLSearchParams();if($('oStatus').value)p.set('status',$('oStatus').value);
  if($('oCity').value)p.set('city',$('oCity').value);if($('oDate').value)p.set('date',$('oDate').value);
  const j=await api('/api/admin/orders'+(p.toString()?'?'+p:''));DATA.orders=j.orders;renderOrders();
-}catch(e){if(!silent)toast(e.message,true)}}
+}catch(e){if(!silent){toast(e.message,true);throw e}}}
 function renderOrders(){const q=($('oSearch').value||'').toLowerCase();
  const list=DATA.orders.filter(o=>!q||[o.id,o.phone,o.restaurant_name,o.address,o.status,
   Array.isArray(o.items)?o.items.map(i=>i.name).join(' '):''].join(' ').toLowerCase().includes(q));
- $('oCount').textContent=list.length+' order dikh rahe hain';
+ $('oCount').textContent=list.length+' order dikh rahe hain'+($('oStatus').value==='live'?' (sirf LIVE)':'');
  $('orders').innerHTML=list.length?list.map(orderCard).join('')
   :'<div class="empty"><span class="big">🧾</span>Is filter me koi order nahi hai.</div>'}
-function orderCard(x){const items=Array.isArray(x.items)?x.items.map(i=>esc(i.name)+' × '+i.quantity).join(', '):'';
+const NEXT_LABEL={accepted:'✅ Accept karo',preparing:'🍳 Banana shuru',ready:'📦 Ready hai',picked_up:'🛵 Nikal gaya',delivered:'🎉 Delivered',rejected:'❌ Reject'};
+function orderCard(x,live){const items=Array.isArray(x.items)?x.items.map(i=>esc(i.name)+' × '+i.quantity).join(', '):'';
  const next=(NEXT[x.status]||[]).filter(n=>n!=='cancelled');
- return '<div class="ordercard"><div class="row"><h3>Order #'+x.id+'</h3><span class="badge st-'+x.status+'">'+(LABEL[x.status]||x.status)+'</span></div>'+
+ const mins=Math.round((Date.now()-new Date(x.created_at).getTime())/60000);
+ return '<div class="ordercard'+(live?' livecard'+(x.status==='placed'&&mins>=5?' urgent':''):'')+'"><div class="row"><h3>'+(live?'🔴 ':'')+'Order #'+x.id+'</h3><span class="badge st-'+x.status+'">'+(LABEL[x.status]||x.status)+'</span></div>'+
  '<div class="muted" style="margin-top:5px">🍽️ '+esc(x.restaurant_name||('Restaurant '+x.restaurant_id))+' <span class="citychip">📍 '+esc(cityLabel(x.city))+'</span>'+(x.rider_name?' · 🛵 '+esc(x.rider_name):'')+(x.external_courier?' <span class="courierbadge">🛵 '+esc(x.external_courier)+(x.courier_ref?' · '+esc(x.courier_ref):'')+'</span>':'')+'</div>'+
  '<div class="items">'+items+'</div>'+
- '<div class="muted">👤 '+esc(x.phone)+' · 💳 '+esc(x.payment)+' · 📍 '+esc(x.address||'—')+'<br>🕐 '+new Date(x.created_at).toLocaleString('en-IN')+(x.rating?' · ⭐ '+x.rating:'')+'</div>'+
- '<div class="row" style="margin-top:11px"><span class="total">₹'+x.total+'</span></div>'+
+ '<div class="muted">👤 '+esc(x.customer_name||'Customer')+' · 📱 '+esc(x.phone)+' · 💳 '+esc(x.payment)+' · 📍 '+esc(x.address||'—')+'<br>🕐 '+new Date(x.created_at).toLocaleString('en-IN')+' · <span class="timeago">'+timeAgo(x.created_at)+'</span>'+(x.rating?' · ⭐ '+x.rating:'')+'</div>'+
+ '<div class="row" style="margin-top:11px"><span class="total">₹'+x.total+'</span>'+(String(x.payment||'').toLowerCase()==='cod'?'<span class="citychip">💵 COD — paise lene hain</span>':'')+'</div>'+
  '<div class="btnrow"><button class="smallbtn yellow" onclick="orderDetail('+x.id+')">👁️ Detail</button>'+
  (['ready','picked_up'].includes(x.status)&&!['delivered','cancelled','rejected'].includes(x.status)?'<button class="smallbtn green" onclick="openCourier('+x.id+')">🛵 Rapido se bhejo</button>':'')+
- next.map(n=>'<button class="smallbtn '+(n==='rejected'?'red':'green')+'" onclick="setOrderStatus('+x.id+',\''+n+'\')">'+LABEL[n]+'</button>').join('')+
+ next.map(n=>'<button class="smallbtn '+(n==='rejected'?'red':'green')+'" onclick="setOrderStatus('+x.id+',\''+n+'\')">'+(NEXT_LABEL[n]||LABEL[n])+'</button>').join('')+
  (['placed','accepted','preparing','ready','picked_up'].includes(x.status)?'<button class="smallbtn red" onclick="cancelOrder('+x.id+')">🚫 Cancel</button>':'')+
  '<a class="smallbtn" href="tel:'+esc(x.phone)+'">📞 Call</a></div></div>'}
 async function orderDetail(id){try{const j=await api('/api/admin/orders/'+id);const o=j.order;
@@ -584,15 +672,15 @@ async function setOrderStatus(id,status,force,fromModal){
  if(status==='cancelled'||status==='rejected'){if(!await confirmBox('Order #'+id+' ko '+status+' karna hai? Wallet paisa refund ho jayega.'))return}
  try{const j=await api('/api/admin/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status,force:!!force})});
   toast(j.message||'Status update ho gaya ✅');if(fromModal)closeModal();
-  DATA.stats=await api('/api/admin/stats');renderStats();await loadOrders(true);
+  await refreshLive();
  }catch(e){toast(e.message,true)}}
 async function cancelOrder(id){if(!await confirmBox('Order #'+id+' cancel karna hai? Wallet paisa customer ko refund ho jayega.'))return;
  try{const j=await api('/api/admin/orders/'+id+'/cancel',{method:'POST',body:'{}'});toast(j.message);
-  DATA.stats=await api('/api/admin/stats');renderStats();await loadOrders(true);
+  await refreshLive();
  }catch(e){toast(e.message,true)}}
 async function assignRider(id){const rid=$('odRider').value;if(!rid){toast('Pehle rider chuno 🛵',true);return}
  try{const j=await api('/api/admin/orders/'+id+'/assign-rider',{method:'POST',body:JSON.stringify({riderId:Number(rid)})});
-  toast(j.message);closeModal();await loadOrders(true);
+  toast(j.message);closeModal();await refreshLive();
  }catch(e){toast(e.message,true)}}
 
 /* ---------- External courier: Rapido / Porter booking helper ---------- */
@@ -656,21 +744,21 @@ async function saveCourier(id){
    courier:$('ecCourier').value,courier_ref:$('ecRef').value.trim(),
    courier_fee:fee===''?null:Number(fee)})});
   toast(j.message||'External courier mark ho gaya 🛵');closeModal();
-  DATA.stats=await api('/api/admin/stats');renderStats();await loadOrders(true);
+  await refreshLive();
  }catch(e){toast(e.message,true)}
 }
-function clearOrderFilters(){$('oSearch').value='';$('oStatus').value='';$('oCity').value='';$('oDate').value='';loadOrders()}
-async function exportCsv(){try{const r=await fetch('/api/admin/orders/export.csv',{headers:{'x-admin-key':key}});
- if(!r.ok)throw new Error('CSV export fail hua');
+function clearOrderFilters(){$('oSearch').value='';$('oCity').value='';$('oDate').value='';setOrderFilter('live')}
+async function exportCsv(){loadBar(1);try{const r=await fetch('/api/admin/orders/export.csv',{headers:{'x-admin-key':key}});
+ if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'CSV export fail hua')}
  const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);
  a.download='parcelwalaa-orders.csv';a.click();URL.revokeObjectURL(a.href);toast('CSV download ho gaya ⬇️');
-}catch(e){toast(e.message,true)}}
+}catch(e){toast(e.message,true)}finally{loadBar(-1)}}
 /* ---------- Restaurants ---------- */
 async function loadRestaurants(silent){try{const j=await api('/api/admin/restaurants');
  DATA.restaurants=j.restaurants;fillCitySelects();renderRestaurants();
-}catch(e){if(!silent)toast(e.message,true)}}
+}catch(e){if(!silent){toast(e.message,true);throw e}}}
 function renderRestaurants(){const q=($('restSearch').value||'').toLowerCase();const city=$('restCityFilter').value;
- const list=DATA.restaurants.filter(r=>(!city||r.city===city)&&(!q||(r.name+r.cuisines+r.area).toLowerCase().includes(q)));
+ const list=DATA.restaurants.filter(r=>(!city||r.city===city)&&(!q||((r.name||'')+(r.cuisines||'')+(r.area||'')).toLowerCase().includes(q)));
  $('rests').innerHTML=list.length?list.map(x=>'<div class="minicard"><div class="row"><div class="row" style="flex-wrap:nowrap"><div class="avatar">'+esc(x.emoji||'🍽️')+'</div>'+
  '<div><h3>'+esc(x.name)+(x.disabled?' <span class="onbadge off">Disabled</span>':'')+'</h3><div class="muted">'+esc(x.cuisines)+'<br><span class="citychip">📍 '+esc(cityLabel(x.city))+(x.area?' · '+esc(x.area):'')+'</span> <span class="rating">★ '+x.rating+'</span><br>'+
  '🛵 Fee ₹'+(x.delivery_fee==null?25:x.delivery_fee)+' · Min ₹'+(x.min_order||0)+' · 🍔 '+(x.dish_count||0)+' dishes · 🧾 '+(x.orders_count||0)+' orders'+
@@ -724,10 +812,10 @@ async function deleteRestaurant(id){const r=DATA.restaurants.find(x=>x.id===id);
  catch(e){toast(e.message,true)}}
 /* ---------- Dishes ---------- */
 async function loadDishes(silent){try{const j=await api('/api/admin/dishes');
- DATA.dishes=j.dishes;renderDishes()}catch(e){if(!silent)toast(e.message,true)}}
+ DATA.dishes=j.dishes;renderDishes()}catch(e){if(!silent){toast(e.message,true);throw e}}}
 function renderDishes(){const q=($('dishSearch').value||'').toLowerCase();const rid=$('dishRestFilter').value;
  const list=DATA.dishes.filter(d=>(!rid||String(d.restaurant_id)===rid)&&
-  (!q||(d.name+d.category+d.restaurant_name).toLowerCase().includes(q)));
+  (!q||((d.name||'')+(d.category||'')+(d.restaurant_name||'')).toLowerCase().includes(q)));
  $('dishes').innerHTML=list.length?list.map(d=>'<div class="minicard"><div class="row"><div><h3>'+(d.is_veg?'🟢':'🔴')+' '+esc(d.name)+(d.is_bestseller?' ⭐':'')+'</h3>'+
  '<div class="muted">'+esc(d.restaurant_name)+' · '+esc(cityLabel(d.city))+' · '+esc(d.category)+'<br>'+esc(d.description||'')+'</div></div>'+
  '<div class="earn">₹'+d.price+'</div></div>'+
@@ -759,7 +847,7 @@ async function deleteDish(id){const d=DATA.dishes.find(x=>x.id===id);
  catch(e){toast(e.message,true)}}
 /* ---------- Riders ---------- */
 async function loadRiders(silent){try{const j=await api('/api/admin/riders');
- DATA.riders=j.riders;renderRiders()}catch(e){if(!silent)toast(e.message,true)}}
+ DATA.riders=j.riders;renderRiders()}catch(e){if(!silent){toast(e.message,true);throw e}}}
 function renderRiders(){$('riders').innerHTML=DATA.riders.length?DATA.riders.map(x=>'<div class="minicard"><div class="row"><div class="row" style="flex-wrap:nowrap"><div class="avatar">🛵</div>'+
  '<div><h3>'+esc(x.name)+(x.disabled?' <span class="onbadge off">Disabled</span>':'')+'</h3><div class="muted">'+esc(x.vehicle||'')+'<br><span class="citychip">📍 '+esc(cityLabel(x.city))+'</span> '+esc(x.phone)+'<br>'+
  (x.is_online?'<span class="onbadge on">🟢 Online</span>':'<span class="onbadge off">🔴 Offline</span>')+
@@ -802,9 +890,9 @@ async function deleteRider(id){const r=DATA.riders.find(x=>x.id===id);
  catch(e){toast(e.message,true)}}
 /* ---------- Customers ---------- */
 async function loadCustomers(silent){try{const j=await api('/api/admin/customers');
- DATA.customers=j.customers;renderCustomers()}catch(e){if(!silent)toast(e.message,true)}}
+ DATA.customers=j.customers;renderCustomers()}catch(e){if(!silent){toast(e.message,true);throw e}}}
 function renderCustomers(){const q=($('custSearch').value||'').toLowerCase();
- const list=DATA.customers.filter(c=>!q||(c.name+c.phone+(c.referral_code||'')).toLowerCase().includes(q));
+ const list=DATA.customers.filter(c=>!q||((c.name||'')+(c.phone||'')+(c.referral_code||'')).toLowerCase().includes(q));
  $('customers').innerHTML=list.length?list.map(c=>'<div class="minicard"><div class="row"><div><h3>👤 '+esc(c.name)+'</h3>'+
  '<div class="muted">📱 '+esc(c.phone)+' · 🎁 Code: <b>'+esc(c.referral_code||'—')+'</b>'+(c.referred_by?' · Dost ka code: '+esc(c.referred_by):'')+
  '<br>🧾 '+c.orders_count+' orders · 💰 Kharch '+fmtRs(c.total_spent)+
@@ -816,7 +904,7 @@ function renderCustomers(){const q=($('custSearch').value||'').toLowerCase();
  '<a class="smallbtn" href="tel:'+esc(c.phone)+'">📞 Call</a>'+
  '<a class="smallbtn" target="_blank" href="https://wa.me/91'+esc(c.phone)+'">💬 WhatsApp</a></div></div>').join('')
  :'<div class="empty"><span class="big">👥</span>Koi customer nahi mila. Login/order hone par yaha dikhenge.</div>'}
-async function walletAdjust(phone,sign){const amt=Math.abs(Number($('wal-'+phone).value));
+async function walletAdjust(phone,sign){const inp=$('wal-'+phone);const amt=Math.abs(Number(inp?inp.value:0));
  if(!amt){toast('Wallet amount daalo ₹',true);return}
  if(!await confirmBox(phone+' ke wallet me '+(sign>0?'₹'+amt+' add':'₹'+amt+' kam')+' karna hai?'))return;
  try{const j=await api('/api/admin/customers/'+phone+'/wallet',
@@ -824,7 +912,7 @@ async function walletAdjust(phone,sign){const amt=Math.abs(Number($('wal-'+phone
  catch(e){toast(e.message,true)}}
 /* ---------- Coupons ---------- */
 async function loadCoupons(silent){try{const j=await api('/api/admin/coupons');
- DATA.coupons=j.coupons;renderCoupons()}catch(e){if(!silent)toast(e.message,true)}}
+ DATA.coupons=j.coupons;renderCoupons()}catch(e){if(!silent){toast(e.message,true);throw e}}}
 function renderCoupons(){$('coupons').innerHTML=DATA.coupons.length?DATA.coupons.map(c=>'<div class="minicard"><div class="row"><div>'+
  '<h3>🎟️ '+esc(c.code)+(c.active===false?' <span class="onbadge off">Band</span>':' <span class="onbadge on">Active</span>')+'</h3>'+
  '<div class="muted">'+esc(c.description||'')+'<br>Type: '+esc(c.type)+' · Value: '+c.value+
@@ -858,7 +946,7 @@ async function deleteCoupon(code){if(!await confirmBox('Coupon '+code+' delete k
 const ENQ_LABEL={new:'🆕 New',contacted:'📞 Contacted',converted:'🎉 Converted',rejected:'❌ Rejected'};
 async function loadEnquiries(silent){try{const st=$('enqStatusFilter').value;
  const j=await api('/api/admin/franchise-enquiries'+(st?'?status='+st:''));
- DATA.enquiries=j.enquiries;renderEnquiries()}catch(e){if(!silent)toast(e.message,true)}}
+ DATA.enquiries=j.enquiries;renderEnquiries()}catch(e){if(!silent){toast(e.message,true);throw e}}}
 function renderEnquiries(){const rows=DATA.enquiries;
  const chip=$('enqCount');chip.style.display=rows.length?'inline-block':'none';chip.textContent=rows.length+' enquiry';
  $('enquiries').innerHTML=rows.length?rows.map(e=>'<div class="enqcard"><div class="row"><h3>🤝 '+esc(e.name||'Naam nahi diya')+'</h3>'+
@@ -883,7 +971,7 @@ async function deleteEnquiry(id){if(!await confirmBox('Ye enquiry delete karna h
  catch(e){toast(e.message,true)}}
 /* ---------- Cities ---------- */
 async function loadCities(silent){try{const j=await api('/api/admin/cities');
- DATA.cities=j.cities;fillCitySelects();renderCities()}catch(e){if(!silent)toast(e.message,true)}}
+ DATA.cities=j.cities;fillCitySelects();renderCities()}catch(e){if(!silent){toast(e.message,true);throw e}}}
 function renderCities(){$('cities').innerHTML=DATA.cities.map(c=>'<div class="minicard"><div class="row"><div>'+
  '<h3>'+(c.status==='live'?'🟢':'🟠')+' '+esc(c.name)+' <span class="citychip">'+(c.status==='live'?'LIVE':'Jald aa raha hai')+'</span></h3>'+
  '<div class="muted">🍽️ '+c.restaurants+' restaurants · 🛵 '+c.riders+' riders · 🤝 Franchise: '+(c.franchise_available?'Available hai':'Band / ja chuki')+
@@ -913,7 +1001,7 @@ async function loadSettings(silent){try{const j=await api('/api/admin/settings')
  kv('Data save',esc(j.persistence))+kv('Server uptime',Math.floor(j.uptime_seconds/60)+' min')+
  kv('Counts','🍽️ '+j.counts.restaurants+' · 🍔 '+j.counts.dishes+' · 🛵 '+j.counts.riders+' · 🎟️ '+j.counts.coupons+' · 🏙️ '+j.counts.cities)+
  '<div class="warn">⚠️ '+(j.warnings||[]).map(esc).join('<br>⚠️ ')+'</div>';
-}catch(e){if(!silent)toast(e.message,true)}}
+}catch(e){if(!silent){toast(e.message,true);throw e}}}
 async function testMail(){$('settingsOut').textContent='Test mail bhej raha hu… 📧';
  try{const j=await api('/api/admin/test-mail',{method:'POST',body:'{}'});
   $('settingsOut').textContent=j.ok?('✅ Test mail gaya '+j.to+' par ('+j.transport+'). Inbox/spam check karo.')
@@ -925,9 +1013,59 @@ async function healthCheck(){try{const r=await fetch('/health');const j=await r.
   ' · Restaurants: '+j.restaurants+' · Dishes: '+j.dishes+' · Cities: '+j.cities;
  toast('Health OK 💚')}catch(e){$('settingsOut').textContent='❌ Health check fail: '+e.message;toast(e.message,true)}}
 
+/* ---------- Live auto-refresh + naya order sound/banner ---------- */
+let seenPlacedIds=new Set(),firstLiveLoad=true,audioCtx=null,titleTimer=null;
+const BASE_TITLE=document.title;
+let soundMuted=false;try{soundMuted=localStorage.getItem('pw_admin_sound_muted')==='1'}catch(e){}
+function unlockAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
+function beep(){if(soundMuted)return;unlockAudio();if(!audioCtx)return;
+ try{const t0=audioCtx.currentTime;
+  [880,1318,880].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+   o.type='sine';o.frequency.value=f;const st=t0+i*0.22;
+   g.gain.setValueAtTime(0.0001,st);g.gain.exponentialRampToValueAtTime(0.35,st+0.03);
+   g.gain.exponentialRampToValueAtTime(0.0001,st+0.2);
+   o.connect(g);g.connect(audioCtx.destination);o.start(st);o.stop(st+0.22)})}catch(e){}}
+function updateSoundBtn(){const b=$('soundBtn');if(b)b.textContent=soundMuted?'🔇 Sound band hai':'🔔 Sound ON hai'}
+function toggleSound(){soundMuted=!soundMuted;
+ try{localStorage.setItem('pw_admin_sound_muted',soundMuted?'1':'0')}catch(e){}
+ updateSoundBtn();if(!soundMuted){beep();toast('Sound ON hai 🔔 Naya order aayega to bajega')}
+ else toast('Sound band kar diya 🔇')}
+function stopTitleFlash(){if(titleTimer){clearInterval(titleTimer);titleTimer=null}document.title=BASE_TITLE}
+function dismissNewOrder(){const b=$('newOrderBanner');if(b)b.classList.remove('show');stopTitleFlash()}
+function noteLiveOrders(live,seedOnly){
+ const placed=(live||[]).filter(o=>o.status==='placed');
+ if(firstLiveLoad||seedOnly){placed.forEach(o=>seenPlacedIds.add(o.id));
+  if(firstLiveLoad)firstLiveLoad=false;return}
+ const newOnes=placed.filter(o=>!seenPlacedIds.has(o.id));
+ placed.forEach(o=>seenPlacedIds.add(o.id));
+ if(newOnes.length){beep();
+  const b=$('newOrderBanner');
+  b.textContent='🔔 '+newOnes.length+' naya order aaya hai! '+newOnes.map(o=>'Order #'+o.id+' · ₹'+o.total).join(', ')+' — dabao, khul jayega';
+  b.classList.add('show');toast('🔔 Naya order aaya hai!');
+  stopTitleFlash();let flip=false;
+  titleTimer=setInterval(()=>{flip=!flip;
+   document.title=flip?('🔔 ('+placed.length+') Naya order! — Parcelwalaa Admin'):BASE_TITLE},900);
+  try{if('Notification' in window&&Notification.permission==='granted')
+   new Notification('🔔 Naya Parcelwalaa order!',{body:newOnes.map(o=>'Order #'+o.id+' · ₹'+o.total).join(', ')})}catch(e){}
+ }else if(!placed.length)dismissNewOrder()}
+let refreshFailStreak=0;
+async function refreshLive(manual){
+ if(!key||$('dash').style.display==='none')return;
+ try{const s=await api('/api/admin/stats');DATA.stats=s;renderStats();
+  noteLiveOrders(s.live_orders||[]);
+  if(currentTab==='orders')await loadOrders(true);
+  refreshFailStreak=0;
+  if(manual)toast('Live orders refresh ho gaye ✅ '+(s.live_count||0)+' live hain');
+ }catch(e){refreshFailStreak++;
+  if(manual||refreshFailStreak===1)toast('Refresh nahi hua: '+e.message,true)}}
+updateSoundBtn();
 if(key)loadAll();
-setInterval(()=>{if(key&&$('dash').style.display!=='none'&&currentTab==='dashboard'){
- api('/api/admin/stats').then(s=>{DATA.stats=s;renderStats()}).catch(()=>{})}},20000);
+setInterval(()=>{if(!key||$('dash').style.display==='none')return;
+ if($('modalWrap').classList.contains('show'))return; // modal khula hai, peeche mat badlo
+ const a=document.activeElement;
+ if(a&&['INPUT','SELECT','TEXTAREA'].includes(a.tagName)&&currentTab!=='dashboard')return;
+ refreshLive()},15000);
 </script><script>
 function pwSyncThemeBtn(){var light=document.documentElement.dataset.theme==='light';document.querySelectorAll('.themebtn').forEach(function(b){b.textContent=light?'🌙':'☀️';var label=light?'Dark mode karo':'Light mode karo';b.setAttribute('aria-label',label);b.title=label});var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=light?'#fff7ed':'#121212'}
 window.pwToggleTheme=function(){var next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem('pw_theme',next)}catch(e){}pwSyncThemeBtn()};
