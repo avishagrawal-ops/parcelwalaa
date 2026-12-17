@@ -493,9 +493,6 @@ function homeTop() {
     <div class="htext"><div class="namaste">Namaste</div>
     <h1>Aaj kya khaoge? <span class="org">Parcelwalaa</span> laayega.</h1></div></section>
   <div class="search"><span>⌕</span><input id="search" placeholder='Search for "momos" in ${escHtml(selectedCity().name)}' value="${searchQ.replace(/"/g, '&quot;')}"></div>
-  <div class="locbar"><button class="locbtn" onclick="openCityPicker()">🏙️ ${escHtml(selectedCity().name)} ⌄</button>
-  <button class="locbtn" onclick="detectLocation()">${locState === 'loading' ? '📍 Dhoondh rahe…' : '📍 GPS'}</button>
-  <button class="locbtn map" onclick="showMap()">🗺️ Map par dekho</button></div>
   <div id="locBanner">${locBannerHtml()}</div>
   ${offerCarousel()}
   <h2 class="sec">What's on your mind?</h2>

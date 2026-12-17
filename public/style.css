@@ -70,10 +70,6 @@ main{padding:0 14px}
 .search span{color:var(--orange2);font-size:20px;font-weight:900}
 .search input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;padding:15px 0;font-size:15px;font-family:inherit}
 .search input::placeholder{color:#8f8a84}
-.locbar{display:flex;gap:9px;margin-top:11px}
-.locbtn{flex:1;background:var(--grad-soft);border:1px solid rgba(255,213,79,.35);color:var(--orange3);
-  padding:12px 8px;border-radius:15px;font-weight:800;font-size:13.5px}
-.locbtn.map{background:var(--grad);color:var(--on-accent);border-color:transparent;box-shadow:var(--shadow-orange)}
 
 /* ---------- Offer carousel ---------- */
 .offer-wrap{margin-top:16px}
@@ -349,7 +345,6 @@ html[data-theme=light] .search{background:#fff;border-color:var(--line);box-shad
 html[data-theme=light] .search:focus-within{background:#fff}
 html[data-theme=light] .search input{color:var(--text)}
 html[data-theme=light] .search input::placeholder{color:#a99a7d}
-html[data-theme=light] .locbtn{border-color:#f5d67a;color:#92400e}
 html[data-theme=light] .dots button{background:#eee0b0}
 html[data-theme=light] .dots button.on{background:var(--grad)}
 html[data-theme=light] .sec{color:var(--text)}
@@ -449,7 +444,6 @@ html[data-theme=light] .stars button{color:#d8c9b8}
 html[data-theme=light] .stars button.on{color:#f59e0b}
 
 /* ---------- City selector / coming-soon / franchise ---------- */
-.locbar .locbtn{white-space:nowrap;padding:12px 4px;font-size:12.5px}
 .citysec{margin:18px 0 9px;font-size:15px}
 .cityrow{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:rgba(255,255,255,.045);
   border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:13px 15px;margin-bottom:9px;color:var(--text)}
