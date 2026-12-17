@@ -150,10 +150,16 @@ aata hai (🔔 Sound button se band/chalu). Orders tab me bade chip hain:
 | 🍔 Menu | Dish add/edit/delete, price, veg/non-veg, bestseller, available/band toggle, restaurant-wise filter |
 | 🛵 Riders | Naya rider add (city + PIN), edit, online/offline, earnings, disable/enable, delete, call |
 | 👥 Customers | Saare customers, wallet balance, orders, kharch, referral code, wallet me paisa add/kaato |
-| 🎟️ Coupons | Coupon banao (percent/flat/free delivery), edit, chalu/band, delete |
+| 🎟️ Coupons | Coupon banao (percent/flat/free delivery), edit, chalu/band, delete, **automatic flag** — auto wala coupon customer ke cart me best bachat par khud lagega |
 | 🤝 Enquiries | Franchise enquiry status (new → contacted → converted/rejected), call, WhatsApp, delete |
 | 🏙️ Cities | City LIVE/coming-soon karo, franchise available on/off, city-admin PIN badlo |
 | ⚙️ Settings | System status, database/mail check, test mail, health check, panel links, logout |
+
+**Automatic coupon:** Customer ke cart me "🎟️ Best coupon automatic lagao" toggle default ON hai
+(choice phone me yaad rehti hai). System active + automatic coupons me se min order pura hone par
+sabse zyada bachat wala (free delivery ki value samet) khud lagata hai. Customer chahe to apna
+code khud laga sakta hai ya automatic hata sakta hai; best se kam bachat wala code lagaye to
+cart me better coupon ka suggestion dikhta hai. Admin har coupon ko automatic/manual kar sakta hai.
 
 **Data save hone ki sachchai:**
 - `DATABASE_URL` (PostgreSQL) hai to orders/users/wallet/enquiries ke saath-saath admin ke

@@ -430,13 +430,13 @@ const RIDERS = [
 for (const r of RIDERS) { if (!r.city) r.city = 'indore'; if (r.disabled === undefined) r.disabled = false; }
 const RIDER_PAY_PER_ORDER = 30;
 const COUPONS = {
-  PARCEL50: { code: 'PARCEL50', description: '50% OFF up to ₹120', type: 'percent', value: 50, max: 120, min: 149 },
-  FREEDEL: { code: 'FREEDEL', description: 'Free delivery', type: 'free_delivery', value: 0, max: null, min: 199 },
-  FIRSTORDER: { code: 'FIRSTORDER', description: '₹100 OFF on first order', type: 'flat', value: 100, max: 100, min: 299 },
-  WELCOME60: { code: 'WELCOME60', description: '60% OFF up to ₹150', type: 'percent', value: 60, max: 150, min: 199 },
+  PARCEL50: { code: 'PARCEL50', description: '50% OFF up to ₹120', type: 'percent', value: 50, max: 120, min: 149, auto: true },
+  FREEDEL: { code: 'FREEDEL', description: 'Free delivery', type: 'free_delivery', value: 0, max: null, min: 199, auto: true },
+  FIRSTORDER: { code: 'FIRSTORDER', description: '₹100 OFF on first order', type: 'flat', value: 100, max: 100, min: 299, auto: true },
+  WELCOME60: { code: 'WELCOME60', description: '60% OFF up to ₹150', type: 'percent', value: 60, max: 150, min: 199, auto: true },
 };
 
-for (const c of Object.values(COUPONS)) if (c.active === undefined) c.active = true;
+for (const c of Object.values(COUPONS)) { if (c.active === undefined) c.active = true; if (c.auto === undefined) c.auto = true; }
 
 // ---------- Optional PostgreSQL persistence ----------
 let pool = null, dbMode = 'in-memory (demo)';
@@ -596,7 +596,7 @@ async function loadAdminState() {
     }
     if (seedMigrated) setTimeout(saveAdminState, 500);
     if (Array.isArray(d.riders)) { RIDERS.splice(0, RIDERS.length, ...d.riders); }
-    if (d.coupons && typeof d.coupons === 'object') { for (const k of Object.keys(COUPONS)) delete COUPONS[k]; Object.assign(COUPONS, d.coupons); }
+    if (d.coupons && typeof d.coupons === 'object') { for (const k of Object.keys(COUPONS)) delete COUPONS[k]; Object.assign(COUPONS, d.coupons); for (const c of Object.values(COUPONS)) { if (c.active === undefined) c.active = true; if (c.auto === undefined) c.auto = true; } }
     if (Array.isArray(d.cities)) for (const saved of d.cities) {
       const c = CITIES.find(x => x.id === saved.id);
       if (c) { c.status = saved.status || c.status; c.franchise_available = !!saved.franchise_available; syncFranchiseCatalogCity(c); }
@@ -709,7 +709,7 @@ function auth(req, res, next) {
 function needAuth(req, res, next) { if (!req.phone) return res.status(401).json({ ok: false, error: 'Pehle OTP login karo' }); next(); }
 app.use(auth);
 
-function bill(items, couponCode) {
+function bill(items, couponCode, opts = {}) {
   let subtotal = 0; const lines = [];
   for (const it of items || []) {
     const d = DISHES.find(x => x.id === Number(it.dishId));
@@ -727,18 +727,42 @@ function bill(items, couponCode) {
   const billRest = RESTAURANTS.find(r => r.id === lines[0].restaurant_id);
   if (billRest && Number(billRest.min_order) > 0 && subtotal < Number(billRest.min_order))
     throw new Error(`${billRest.name} ka min order ₹${billRest.min_order} hai`);
-  let delivery = subtotal >= 499 ? 0 : (billRest && Number.isFinite(Number(billRest.delivery_fee)) ? Number(billRest.delivery_fee) : 25), discount = 0, coupon = null;
+  const deliveryBase = subtotal >= 499 ? 0 : (billRest && Number.isFinite(Number(billRest.delivery_fee)) ? Number(billRest.delivery_fee) : 25);
+  let delivery = deliveryBase, discount = 0, coupon = null, couponAuto = false;
+  // Ek coupon se kitni bachat hogi (free delivery ki value bhi ginti hai)
+  const savingOf = c => {
+    let d = 0, del = deliveryBase;
+    if (c.type === 'percent') d = Math.round(subtotal * c.value / 100);
+    else if (c.type === 'flat') d = c.value;
+    else if (c.type === 'free_delivery') del = 0;
+    if (c.max !== null && c.max !== undefined && c.type !== 'free_delivery') d = Math.min(d, c.max);
+    d = Math.max(0, Math.min(d, subtotal));
+    return { discount: d, delivery_fee: del, saving: d + (deliveryBase - del) };
+  };
+  // Best automatic coupon: active + auto=true + min order pura + sabse zyada bachat
+  const best = Object.values(COUPONS)
+    .filter(c => c.active !== false && c.auto !== false && subtotal >= (c.min || 0))
+    .map(c => ({ c, ...savingOf(c) }))
+    .filter(x => x.saving > 0)
+    .sort((a, b) => b.saving - a.saving || (a.c.min || 0) - (b.c.min || 0))[0] || null;
+  const bestCoupon = best ? { code: best.c.code, description: best.c.description, saving: best.saving,
+    discount: best.discount, delivery_fee: best.delivery_fee, min: best.c.min || 0 } : null;
   if (couponCode) {
     const c = COUPONS[String(couponCode).toUpperCase()];
     if (!c || c.active === false) throw new Error('Coupon galat hai ya band hai');
     if (subtotal < c.min) throw new Error(`${c.code} ke liye min order ₹${c.min} hai`);
     coupon = c.code;
-    if (c.type === 'percent') discount = Math.min(Math.round(subtotal * c.value / 100), c.max);
-    else if (c.type === 'flat') discount = c.value;
-    else if (c.type === 'free_delivery') delivery = 0;
+    ({ discount, delivery_fee: delivery } = savingOf(c));
+  } else if (opts.autoCoupon && best) {
+    coupon = best.c.code; couponAuto = true;
+    discount = best.discount; delivery = best.delivery_fee;
   }
   const taxes = Math.round(subtotal * 0.05);
-  return { lines, subtotal, delivery_fee: delivery, taxes, discount, total: subtotal + delivery + taxes - discount, coupon };
+  const out = { lines, subtotal, delivery_fee: delivery, taxes, discount,
+    total: subtotal + delivery + taxes - discount, coupon,
+    coupon_saving: discount + (deliveryBase - delivery), coupon_auto: couponAuto };
+  if (opts.autoCoupon || opts.suggestBest) out.best_coupon = bestCoupon;
+  return out;
 }
 
 // ---------- API ----------
@@ -768,7 +792,7 @@ app.get('/api/search', (req, res) => {
 app.get('/api/coupons', (req, res) => res.json({ ok: true, coupons: Object.values(COUPONS).filter(c => c.active !== false) }));
 app.post('/api/coupons/apply', async (req, res) => {
   try {
-    const b = bill(req.body.items, req.body.couponCode);
+    const b = bill(req.body.items, req.body.couponCode, { autoCoupon: !!req.body.autoCoupon, suggestBest: true });
     if (req.phone) { // login hai to wallet preview bhi (additive — purane fields waise ke waise)
       const u = ensureUser(req.phone);
       if (pool) await syncUserFromDb(u);
@@ -853,7 +877,7 @@ app.post('/api/favourites/toggle', needAuth, (req, res) => {
 
 app.post('/api/orders', needAuth, async (req, res) => {
   try {
-    const b = bill(req.body.items, req.body.couponCode);
+    const b = bill(req.body.items, req.body.couponCode, { autoCoupon: !!req.body.autoCoupon });
     const restaurant_id = b.lines[0].restaurant_id;
     const restObj = RESTAURANTS.find(r => r.id === restaurant_id);
     const u = ensureUser(req.phone);
@@ -1616,6 +1640,7 @@ function applyCouponFields(c, body) {
   if (body.max !== undefined) c.max = body.max === '' || body.max === null ? null : aNum(body.max);
   if (body.min !== undefined) { const n = aNum(body.min); if (n === null || n < 0) throw new Error('Min order sahi daalo'); c.min = n; }
   if (body.active !== undefined) c.active = aBool(body.active);
+  if (body.auto !== undefined) c.auto = aBool(body.auto);
   if (!c.code || c.code.length < 3) throw new Error('Coupon code daalo (jaise WELCOME100)');
   if (c.type === 'percent' && (c.value <= 0 || c.value > 100)) throw new Error('Percent discount 1–100 rakho');
   if (c.type === 'flat' && c.value <= 0) throw new Error('Flat discount amount daalo');
@@ -1623,7 +1648,7 @@ function applyCouponFields(c, body) {
   return c;
 }
 app.post('/api/admin/coupons', needAdmin, (req, res) => {
-  try { const c = applyCouponFields({ code: '', description: '', type: 'percent', value: 0, max: null, min: 0, active: true }, req.body || {});
+  try { const c = applyCouponFields({ code: '', description: '', type: 'percent', value: 0, max: null, min: 0, active: true, auto: true }, req.body || {});
     if (COUPONS[c.code]) return res.status(409).json({ ok: false, error: 'Ye coupon code pehle se hai — edit karo ya doosra code rakho' });
     COUPONS[c.code] = c; saveAdminState();
     res.json({ ok: true, coupon: c, message: 'Coupon ' + c.code + ' ban gaya 🎟️' }); }
@@ -1644,6 +1669,12 @@ app.post('/api/admin/coupons/:code/toggle', needAdmin, (req, res) => {
   if (!c) return res.status(404).json({ ok: false, error: 'Coupon nahi mila' });
   c.active = req.body && req.body.active !== undefined ? aBool(req.body.active) : c.active === false;
   saveAdminState(); res.json({ ok: true, coupon: c });
+});
+app.post('/api/admin/coupons/:code/toggle-auto', needAdmin, (req, res) => {
+  const c = COUPONS[aStr(req.params.code).toUpperCase()];
+  if (!c) return res.status(404).json({ ok: false, error: 'Coupon nahi mila' });
+  c.auto = req.body && req.body.auto !== undefined ? aBool(req.body.auto) : c.auto === false;
+  saveAdminState(); res.json({ ok: true, coupon: c, message: c.code + (c.auto ? ' ab automatic lagega 🎟️' : ' ab automatic nahi lagega') });
 });
 app.delete('/api/admin/coupons/:code', needAdmin, (req, res) => {
   const code = aStr(req.params.code).toUpperCase();
