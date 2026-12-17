@@ -482,6 +482,8 @@ function pubOrder(o, audience) {
   const loc = o.rider_id ? riderLocations.get(Number(o.rider_id)) : null;
   const cityObj = cityById(orderCity(o));
   const out = { ...o, city: orderCity(o), wallet_used: round2(o.wallet_used), rating: o.rating || null, review: o.review || null,
+    subtotal: round2(o.subtotal), delivery_fee: round2(o.delivery_fee), taxes: round2(o.taxes),
+    discount: round2(o.discount), total: round2(o.total),
     restaurant_name: o.restaurant_name || (r ? r.name : ('Restaurant ' + o.restaurant_id)),
     customer_name: (users.get(o.phone) || {}).name || null,
     external_courier: o.external_courier || null, courier_ref: o.courier_ref || null,
@@ -1006,7 +1008,8 @@ const aBool = v => v === true || v === 'true' || v === 1 || v === '1';
 async function allOrdersMerged() {
   let dbOrders = [];
   if (pool) {
-    try { dbOrders = (await pool.query('SELECT * FROM pw_orders ORDER BY id DESC LIMIT 1000')).rows; }
+    try { dbOrders = (await pool.query('SELECT * FROM pw_orders ORDER BY id DESC LIMIT 1000')).rows;
+      for (const o of dbOrders) if (typeof o.items === 'string') { try { o.items = JSON.parse(o.items); } catch (e) { o.items = []; } } }
     catch (e) { console.error('admin orders DB read failed:', e.message); }
   }
   const byId = new Map(dbOrders.map(o => [Number(o.id), o]));
@@ -1053,7 +1056,10 @@ app.get('/api/admin/orders', needAdmin, async (req, res) => {
     const city = normalizeCity(req.query.city);
     const phone = aStr(req.query.phone).replace(/\D/g, '');
     const date = aStr(req.query.date); // YYYY-MM-DD (IST)
-    if (status) all = all.filter(o => o.status === status);
+    if (status === 'live' || status === 'active')
+      all = all.filter(o => ['placed','accepted','preparing','ready','picked_up'].includes(o.status));
+    else if (status) { const wanted = status.split(',').map(x => x.trim()).filter(Boolean);
+      all = all.filter(o => wanted.includes(o.status)); }
     if (city) all = all.filter(o => orderCity(o) === city);
     if (phone) all = all.filter(o => String(o.phone || '').includes(phone));
     if (date) all = all.filter(o => istDateStr(o.created_at) === date);
@@ -1222,6 +1228,8 @@ app.get('/api/admin/stats', needAdmin, async (req, res) => {
     by_day, top_restaurants: [...restAgg.values()].sort((a, b) => b.revenue - a.revenue || b.orders - a.orders).slice(0, 5),
     top_dishes: [...dishAgg.values()].sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue).slice(0, 5),
     recent_orders: pubOrders(all.slice(0, 5)),
+    live_orders: pubOrders([...active].sort((a, b) => new Date(a.created_at) - new Date(b.created_at))),
+    live_count: active.length,
     by_status, by_city, franchise_enquiries: enquiries.length, enquiries_count: enquiries.length,
     enquiries_by_status: enqByStatus,
     restaurants: RESTAURANTS.filter(r => !r.disabled).length, restaurants_total: RESTAURANTS.length,
