@@ -444,6 +444,7 @@ html[data-theme=light] .copybox{background:#fffaf4}
 <div><label>Description</label><input id="cDesc" placeholder="50% OFF up to ₹120"></div>
 </div>
 <label class="checkline"><input type="checkbox" id="cActive" checked> Active hai</label>
+<label class="checkline"><input type="checkbox" id="cAuto" checked> 🎟️ Automatic lagega (best coupon me aayega)</label>
 <button class="cta" type="submit">💾 Coupon Save Karo</button>
 <button class="smallbtn" type="button" style="margin-top:10px" onclick="resetCouponForm()">✕ Form saaf karo</button>
 </form></div>
@@ -915,24 +916,25 @@ async function walletAdjust(phone,sign){const inp=$('wal-'+phone);const amt=Math
 async function loadCoupons(silent){try{const j=await api('/api/admin/coupons');
  DATA.coupons=j.coupons;renderCoupons()}catch(e){if(!silent){toast(e.message,true);throw e}}}
 function renderCoupons(){$('coupons').innerHTML=DATA.coupons.length?DATA.coupons.map(c=>'<div class="minicard"><div class="row"><div>'+
- '<h3>🎟️ '+esc(c.code)+(c.active===false?' <span class="onbadge off">Band</span>':' <span class="onbadge on">Active</span>')+'</h3>'+
+ '<h3>🎟️ '+esc(c.code)+(c.active===false?' <span class="onbadge off">Band</span>':' <span class="onbadge on">Active</span>')+(c.auto===false?' <span class="onbadge off">Manual only</span>':' <span class="onbadge on">🎟️ Automatic</span>')+'</h3>'+
  '<div class="muted">'+esc(c.description||'')+'<br>Type: '+esc(c.type)+' · Value: '+c.value+
  (c.max?' · Max ₹'+c.max:'')+' · Min order ₹'+(c.min||0)+'</div></div></div>'+
  '<div class="btnrow"><button class="smallbtn '+(c.active===false?'green':'red')+'" onclick="toggleCoupon(\''+esc(c.code)+'\')">'+(c.active===false?'✅ Chalu karo':'🚫 Band karo')+'</button>'+
+ '<button class="smallbtn" onclick="toggleCouponAuto(\''+esc(c.code)+'\')">'+(c.auto===false?'🎟️ Automatic karo':'🚫 Automatic band')+'</button>'+
  '<button class="smallbtn yellow" onclick="editCoupon(\''+esc(c.code)+'\')">✏️ Edit</button>'+
  '<button class="smallbtn red" onclick="deleteCoupon(\''+esc(c.code)+'\')">🗑️ Delete</button></div></div>').join('')
  :'<div class="empty"><span class="big">🎟️</span>Koi coupon nahi hai.</div>'}
 function editCoupon(code){const c=DATA.coupons.find(x=>x.code===code);if(!c)return;
  $('couponFormTitle').textContent='✏️ Edit: '+c.code;$('cOldCode').value=c.code;$('cCode').value=c.code;
  $('cType').value=c.type;$('cValue').value=c.value;$('cMax').value=c.max==null?'':c.max;
- $('cMin').value=c.min||0;$('cDesc').value=c.description||'';$('cActive').checked=c.active!==false;
+ $('cMin').value=c.min||0;$('cDesc').value=c.description||'';$('cActive').checked=c.active!==false;$('cAuto').checked=c.auto!==false;
  window.scrollTo({top:0,behavior:'smooth'});toast('Form me '+c.code+' bhar gaya ✏️')}
 function resetCouponForm(){$('couponForm').reset();$('cOldCode').value='';$('cValue').value=50;$('cMin').value=149;
- $('cActive').checked=true;$('couponFormTitle').textContent='➕ Naya Coupon'}
+ $('cActive').checked=true;$('cAuto').checked=true;$('couponFormTitle').textContent='➕ Naya Coupon'}
 async function saveCoupon(ev){ev.preventDefault();
  const body={code:$('cCode').value.toUpperCase(),type:$('cType').value,value:Number($('cValue').value),
   max:$('cMax').value===''?null:Number($('cMax').value),min:Number($('cMin').value),
-  description:$('cDesc').value,active:$('cActive').checked};
+  description:$('cDesc').value,active:$('cActive').checked,auto:$('cAuto').checked};
  try{const old=$('cOldCode').value;
   const j=old?await api('/api/admin/coupons/'+encodeURIComponent(old),{method:'PATCH',body:JSON.stringify(body)})
              :await api('/api/admin/coupons',{method:'POST',body:JSON.stringify(body)});
@@ -940,6 +942,8 @@ async function saveCoupon(ev){ev.preventDefault();
  }catch(e){toast(e.message,true)}}
 async function toggleCoupon(code){try{await api('/api/admin/coupons/'+encodeURIComponent(code)+'/toggle',{method:'POST',body:'{}'});
  toast('Coupon '+code+' update ho gaya');await loadCoupons(true)}catch(e){toast(e.message,true)}}
+async function toggleCouponAuto(code){try{const j=await api('/api/admin/coupons/'+encodeURIComponent(code)+'/toggle-auto',{method:'POST',body:'{}'});
+ toast(j.message||('Coupon '+code+' update ho gaya'));await loadCoupons(true)}catch(e){toast(e.message,true)}}
 async function deleteCoupon(code){if(!await confirmBox('Coupon '+code+' delete karna hai?'))return;
  try{const j=await api('/api/admin/coupons/'+encodeURIComponent(code),{method:'DELETE'});
   toast(j.message);await loadCoupons(true)}catch(e){toast(e.message,true)}}

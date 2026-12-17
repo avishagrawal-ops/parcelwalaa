@@ -2,6 +2,7 @@ const $ = s => document.querySelector(s);
 let restaurants = [], cart = new Map(), favourites = new Set(), token = localStorage.getItem('pw_token') || '', phone = localStorage.getItem('pw_phone') || '';
 let currentRest = null, coupon = '', payment = 'cod', activeCat = 'All', searchQ = '';
 let coupons = [], offerIdx = 0, offerTimer = null;
+let autoCoupon = localStorage.getItem('pw_auto_coupon') !== '0'; // default ON: best coupon khud lagega
 let account = null, useWallet = false; // wallet balance/referral + checkout wallet toggle
 let pendingCheckout = null, placingOrder = false; // login ke baad wahi order auto-place karne ke liye
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -697,12 +698,16 @@ async function showCart() {
   const walletBal = account ? Number(account.wallet || 0) : 0;
   if (!token || walletBal <= 0) useWallet = useWallet && !!token && walletBal > 0;
   let bill;
-  try { bill = (await api('/api/coupons/apply', { method: 'POST', body: JSON.stringify({ items, couponCode: coupon || undefined, useWallet }) })).bill; }
-  catch (e) { coupon = ''; bill = (await api('/api/coupons/apply', { method: 'POST', body: JSON.stringify({ items, useWallet }) })).bill; toast(e.message); }
+  try { bill = (await api('/api/coupons/apply', { method: 'POST', body: JSON.stringify({ items, couponCode: coupon || undefined, autoCoupon: autoCoupon && !coupon, useWallet }) })).bill; }
+  catch (e) { coupon = ''; bill = (await api('/api/coupons/apply', { method: 'POST', body: JSON.stringify({ items, autoCoupon, useWallet }) })).bill; toast(e.message); }
   const payable = bill.payable_total !== undefined ? bill.payable_total : bill.total;
   sheet(`<h2>🛒 Tumhara Cart</h2>
     ${bill.lines.map(l => `<div class="row"><span>${l.name} × ${l.quantity}</span><b>₹${l.price * l.quantity}</b></div>`).join('')}
-    <input id="couponIn" placeholder="Coupon code (PARCEL50 try karo)" value="${coupon}">
+    <label class="walletrow"><input type="checkbox" ${autoCoupon ? 'checked' : ''} onchange="toggleAutoCoupon(this.checked)">
+      <span>🎟️ <b>Best coupon automatic lagao</b><small>${autoCoupon ? 'Sabse zyada bachat wala coupon khud lag jayega' : 'Band hai — coupon khud lagana padega'}</small></span></label>
+    ${bill.coupon ? `<div class="demo" style="color:#22c55e">🎟️ <b>${bill.coupon}</b> lag gaya${bill.coupon_auto ? ' (automatic)' : ''} — ₹${bill.coupon_saving || bill.discount} ki bachat 🎉 <button class="ghost" style="margin-left:8px" onclick="removeCoupon(${bill.coupon_auto ? 'true' : 'false'})">Hatao</button></div>` : (autoCoupon ? '<div class="demo">🎟️ Is cart par koi automatic coupon nahi lag raha — thoda aur add karo, min order pura hote hi best coupon khud lagega.</div>' : '')}
+    ${bill.best_coupon && bill.coupon && bill.best_coupon.code !== bill.coupon && bill.best_coupon.saving > (bill.coupon_saving || 0) ? `<div class="demo">💡 <b>${bill.best_coupon.code}</b> se ₹${bill.best_coupon.saving} bachat hogi — tumhare coupon se ₹${bill.best_coupon.saving - (bill.coupon_saving || 0)} zyada. <button class="ghost" style="margin-left:8px" onclick="useBestCoupon('${bill.best_coupon.code}')">Wahi lagao</button></div>` : ''}
+    <input id="couponIn" placeholder="Apna coupon code likho (chaaho to)" value="${coupon}">
     <button class="ghost" onclick="applyCoupon()">Coupon Lagao</button>
     <div class="billcard"><div class="row"><span>Subtotal</span><span>₹${bill.subtotal}</span></div>
     <div class="row"><span>Delivery</span><span>${bill.delivery_fee ? '₹' + bill.delivery_fee : 'FREE 🎉'}</span></div>
@@ -726,13 +731,18 @@ async function showCart() {
 window.showCart = showCart;
 window.setPay = v => { payment = v; showCart(); };
 window.applyCoupon = () => { coupon = $('#couponIn').value.trim().toUpperCase(); showCart(); };
+window.toggleAutoCoupon = v => { autoCoupon = !!v; try { localStorage.setItem('pw_auto_coupon', autoCoupon ? '1' : '0'); } catch {}
+  if (autoCoupon) { coupon = ''; toast('🎟️ Best coupon automatic lagega'); } else toast('Automatic coupon band — khud lagana padega'); showCart(); };
+window.removeCoupon = wasAuto => { coupon = ''; if (wasAuto) { autoCoupon = false; try { localStorage.setItem('pw_auto_coupon', '0'); } catch {} toast('Coupon hataya, automatic bhi band kar diya'); } else toast('Coupon hataya' + (autoCoupon ? ' — best automatic lag jayega' : '')); showCart(); };
+window.useBestCoupon = code => { coupon = ''; autoCoupon = true; try { localStorage.setItem('pw_auto_coupon', '1'); } catch {} toast('🎟️ ' + code + ' automatic lag jayega'); showCart(); };
+window.useOffer = code => { coupon = code; toast(code + ' cart me lag jayega' + (autoCoupon ? ' — best se kam bachat ho to cart me bata dunga 💡' : '')); if (cartCount()) showCart(); };
 window.placeOrder = async (fromPending) => {
   if (placingOrder) return; // double tap / double submit rokne ke liye
   const addrEl = $('#addr');
   // Login ke baad auto-place: wahi purana intent (useWallet samet) jaisa tha waisa bhejo
   const intent = (fromPending && pendingCheckout) ? { ...pendingCheckout } : {
     items: [...cart.values()].map(x => ({ dishId: x.dish.id, quantity: x.qty })),
-    couponCode: coupon || undefined, paymentMethod: payment, useWallet,
+    couponCode: coupon || undefined, autoCoupon: autoCoupon && !coupon, paymentMethod: payment, useWallet,
     address: addrEl ? addrEl.value : (pendingCheckout ? pendingCheckout.address : ''),
     customerLat: userLoc ? userLoc.lat : undefined, customerLng: userLoc ? userLoc.lng : undefined
   };
@@ -882,9 +892,12 @@ window.cancelOrder = async id => { await api(`/api/orders/${id}/cancel`, { metho
 
 window.showOffers = async () => {
   const { coupons } = await api('/api/coupons');
-  $('#view').innerHTML = '<h2 class="sec">🎁 Offers & Coupons</h2>' + coupons.map(c => `
-    <div class="coupon"><h3>${c.code}</h3><p>${c.description} · Min order ₹${c.min}</p>
-    <button class="addbtn" style="margin-top:10px" onclick="coupon='${c.code}';toast('${c.code} cart me lag jayega');showCart()">Use Karo</button></div>`).join('');
+  $('#view').innerHTML = '<h2 class="sec">🎁 Offers & Coupons</h2>'
+    + `<label class="walletrow"><input type="checkbox" ${autoCoupon ? 'checked' : ''} onchange="autoCoupon=this.checked;try{localStorage.setItem('pw_auto_coupon',autoCoupon?'1':'0')}catch(e){}toast(autoCoupon?'🎟️ Best coupon automatic lagega':'Automatic coupon band')">
+       <span>🎟️ <b>Best coupon automatic lagao</b><small>Cart me sabse zyada bachat wala coupon khud lag jayega</small></span></label>`
+    + coupons.map(c => `
+    <div class="coupon"><h3>${c.code}${c.auto !== false ? ' <small>🎟️ automatic</small>' : ''}</h3><p>${c.description} · Min order ₹${c.min}</p>
+    <button class="addbtn" style="margin-top:10px" onclick="useOffer('${c.code}')">Use Karo</button></div>`).join('');
   scrollTo(0, 0); animateView();
 };
 window.showFav = () => {
