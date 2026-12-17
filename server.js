@@ -138,6 +138,7 @@ function orderMailText(order) {
     `Address: ${order.address || '(address nahi diya)'}`,
     (order.customer_lat && order.customer_lng) ? `Customer location (map): https://www.google.com/maps?q=${order.customer_lat},${order.customer_lng}` : null,
     order.rider_name ? `Rider: ${order.rider_name}` : null,
+    order.external_courier ? `External courier: ${order.external_courier}${order.courier_ref ? ' · Ref: ' + order.courier_ref : ''}${Number(order.courier_fee) > 0 ? ' · Fee: ₹' + order.courier_fee : ''}` : null,
     '',
     `Restaurant panel: ${APP_BASE_URL}/restaurant`,
     `Admin panel: ${APP_BASE_URL}/admin`,
@@ -314,7 +315,7 @@ if (process.env.DATABASE_URL) {
     const { Pool } = require('pg');
     pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false } });
     pool.query(`CREATE TABLE IF NOT EXISTS pw_users(phone TEXT PRIMARY KEY, name TEXT, created_at TIMESTAMPTZ DEFAULT now());
-      CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_id INT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_name TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_loc_at TIMESTAMPTZ; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS wallet NUMERIC DEFAULT 0; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referral_code TEXT; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referred_by TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS wallet_used NUMERIC DEFAULT 0; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS city TEXT DEFAULT 'indore';
+      CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_id INT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_name TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_loc_at TIMESTAMPTZ; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS wallet NUMERIC DEFAULT 0; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referral_code TEXT; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referred_by TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS wallet_used NUMERIC DEFAULT 0; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS city TEXT DEFAULT 'indore'; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS external_courier TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS courier_ref TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS courier_fee NUMERIC; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS external_courier_at TIMESTAMPTZ;
       CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, city_tier TEXT, status TEXT DEFAULT 'new', created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS city_tier TEXT; ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'new'; CREATE TABLE IF NOT EXISTS pw_admin_state(key TEXT PRIMARY KEY, data JSONB, updated_at TIMESTAMPTZ DEFAULT now());`)
       .then(async () => { dbMode = 'PostgreSQL'; console.log('PostgreSQL connected'); await loadAdminState(); })
       .catch(e => { console.error('PG init failed, in-memory fallback:', e.message); pool = null; });
@@ -479,14 +480,51 @@ function pubOrder(o) {
   if (!o) return o;
   const r = RESTAURANTS.find(x => x.id === Number(o.restaurant_id));
   const loc = o.rider_id ? riderLocations.get(Number(o.rider_id)) : null;
+  const cityObj = cityById(orderCity(o));
   return { ...o, city: orderCity(o), wallet_used: round2(o.wallet_used), rating: o.rating || null, review: o.review || null,
+    restaurant_name: o.restaurant_name || (r ? r.name : ('Restaurant ' + o.restaurant_id)),
+    customer_name: (users.get(o.phone) || {}).name || null,
+    external_courier: o.external_courier || null, courier_ref: o.courier_ref || null,
+    courier_fee: (o.courier_fee === null || o.courier_fee === undefined || o.courier_fee === '') ? null : round2(o.courier_fee),
+    external_courier_at: o.external_courier_at || null,
     restaurant_lat: r ? r.lat : null, restaurant_lng: r ? r.lng : null,
-    restaurant_area: r ? r.area : null, restaurant_emoji: r ? r.emoji : '🍽️',
+    restaurant_area: r ? r.area : null, restaurant_city_name: cityObj ? cityObj.name : orderCity(o),
+    restaurant_emoji: r ? r.emoji : '🍽️',
     rider_lat: loc ? loc.lat : (o.rider_lat != null ? Number(o.rider_lat) : null),
     rider_lng: loc ? loc.lng : (o.rider_lng != null ? Number(o.rider_lng) : null),
     rider_loc_at: loc ? loc.at : (o.rider_loc_at || null) };
 }
 const pubOrders = list => list.map(pubOrder);
+// ---------- External courier (Rapido/Porter manual booking helper) ----------
+// Rapido/Porter auto-book API nahi hai — panel se details copy karke unke app me
+// Parcel book hota hai, phir yaha mark karne par order picked_up ho jata hai.
+const EXTERNAL_COURIERS = ['Rapido', 'Porter', 'Other'];
+function markExternalCourier(order, body = {}) {
+  if (!['ready', 'picked_up'].includes(order.status))
+    throw new Error(`Order #${order.id} abhi '${order.status}' hai — khana Ready hone par hi Rapido/Porter se bhej sakte ho`);
+  const raw = String(body.courier || body.external_courier || 'Rapido').trim().toLowerCase();
+  const courier = EXTERNAL_COURIERS.find(c => c.toLowerCase() === raw);
+  if (!courier) throw new Error('Courier Rapido, Porter ya Other chuno');
+  const ref = String(body.courier_ref || body.ref || '').trim().slice(0, 80);
+  let fee = null;
+  if (body.courier_fee !== undefined && body.courier_fee !== null && body.courier_fee !== '') {
+    fee = Number(body.courier_fee);
+    if (!Number.isFinite(fee) || fee < 0 || fee > 10000) throw new Error('Courier fee sahi daalo (₹0–₹10,000)');
+    fee = round2(fee);
+  }
+  order.external_courier = courier;
+  if (ref) order.courier_ref = ref;
+  if (fee !== null) order.courier_fee = fee;
+  order.external_courier_at = new Date().toISOString();
+  order.rider_id = null; order.rider_name = null; // bahar ka rider hai, apna rider hatao
+  order.updated_at = order.external_courier_at;
+  if (order.status === 'ready') setStatus(order, 'picked_up');
+  if (pool) pool.query(`UPDATE pw_orders SET external_courier=$1, courier_ref=$2, courier_fee=$3,
+      external_courier_at=now(), rider_id=NULL, rider_name=NULL, status=$4 WHERE id=$5`,
+    [order.external_courier, order.courier_ref || null, order.courier_fee ?? null, order.status, order.id])
+    .catch(e => console.error('external courier DB save failed:', e.message));
+  return order;
+}
 
 function auth(req, res, next) {
   const t = (req.headers.authorization || '').replace('Bearer ', '');
@@ -657,7 +695,7 @@ app.post('/api/orders', needAuth, async (req, res) => {
       payment: req.body.paymentMethod || 'cod', address: req.body.address || '',
       customer_lat: (Number.isFinite(Number(req.body.customerLat)) && Math.abs(Number(req.body.customerLat)) <= 90 && req.body.customerLat !== undefined && req.body.customerLat !== null) ? Number(req.body.customerLat) : null,
       customer_lng: (Number.isFinite(Number(req.body.customerLng)) && Math.abs(Number(req.body.customerLng)) <= 180 && req.body.customerLng !== undefined && req.body.customerLng !== null) ? Number(req.body.customerLng) : null,
-      status: 'placed', rider_id: null, rider_name: null, status_history: [{ status: 'placed', at: new Date().toISOString() }], eta_mins: restObj.delivery_mins + (restObj.is_busy ? 10 : 0),
+      status: 'placed', rider_id: null, rider_name: null, external_courier: null, courier_ref: null, courier_fee: null, external_courier_at: null, status_history: [{ status: 'placed', at: new Date().toISOString() }], eta_mins: restObj.delivery_mins + (restObj.is_busy ? 10 : 0),
       created_at: new Date().toISOString() };
     if (pool) {
       const r = await pool.query('INSERT INTO pw_orders(phone,restaurant_id,items,subtotal,delivery_fee,taxes,discount,total,coupon,payment,address,status,customer_lat,customer_lng,wallet_used,city) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id',
@@ -720,9 +758,19 @@ app.get('/api/restaurant/orders', needRestaurant, (req, res) =>
 app.post('/api/restaurant/orders/:id/status', needRestaurant, (req, res) => {
   const o = orders.find(x => x.id === Number(req.params.id) && x.restaurant_id === req.restaurantId);
   if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
-  if (!['accepted','rejected','preparing','ready'].includes(req.body.status))
+  const allowed = ['accepted','rejected','preparing','ready'];
+  if (o.external_courier && o.status === 'picked_up') allowed.push('delivered'); // Rapido/Porter confirm kare to restaurant delivered mark kare
+  if (!allowed.includes(req.body.status))
     return res.status(400).json({ ok: false, error: 'Restaurant ye status nahi de sakta' });
   try { setStatus(o, req.body.status); res.json({ ok: true, order: o }); }
+  catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+app.post('/api/restaurant/orders/:id/external-courier', needRestaurant, (req, res) => {
+  const o = orders.find(x => x.id === Number(req.params.id) && x.restaurant_id === req.restaurantId);
+  if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
+  try { markExternalCourier(o, req.body || {});
+    res.json({ ok: true, order: pubOrder(o),
+      message: `Order #${o.id} ${o.external_courier} se bhej diya 🛵${o.courier_ref ? ' Ref: ' + o.courier_ref : ''} — customer ko tracking me dikh jayega` }); }
   catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
 app.get('/api/restaurant/menu', needRestaurant, (req, res) =>
@@ -1010,11 +1058,11 @@ app.get('/api/admin/orders', needAdmin, async (req, res) => {
 app.get('/api/admin/orders/export.csv', needAdmin, async (req, res) => {
   const all = await allOrdersMerged();
   const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const rows = [['id','date_ist','city','restaurant','phone','items','subtotal','delivery_fee','taxes','discount','wallet_used','total','coupon','payment','status','rider','address'].join(',')];
+  const rows = [['id','date_ist','city','restaurant','phone','items','subtotal','delivery_fee','taxes','discount','wallet_used','total','coupon','payment','status','rider','external_courier','courier_ref','courier_fee','address'].join(',')];
   for (const o of all) rows.push([o.id, istDateStr(o.created_at), orderCity(o), o.restaurant_name || '', o.phone || '',
     Array.isArray(o.items) ? o.items.map(i => `${i.name} x${i.quantity}`).join('; ') : '',
     o.subtotal, o.delivery_fee, o.taxes, o.discount, round2(o.wallet_used), o.total, o.coupon || '', o.payment || '',
-    o.status, o.rider_name || '', o.address || ''].map(cell).join(','));
+    o.status, o.rider_name || '', o.external_courier || '', o.courier_ref || '', o.courier_fee ?? '', o.address || ''].map(cell).join(','));
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="parcelwalaa-orders.csv"');
   res.send('\uFEFF' + rows.join('\n'));
@@ -1042,6 +1090,7 @@ app.post('/api/admin/orders/:id/cancel', needAdmin, async (req, res) => {
 app.post('/api/admin/orders/:id/assign-rider', needAdmin, async (req, res) => {
   const o = await findOrderForAdmin(req.params.id);
   if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
+  if (o.external_courier) return res.status(400).json({ ok: false, error: 'Ye order ' + o.external_courier + ' se ja raha hai — apna rider assign nahi hoga' });
   const rider = RIDERS.find(r => r.id === Number(req.body.riderId));
   if (!rider || rider.disabled) return res.status(400).json({ ok: false, error: 'Rider nahi mila ya disabled hai' });
   if (orderCity(o) !== (rider.city || 'indore'))
@@ -1049,6 +1098,15 @@ app.post('/api/admin/orders/:id/assign-rider', needAdmin, async (req, res) => {
   o.rider_id = rider.id; o.rider_name = rider.name; o.updated_at = new Date().toISOString();
   if (pool) pool.query('UPDATE pw_orders SET rider_id=$1, rider_name=$2 WHERE id=$3', [rider.id, rider.name, o.id]).catch(() => {});
   res.json({ ok: true, order: pubOrder(o), message: `${rider.name} ko Order #${o.id} assign ho gaya 🛵` });
+});
+
+app.post('/api/admin/orders/:id/external-courier', needAdmin, async (req, res) => {
+  const o = await findOrderForAdmin(req.params.id);
+  if (!o) return res.status(404).json({ ok: false, error: 'Order nahi mila' });
+  try { markExternalCourier(o, req.body || {});
+    res.json({ ok: true, order: pubOrder(o),
+      message: `Order #${o.id} ${o.external_courier} se bhej diya 🛵${o.courier_ref ? ' Ref: ' + o.courier_ref : ''} — customer ko tracking me dikh jayega` }); }
+  catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
 
 // ---------- Franchise enquiries ----------
