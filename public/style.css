@@ -512,3 +512,17 @@ a.cityrow{text-decoration:none;box-sizing:border-box}
 html[data-theme=light] .citysearch{background:#fff;border-color:var(--line)}
 html[data-theme=light] .sheet-card .citysearch input{color:var(--text)}
 html[data-theme=light] .citynoresult .franchisebtn{color:var(--text)}
+
+/* ---------- Auto-location banner ---------- */
+.locbanner{display:flex;align-items:center;gap:10px;margin-top:11px;padding:12px 13px;border-radius:16px;
+  background:rgba(255,196,0,.1);border:1px solid rgba(255,213,79,.4);color:var(--text);font-size:13.5px}
+.locbanner>span:nth-child(2){flex:1;min-width:0}
+.locbanner b{display:block;font-size:14px}
+.locbanner small{display:block;color:var(--muted);margin-top:2px;line-height:1.4}
+.locbannerbtn{flex:0 0 auto;background:var(--grad);color:var(--on-accent);border:0;border-radius:999px;
+  padding:9px 13px;font-weight:800;font-size:12.5px;box-shadow:var(--shadow-orange);white-space:nowrap}
+.locbannerx{flex:0 0 auto;background:none;border:0;color:var(--muted);font-size:15px;padding:4px}
+.locspin{display:inline-block;animation:locPulse 1.1s ease-in-out infinite}
+@keyframes locPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.65}}
+@media(prefers-reduced-motion:reduce){.locspin{animation:none}}
+html[data-theme=light] .locbanner{background:#fff8e1;border-color:#f5d67a}
