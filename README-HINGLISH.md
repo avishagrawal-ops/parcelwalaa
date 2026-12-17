@@ -238,3 +238,15 @@ nahi hota — booking unke app me haath se hoti hai, panel bas kaam asaan karta 
    Courier ki jaankari sirf Admin/Restaurant panel ke andar rehti hai.
 5. Khana pahunch jaye to Restaurant panel / Admin se **Delivered** mark karo.
 Database hai to courier naam/ref/fee `pw_orders` me save rehta hai.
+
+## 📍 Auto location (customer app)
+App khulte hi customer ki GPS location apne aap fetch hoti hai — bina button dabaye.
+Pehli baar browser apna permission popup dikhayega (ye browser ki suraksha hai,
+bypass nahi ho sakta); Allow karte hi area ka naam header me aata hai, paas ke
+restaurant pehle dikhte hain, aur sabse paas wala live city (60 km ke andar)
+apne aap select ho jata hai. Permission pehle se mili ho to har baar chup-chaap
+fetch + halka watch update chalta hai. Location mana (deny) karne par app rukta
+nahi — selected city se dikhata hai aur chhota "Location on karo" banner aata hai;
+usi session me dobara auto nahi maangta. Aakhri location phone me yaad rehti hai,
+isliye agli baar app khulte hi purani location turant dikhti hai jab tak fresh
+GPS aaye. Checkout me GPS location order ke saath apne aap jati hai.
