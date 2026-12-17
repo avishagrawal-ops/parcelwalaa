@@ -52,7 +52,13 @@ apni city ke restaurants, riders aur orders sambhalta hai.
 | Dewas (MP) | 🟠 Jald aa raha hai | ✅ Available |
 
 **Model (franchise page `/franchise` par public pitch hai):**
-- Chhoti city investment **₹50,000 – ₹1 Lakh**, badi city **₹2 – ₹5 Lakh**
+- Franchise form me **poore India ki 300+ cities** hain (20 states, state-wise) —
+  `GET /api/franchise-cities` se aati hain. Order sirf upar wali 5 cities se hota hai,
+  baki sab franchise ke liye khuli hain (customer app ke city picker me bhi search karke
+  apni city ki franchise enquiry bhej sakte ho)
+- **Dynamic pricing — city ke tier ke hisaab se investment + royalty badalta hai:**
+  Metro / Badi City **₹2 – ₹5 Lakh** (royalty 5%) · Medium City **₹1 – ₹2 Lakh** (4%) ·
+  Chhoti City **₹50,000 – ₹1 Lakh** (3%)
 - Royalty **3–5%** per order — baki kamai city partner ki
 - Partner ko milta hai: taiyaar app + saare panels, brand, training aur support
 - Customer city chunta hai; restaurants/orders/riders sab apni city se jude hain

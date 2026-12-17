@@ -175,6 +175,141 @@ function normalizeCity(v) {
   const c = CITIES.find(x => x.id === q || x.name.toLowerCase() === q);
   return c ? c.id : null;
 }
+// ---------- Franchise city catalog (saari major Indian cities, state-wise) ----------
+// Ordering cities upar wale CITIES (sirf 5) hi hain — ye catalog sirf franchise
+// pitch/enquiry ke liye hai. Tier ke hisaab se investment + royalty badalta hai:
+// metro ₹2-5 Lakh/5%, medium ₹1-2 Lakh/4%, small ₹50k-1 Lakh/3%.
+const FRANCHISE_TIERS = {
+  metro:  { tier_label: 'Metro / Badi City', royalty_percent: 5, investment: { min: 200000, max: 500000, label: '₹2 – ₹5 Lakh' } },
+  medium: { tier_label: 'Medium City',       royalty_percent: 4, investment: { min: 100000, max: 200000, label: '₹1 – ₹2 Lakh' } },
+  small:  { tier_label: 'Chhoti City',       royalty_percent: 3, investment: { min: 50000,  max: 100000, label: '₹50,000 – ₹1 Lakh' } },
+};
+// [state, { metro: [...], medium: [...], small: [...] }] — naam se slug id banta hai.
+// Noida/Ghaziabad/Gurugram/Faridabad sirf Delhi NCR me hain (UP/Haryana me dobara nahi).
+// Aurangabad do jagah hai, isliye naam me (MH)/(Bihar) likha hai — id bhi alag banti hai.
+const FRANCHISE_CITY_DATA = [
+  ['Madhya Pradesh', {
+    metro: ['Indore', 'Bhopal', 'Jabalpur', 'Gwalior'],
+    medium: ['Rewa', 'Satna', 'Sagar', 'Ratlam', 'Singrauli', 'Katni'],
+    small: ['Ujjain', 'Dewas', 'Khandwa', 'Neemuch', 'Mandsaur', 'Chhindwara', 'Betul', 'Vidisha', 'Guna', 'Shivpuri', 'Morena', 'Narmadapuram', 'Sehore', 'Damoh', 'Chhatarpur', 'Balaghat', 'Shahdol', 'Burhanpur'],
+  }],
+  ['Maharashtra', {
+    metro: ['Mumbai', 'Pune', 'Nagpur', 'Thane', 'Navi Mumbai', 'Nashik', 'Aurangabad (MH)'],
+    medium: ['Solapur', 'Kolhapur', 'Amravati', 'Nanded', 'Sangli', 'Malegaon', 'Jalgaon', 'Akola', 'Latur', 'Dhule', 'Ahmednagar', 'Chandrapur'],
+    small: ['Satara', 'Beed', 'Yavatmal', 'Wardha', 'Gondia', 'Ratnagiri', 'Palghar', 'Baramati', 'Karad', 'Washim', 'Hingoli', 'Buldhana'],
+  }],
+  ['Uttar Pradesh', {
+    metro: ['Lucknow', 'Kanpur', 'Agra', 'Varanasi', 'Prayagraj', 'Meerut'],
+    medium: ['Bareilly', 'Aligarh', 'Moradabad', 'Saharanpur', 'Gorakhpur', 'Jhansi', 'Muzaffarnagar', 'Mathura', 'Ayodhya', 'Firozabad', 'Rampur', 'Shahjahanpur'],
+    small: ['Sultanpur', 'Rae Bareli', 'Sitapur', 'Hardoi', 'Lakhimpur', 'Bahraich', 'Azamgarh', 'Jaunpur', 'Mirzapur', 'Etawah', 'Etah', 'Budaun', 'Sambhal', 'Amroha', 'Bijnor', 'Bulandshahr', 'Hathras'],
+  }],
+  ['Rajasthan', {
+    metro: ['Jaipur', 'Jodhpur', 'Kota'],
+    medium: ['Udaipur', 'Ajmer', 'Bikaner', 'Alwar', 'Bharatpur', 'Bhilwara'],
+    small: ['Sikar', 'Pali', 'Sri Ganganagar', 'Hanumangarh', 'Jhunjhunu', 'Nagaur', 'Tonk', 'Kishangarh', 'Beawar', 'Barmer', 'Jaisalmer', 'Chittorgarh'],
+  }],
+  ['Gujarat', {
+    metro: ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot'],
+    medium: ['Bhavnagar', 'Jamnagar', 'Gandhinagar', 'Junagadh', 'Anand', 'Nadiad'],
+    small: ['Bharuch', 'Navsari', 'Valsad', 'Vapi', 'Mehsana', 'Surendranagar', 'Morbi', 'Porbandar', 'Godhra', 'Palanpur', 'Bhuj'],
+  }],
+  ['Delhi NCR', {
+    metro: ['Delhi', 'Noida', 'Greater Noida', 'Ghaziabad', 'Gurugram', 'Faridabad'],
+    medium: ['Sonipat', 'Bahadurgarh', 'Manesar'],
+    small: [],
+  }],
+  ['Karnataka', {
+    metro: ['Bengaluru'],
+    medium: ['Hubballi-Dharwad', 'Mysuru', 'Mangaluru', 'Belagavi', 'Kalaburagi', 'Davanagere', 'Ballari', 'Vijayapura', 'Shivamogga'],
+    small: ['Tumakuru', 'Raichur', 'Bidar', 'Hassan', 'Udupi', 'Chikkamagaluru', 'Mandya', 'Kolar'],
+  }],
+  ['Tamil Nadu', {
+    metro: ['Chennai', 'Coimbatore', 'Madurai', 'Tiruchirappalli'],
+    medium: ['Salem', 'Tiruppur', 'Erode', 'Vellore', 'Thoothukudi', 'Tirunelveli', 'Thanjavur', 'Dindigul'],
+    small: ['Kanchipuram', 'Karur', 'Cuddalore', 'Kumbakonam', 'Nagercoil', 'Hosur', 'Pollachi', 'Rajapalayam'],
+  }],
+  ['West Bengal', {
+    metro: ['Kolkata', 'Howrah'],
+    medium: ['Durgapur', 'Asansol', 'Siliguri', 'Bardhaman', 'Malda', 'Baharampur'],
+    small: ['Kharagpur', 'Haldia', 'Raiganj', 'Krishnanagar', 'Medinipur', 'Jalpaiguri', 'Darjeeling', 'Bankura'],
+  }],
+  ['Punjab', {
+    metro: ['Ludhiana', 'Amritsar'],
+    medium: ['Jalandhar', 'Patiala', 'Bathinda', 'Mohali'],
+    small: ['Hoshiarpur', 'Pathankot', 'Moga', 'Batala', 'Abohar', 'Khanna', 'Phagwara', 'Sangrur', 'Barnala', 'Ferozepur', 'Kapurthala'],
+  }],
+  ['Haryana', {
+    metro: [],
+    medium: ['Rohtak', 'Hisar', 'Panipat', 'Ambala', 'Yamunanagar', 'Karnal', 'Panchkula'],
+    small: ['Kurukshetra', 'Sirsa', 'Bhiwani', 'Rewari', 'Jind', 'Kaithal', 'Palwal', 'Narnaul', 'Fatehabad'],
+  }],
+  ['Bihar', {
+    metro: ['Patna'],
+    medium: ['Gaya', 'Bhagalpur', 'Muzaffarpur', 'Purnia', 'Darbhanga', 'Bihar Sharif', 'Arrah', 'Begusarai', 'Katihar'],
+    small: ['Munger', 'Chapra', 'Saharsa', 'Hajipur', 'Dehri', 'Siwan', 'Motihari', 'Bettiah', 'Kishanganj', 'Aurangabad (Bihar)'],
+  }],
+  ['Chhattisgarh', {
+    metro: [],
+    medium: ['Raipur', 'Bhilai', 'Bilaspur', 'Korba', 'Durg', 'Rajnandgaon'],
+    small: ['Raigarh', 'Jagdalpur', 'Ambikapur', 'Dhamtari', 'Mahasamund', 'Kawardha'],
+  }],
+  ['Uttarakhand', {
+    metro: [],
+    medium: ['Dehradun', 'Haridwar', 'Haldwani', 'Roorkee', 'Rudrapur', 'Kashipur'],
+    small: ['Rishikesh', 'Kotdwar', 'Pithoragarh', 'Almora', 'Nainital', 'Srinagar (Uttarakhand)', 'Mussoorie'],
+  }],
+  ['Kerala', {
+    metro: [],
+    medium: ['Thiruvananthapuram', 'Kochi', 'Kozhikode', 'Thrissur', 'Kollam', 'Kannur'],
+    small: ['Palakkad', 'Alappuzha', 'Malappuram', 'Kottayam', 'Kasaragod', 'Pathanamthitta', 'Thodupuzha', 'Kalpetta'],
+  }],
+  ['Telangana', {
+    metro: ['Hyderabad'],
+    medium: ['Warangal', 'Nizamabad', 'Karimnagar', 'Khammam', 'Ramagundam', 'Mahbubnagar'],
+    small: ['Nalgonda', 'Adilabad', 'Suryapet', 'Siddipet', 'Miryalaguda', 'Jagtial', 'Mancherial'],
+  }],
+  ['Andhra Pradesh', {
+    metro: ['Visakhapatnam', 'Vijayawada'],
+    medium: ['Guntur', 'Nellore', 'Kurnool', 'Rajahmundry', 'Kadapa', 'Tirupati', 'Anantapur', 'Eluru'],
+    small: ['Ongole', 'Chittoor', 'Machilipatnam', 'Vizianagaram', 'Srikakulam', 'Amalapuram'],
+  }],
+  ['Odisha', {
+    metro: [],
+    medium: ['Bhubaneswar', 'Cuttack', 'Rourkela', 'Berhampur', 'Sambalpur'],
+    small: ['Puri', 'Balasore', 'Bhadrak', 'Baripada', 'Jharsuguda', 'Jeypore', 'Angul', 'Dhenkanal'],
+  }],
+  ['Assam', {
+    metro: [],
+    medium: ['Guwahati', 'Dibrugarh', 'Silchar', 'Jorhat'],
+    small: ['Nagaon', 'Tinsukia', 'Tezpur', 'Bongaigaon', 'Dhubri', 'Diphu'],
+  }],
+  ['Jharkhand', {
+    metro: [],
+    medium: ['Ranchi', 'Jamshedpur', 'Dhanbad', 'Bokaro', 'Deoghar'],
+    small: ['Hazaribagh', 'Giridih', 'Ramgarh', 'Medininagar', 'Chas', 'Adityapur', 'Chaibasa', 'Dumka'],
+  }],
+];
+const franchiseSlug = v => String(v || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+// Sirf ye 5 ordering cities catalog me alag status rakhti hain; baki sab franchise ke liye khuli hain.
+const FRANCHISE_STATUS_OVERRIDE = { indore: 'live', bhopal: 'live', jaipur: 'coming_soon', ujjain: 'coming_soon', dewas: 'coming_soon' };
+const FRANCHISE_STATES = FRANCHISE_CITY_DATA.map(([state, tiers]) => ({
+  state,
+  cities: ['metro', 'medium', 'small'].flatMap(tier => (tiers[tier] || []).map(name => {
+    const id = franchiseSlug(name);
+    const status = FRANCHISE_STATUS_OVERRIDE[id] || 'franchise_available';
+    const t = FRANCHISE_TIERS[tier];
+    return { id, name, state, tier, tier_label: t.tier_label, status,
+      franchise_available: status !== 'live',
+      investment: { ...t.investment }, royalty_percent: t.royalty_percent };
+  })),
+}));
+const FRANCHISE_CITIES = FRANCHISE_STATES.flatMap(g => g.cities);
+// id ('surat'), slug ('greater-noida') ya pura naam ('Greater Noida') — teeno chalega.
+function franchiseCityByIdOrName(v) {
+  const q = franchiseSlug(v);
+  if (!q) return null;
+  return FRANCHISE_CITIES.find(c => c.id === q || franchiseSlug(c.name) === q) || null;
+}
 const RESTAURANTS = [
   { id: 1, name: 'Pizza Junction', cuisines: 'Pizza, Italian, Fast Food', rating: 4.6, delivery_mins: 25, distance_km: 2.1, cost_for_two: 299, offer_text: '50% OFF up to ₹120', emoji: '🍕', color: '#ff7a1a', is_open: true, is_busy: false, area: 'Vijay Nagar', lat: 22.7533, lng: 75.8937, pin: '1234' },
   { id: 2, name: 'Biryani House', cuisines: 'Biryani, North Indian, Mughlai', rating: 4.8, delivery_mins: 22, distance_km: 1.8, cost_for_two: 349, offer_text: '40% OFF + Free Delivery', emoji: '🍛', color: '#e65100', is_open: true, is_busy: false, area: 'Palasia', lat: 22.7244, lng: 75.8839, pin: '1234' },
@@ -247,7 +382,7 @@ if (process.env.DATABASE_URL) {
     pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false } });
     pool.query(`CREATE TABLE IF NOT EXISTS pw_users(phone TEXT PRIMARY KEY, name TEXT, created_at TIMESTAMPTZ DEFAULT now());
       CREATE TABLE IF NOT EXISTS pw_orders(id SERIAL PRIMARY KEY, phone TEXT, restaurant_id INT, items JSONB, subtotal NUMERIC, delivery_fee NUMERIC, taxes NUMERIC, discount NUMERIC, total NUMERIC, coupon TEXT, payment TEXT, address TEXT, status TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_id INT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_name TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS customer_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lat DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_lng DOUBLE PRECISION; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS rider_loc_at TIMESTAMPTZ; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS wallet NUMERIC DEFAULT 0; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referral_code TEXT; ALTER TABLE pw_users ADD COLUMN IF NOT EXISTS referred_by TEXT; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS wallet_used NUMERIC DEFAULT 0; ALTER TABLE pw_orders ADD COLUMN IF NOT EXISTS city TEXT DEFAULT 'indore';
-      CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, created_at TIMESTAMPTZ DEFAULT now());`)
+      CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, city_tier TEXT, created_at TIMESTAMPTZ DEFAULT now()); ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS city_tier TEXT;`)
       .then(() => { dbMode = 'PostgreSQL'; console.log('PostgreSQL connected'); })
       .catch(e => { console.error('PG init failed, in-memory fallback:', e.message); pool = null; });
   } catch (e) { console.error('pg load failed:', e.message); pool = null; }
@@ -412,6 +547,8 @@ function bill(items, couponCode) {
 // ---------- API ----------
 app.get('/health', (req, res) => res.json({ ok: true, app: 'Parcelwalaa', database: dbMode, mail_transport: mailTransportName(), restaurants: RESTAURANTS.length, dishes: DISHES.length, cities: CITIES.length }));
 app.get('/api/cities', (req, res) => res.json({ ok: true, cities: CITIES }));
+// Franchise catalog: saari cities state-wise, tier ke hisaab se investment/royalty ke saath.
+app.get('/api/franchise-cities', (req, res) => res.json({ ok: true, total: FRANCHISE_CITIES.length, states: FRANCHISE_STATES }));
 app.get('/api/restaurants', (req, res) => {
   const city = normalizeCity(req.query.city); // ?city=bhopal -> sirf Bhopal; city nahi diya -> saare (back-compat)
   const list = city ? RESTAURANTS.filter(r => r.city === city) : RESTAURANTS;
@@ -730,35 +867,49 @@ app.post('/api/franchise-enquiry', async (req, res) => {
     const body = req.body || {};
     const name = String(body.name || '').trim().slice(0, 80);
     const phone = String(body.phone || '').replace(/\D/g, '').slice(-10);
-    const cityRaw = String(body.city || '').trim().slice(0, 60);
+    const cityRaw = String(body.city || '').trim();
     if (name.length < 2) return res.status(400).json({ ok: false, error: 'Apna naam daalo' });
     if (phone.length !== 10) return res.status(400).json({ ok: false, error: '10 digit mobile number daalo' });
-    if (!cityRaw) return res.status(400).json({ ok: false, error: 'Kaunsi city ki franchise chahiye, wo chuno' });
-    // List wali city hai to id save karo; list ke bahar ki city bhi enquiry le lo (slug bana kar)
-    const city = normalizeCity(cityRaw) || cityRaw.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const enquiry = { id: ++enquirySeq, name, phone, city,
+    if (cityRaw.length < 2) return res.status(400).json({ ok: false, error: 'Kaunsi city ki franchise chahiye, wo chuno' });
+    if (cityRaw.length > 80) return res.status(400).json({ ok: false, error: 'City ka naam bahut lamba hai — 80 character ke andar rakho' });
+    const citySlug = franchiseSlug(cityRaw);
+    if (!citySlug) return res.status(400).json({ ok: false, error: 'Kaunsi city ki franchise chahiye, wo chuno' });
+    // Catalog wali city hai to usi ki id/tier/state/naam use karo (jo form ne nahi bheja wo catalog se bharo);
+    // catalog ke bahar ki city bhi enquiry le lo — slug bana kar, tier sirf sahi value par.
+    const catalogCity = franchiseCityByIdOrName(cityRaw);
+    const sentTier = String(body.city_tier || '').trim().toLowerCase();
+    const city_tier = FRANCHISE_TIERS[sentTier] ? sentTier : (catalogCity ? catalogCity.tier : null);
+    const city = catalogCity ? catalogCity.id : (normalizeCity(cityRaw) || citySlug);
+    const city_name = String(body.city_name || '').trim().slice(0, 80) || (catalogCity ? catalogCity.name : cityRaw);
+    const state = String(body.state || '').trim().slice(0, 60) || (catalogCity ? catalogCity.state : '');
+    const enquiry = { id: ++enquirySeq, name, phone, city, city_name, state, city_tier,
       budget: String(body.budget || '').trim().slice(0, 60),
       message: String(body.message || '').trim().slice(0, 1000),
       created_at: new Date().toISOString(), _db: false };
     franchiseEnquiries.unshift(enquiry);
     if (pool) {
       try {
-        await pool.query(`CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
-        const r = await pool.query('INSERT INTO pw_franchise_enquiries(name,phone,city,budget,message) VALUES($1,$2,$3,$4,$5) RETURNING id, created_at',
-          [enquiry.name, enquiry.phone, enquiry.city, enquiry.budget, enquiry.message]);
+        await pool.query(`CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, city_tier TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+        await pool.query('ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS city_tier TEXT');
+        const r = await pool.query('INSERT INTO pw_franchise_enquiries(name,phone,city,budget,message,city_tier) VALUES($1,$2,$3,$4,$5,$6) RETURNING id, created_at',
+          [enquiry.name, enquiry.phone, enquiry.city, enquiry.budget, enquiry.message, enquiry.city_tier]);
         enquiry.id = r.rows[0].id; enquiry.created_at = r.rows[0].created_at; enquiry._db = true;
         if (enquiry.id > enquirySeq) enquirySeq = enquiry.id;
       } catch (e) { console.error('franchise enquiry DB save failed (memory me hai):', e.message); }
     }
-    const cityName = (cityById(city) || {}).name || cityRaw;
+    const cityName = city_name || (cityById(city) || {}).name || cityRaw;
+    const tierInfo = city_tier ? FRANCHISE_TIERS[city_tier] : null;
     // Mail fire-and-forget hai — enquiry mail ka wait nahi karegi, fail ho to sirf log.
     sendMail(`🤝 Nayi Franchise Enquiry — ${cityName} — ${name}`,
       [`Parcelwalaa franchise ki nayi enquiry aayi hai!`, '',
-       `Naam: ${name}`, `Phone: ${phone}`, `City: ${cityName}`,
+       `Naam: ${name}`, `Phone: ${phone}`,
+       `City: ${cityName}${state ? ', ' + state : ''}`,
+       tierInfo ? `City tier: ${tierInfo.tier_label} (${city_tier})` : null,
+       tierInfo ? `Investment: ${tierInfo.investment.label} · Royalty: ${tierInfo.royalty_percent}%` : null,
        `Budget: ${enquiry.budget || '(nahi bataya)'}`,
        `Message: ${enquiry.message || '(kuch nahi likha)'}`, '',
        `Saari enquiries admin panel me dekho: ${APP_BASE_URL}/admin`,
-       `Franchise page: ${APP_BASE_URL}/franchise`].join('\n'))
+       `Franchise page: ${APP_BASE_URL}/franchise`].filter(x => x !== null).join('\n'))
       .catch(e => console.error('[mail] franchise enquiry mail error:', e.message));
     const { _db, ...pub } = enquiry;
     res.json({ ok: true, id: enquiry.id, enquiry: pub,
@@ -833,8 +984,10 @@ app.get('/api/admin/franchise-enquiries', needAdmin, async (req, res) => {
     let dbRows = [];
     if (pool) {
       try {
-        await pool.query(`CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
-        dbRows = (await pool.query('SELECT id,name,phone,city,budget,message,created_at FROM pw_franchise_enquiries ORDER BY id DESC LIMIT 500')).rows;
+        await pool.query(`CREATE TABLE IF NOT EXISTS pw_franchise_enquiries(id SERIAL PRIMARY KEY, name TEXT, phone TEXT, city TEXT, budget TEXT, message TEXT, city_tier TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
+        await pool.query('ALTER TABLE pw_franchise_enquiries ADD COLUMN IF NOT EXISTS city_tier TEXT');
+        dbRows = (await pool.query('SELECT id,name,phone,city,budget,message,city_tier,created_at FROM pw_franchise_enquiries ORDER BY id DESC LIMIT 500')).rows
+          .map(r => ({ ...r, city_tier: r.city_tier || null })); // purani rows me tier nahi hoga — null chalega
       } catch (e) { console.error('franchise enquiries DB read failed:', e.message); }
     }
     // DB wali rows + sirf-memory wali (DB save fail hua tha ya DB hai hi nahi)
