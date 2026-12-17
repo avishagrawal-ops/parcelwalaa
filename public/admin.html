@@ -202,6 +202,15 @@ html[data-theme=light] .onbadge.unknown{background:#fff;color:var(--muted);borde
 html[data-theme=light] .busybadge{background:#fef3c7;color:#92400e;border-color:rgba(217,119,6,.5)}
 html[data-theme=light] .rankno{background:#fff1e0;color:#c2410c;border-color:rgba(234,88,12,.45)}
 html[data-theme=light] .rankrow.first .rankno{background:linear-gradient(140deg,#ff8a2a,#c2410c);color:#fff}
+
+/* ---------- City-wise stats / franchise enquiries ---------- */
+.citychip{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:900;font-size:11.5px;background:rgba(255,106,0,.12);color:var(--amber);border:1px solid rgba(255,138,42,.45);white-space:nowrap;vertical-align:middle}
+html[data-theme=light] .citychip{background:#fff1e0;color:#c2410c;border-color:rgba(234,88,12,.45)}
+.enqcard{background:linear-gradient(165deg,#232329,#1a1a1f);border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:12px;box-shadow:var(--shadow)}
+html[data-theme=light] .enqcard{background:linear-gradient(165deg,#ffffff,#fffaf4)}
+.enqcard h3{color:var(--text);font-size:15.5px;letter-spacing:-.2px}
+.enqmsg{margin-top:8px;font-size:14px;line-height:1.55;color:var(--text);background:rgba(255,106,0,.06);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.callbtn{display:inline-block;margin-top:10px;background:linear-gradient(120deg,#22c55e,#16a34a);color:#fff;text-decoration:none;padding:10px 16px;border-radius:12px;font-weight:900;font-size:13.5px;box-shadow:0 7px 18px rgba(34,197,94,.28)}
 </style></head><body>
 <div class="wrap">
 <header><div class="brand"><div class="logo">👑</div><div><b>Parcel<span>walaa</span></b><small>ADMIN PANEL · DASHBOARD</small></div></div>
@@ -225,6 +234,13 @@ html[data-theme=light] .rankrow.first .rankno{background:linear-gradient(140deg,
 <div class="card"><b style="color:var(--text)">🏆 Top restaurants</b><div id="topRests" style="margin-top:6px"><div class="muted" style="margin-top:12px">Data load ho raha hai…</div></div></div>
 </div>
 
+<div class="sec"><h2>🏙️ City-wise Performance</h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
+<div class="card" style="margin-bottom:0"><div id="byCity"><div class="muted">Data load ho raha hai…</div></div>
+<div class="muted" style="margin-top:10px">Har city ka franchise partner sirf apni city ka data <a style="color:var(--orange2);font-weight:900;text-decoration:none" href="/city-admin">/city-admin</a> par dekhta hai — yaha tumhe saari cities ek saath dikhti hain. 👑</div></div>
+
+<div class="sec"><h2>🤝 Franchise Enquiries <span class="citychip" id="enqCount" style="display:none"></span></h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
+<div id="enquiries"><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div></div>
+
 <div class="sec"><h2>🧾 Saare Orders</h2><button class="refresh" onclick="loadAll()">↻ Refresh</button></div>
 <div id="orders"><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div></div>
 
@@ -244,6 +260,24 @@ const LABEL={placed:'🆕 Placed',accepted:'✅ Accepted',preparing:'🍳 Prepar
 const NEXT={placed:['accepted','rejected','cancelled'],accepted:['preparing','cancelled'],preparing:['ready','cancelled'],ready:['picked_up','cancelled'],picked_up:['delivered']};
 
 const fmtRs=v=>v==null?'—':'₹'+Math.round(+v||0).toLocaleString('en-IN');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cityLabel=c=>c?String(c).charAt(0).toUpperCase()+String(c).slice(1):'Indore';
+function renderByCity(list){const el=$('byCity');if(!el)return;
+ const rows=Array.isArray(list)?list.filter(Boolean):[];
+ if(!rows.length){el.innerHTML='<div class="muted">Abhi city-wise data nahi hai.</div>';return}
+ el.innerHTML=rows.map(c=>`<div class="rankrow">
+  <span class="rankno">${c.status==='live'?'🟢':'🟠'}</span>
+  <span class="rankname">${esc(c.name||cityLabel(c.city))} <span class="citychip">${c.status==='live'?'LIVE':'Jald aa raha hai'}</span>
+  <small>🧾 ${+c.orders||0} orders · 🍽️ ${+c.restaurants||0} restaurants · 🛵 ${+c.riders||0} riders</small></span>
+  <span class="rankrev">${fmtRs(c.revenue)}</span></div>`).join('')}
+function renderEnquiries(list){const el=$('enquiries');if(!el)return;
+ const rows=Array.isArray(list)?list.filter(Boolean):[];
+ const chip=$('enqCount');if(chip){chip.style.display=rows.length?'inline-block':'none';chip.textContent=rows.length+' enquiry'}
+ if(!rows.length){el.innerHTML='<div class="empty"><span class="big">🤝</span>Abhi koi franchise enquiry nahi aayi hai.<br><a style="color:var(--orange2);font-weight:900;text-decoration:none" href="/franchise">/franchise</a> page share karo — enquiry aate hi yaha dikhegi aur mail bhi aayega 📧</div>';return}
+ el.innerHTML=rows.map(e=>`<div class="enqcard"><div class="row"><h3>🤝 ${esc(e.name||'Naam nahi diya')}</h3><span class="citychip">📍 ${esc(cityLabel(e.city))}</span></div>
+  <div class="muted" style="margin-top:6px">📱 ${esc(e.phone||'—')}${e.budget?' · 💰 Budget: '+esc(e.budget):''}<br>🕐 ${e.created_at?new Date(e.created_at).toLocaleString('en-IN'):'—'}</div>
+  ${e.message?`<div class="enqmsg">💬 ${esc(e.message)}</div>`:''}
+  ${e.phone?`<a class="callbtn" href="tel:${esc(e.phone)}">📞 Call karo</a>`:''}</div>`).join('')}
 function renderChart(byDay){const el=$('byDayChart');if(!el)return;
  const days=Array.isArray(byDay)?byDay.filter(Boolean):[];
  if(!days.length){el.innerHTML='<div class="muted" style="margin-top:12px">Abhi 7 din ka data nahi hai. Orders aayenge to chart yaha dikhega 📈</div>';return}
@@ -270,25 +304,28 @@ async function loadAll(){key=$('k').value;sessionStorage.setItem('pw_admin_key',
   $('stats').innerHTML=[['🧾','Total Orders',s.total_orders!=null?s.total_orders:'—',''],['💰','Revenue (delivered)',fmtRs(s.revenue),'hot'],
     ['📅','Aaj ki revenue',fmtRs(s.revenue_today),''],['📆','7 din ki revenue',fmtRs(s.revenue_7d),''],
     ['🆕','Aaj ke orders',s.orders_today!=null?s.orders_today:'—',''],
-    ['👥','Customers',s.users!=null?s.users:'—',''],['🍽️','Restaurants',s.restaurants!=null?s.restaurants:'—',''],['🛵','Riders',s.riders!=null?s.riders:'—','']]
+    ['👥','Customers',s.users!=null?s.users:'—',''],['🍽️','Restaurants',s.restaurants!=null?s.restaurants:'—',''],['🛵','Riders',s.riders!=null?s.riders:'—',''],
+    ['🤝','Franchise Enquiries',(s.franchise_enquiries!=null?s.franchise_enquiries:(s.enquiries_count!=null?s.enquiries_count:'—')),'']]
     .map(([i,l,v,c])=>`<div class="stat ${c}"><span class="ico">${i}</span><b>${v}</b><span>${l}</span></div>`).join('');
-  renderChart(s.by_day);renderTopRests(s.top_restaurants);
+  renderChart(s.by_day);renderTopRests(s.top_restaurants);renderByCity(s.by_city);
+  try{const enq=await api('/api/admin/franchise-enquiries');renderEnquiries(enq.enquiries)}
+  catch(e){renderEnquiries([])}
   const bs=Object.entries(s.by_status||{});
   $('byStatus').innerHTML=bs.length?bs.map(([k,v])=>`<span class="badge st-${k}">${LABEL[k]||k}: ${v}</span>`).join(''):'<span class="muted">Abhi koi order nahi</span>';
   const o=await api('/api/admin/orders');
   $('orders').innerHTML=o.orders.length?o.orders.map(x=>`<div class="ordercard"><div class="row"><h3>Order #${x.id}</h3><span class="badge st-${x.status}">${LABEL[x.status]||x.status}</span></div>
-   <div class="restname">🍽️ ${x.restaurant_name||('Restaurant '+x.restaurant_id)}${x.rider_name?' <span class="muted">· 🛵 '+x.rider_name+'</span>':''}</div>
+   <div class="restname">🍽️ ${x.restaurant_name||('Restaurant '+x.restaurant_id)} <span class="citychip">📍 ${cityLabel(x.city)}</span>${x.rider_name?' <span class="muted">· 🛵 '+x.rider_name+'</span>':''}</div>
    <div class="items">${Array.isArray(x.items)?x.items.map(i=>i.name+' × '+i.quantity).join(', '):''}</div>
    <div class="muted">👤 ${x.phone} · 💳 ${x.payment} · 📍 ${x.address||'—'}${x.customer_lat&&x.customer_lng?' · <a style="color:var(--link)" target="_blank" href="https://www.google.com/maps?q='+x.customer_lat+','+x.customer_lng+'">🗺️ Customer location</a>':''}${x.rider_lat&&x.rider_lng?' · <a style="color:var(--amber)" target="_blank" href="https://www.google.com/maps?q='+x.rider_lat+','+x.rider_lng+'">🛵 Rider location</a>':''}<br>🕐 ${new Date(x.created_at).toLocaleString('en-IN')}</div>
    <div class="row" style="margin-top:11px"><span class="total">₹${x.total}</span><span class="actions">${(NEXT[x.status]||[]).map(n=>`<button class="btn ${n==='cancelled'||n==='rejected'?'red':''}" onclick="setStatus(${x.id},'${n}')">${LABEL[n]}</button>`).join('')}</span></div></div>`).join('')
    :'<div class="empty"><span class="big">🧾</span>Abhi koi order nahi hai.<br>Customer order karega to yaha dikhega.</div>';
   const r=await api('/api/admin/restaurants');
   $('rests').innerHTML=r.restaurants.map(x=>`<div class="minicard"><div class="row"><div class="row" style="flex-wrap:nowrap"><div class="avatar">${x.emoji}</div>
-   <div><h3>${x.name}</h3><div class="muted">${x.cuisines}<br><span class="rating">★ ${x.rating}</span>${x.is_busy?'<br><span class="busybadge">🟠 Busy hai</span>':''}</div></div></div>
+   <div><h3>${x.name}</h3><div class="muted">${x.cuisines}<br><span class="citychip">📍 ${cityLabel(x.city)}${x.area?' · '+x.area:''}</span> <span class="rating">★ ${x.rating}</span>${x.is_busy?'<br><span class="busybadge">🟠 Busy hai</span>':''}</div></div></div>
    <button class="toggle ${x.is_open?'on':'off'}" onclick="toggleRest(${x.id})">${x.is_open?'🟢 Open':'🔴 Band'}</button></div></div>`).join('');
   const rd=await api('/api/admin/riders');
   $('riders').innerHTML=rd.riders.map(x=>`<div class="minicard"><div class="row"><div class="row" style="flex-wrap:nowrap"><div class="avatar">🛵</div>
-   <div><h3>${x.name}</h3><div class="muted">${x.vehicle}<br>${x.phone}<br>${x.is_online===true?'<span class="onbadge on">🟢 Online</span>':x.is_online===false?'<span class="onbadge off">🔴 Offline</span>':'<span class="onbadge unknown">⚪ Status nahi pata</span>'}</div></div></div>
+   <div><h3>${x.name}</h3><div class="muted">${x.vehicle}<br><span class="citychip">📍 ${cityLabel(x.city)}</span> ${x.phone}<br>${x.is_online===true?'<span class="onbadge on">🟢 Online</span>':x.is_online===false?'<span class="onbadge off">🔴 Offline</span>':'<span class="onbadge unknown">⚪ Status nahi pata</span>'}</div></div></div>
    <div class="earn">₹${x.earnings}<div class="muted" style="font-weight:700">${x.delivered_count} deliveries</div></div></div></div>`).join('');
  }catch(e){$('out').textContent=e.message}}
 async function setStatus(id,s){try{await api('/api/admin/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadAll()}catch(e){alert(e.message)}}

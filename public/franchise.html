@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101013">
+<script>(function(){try{var t=localStorage.getItem('pw_theme');if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=(t==='light'?'#fff7ed':'#121212')}catch(e){document.documentElement.dataset.theme='dark'}})();</script>
+<title>Parcelwalaa Franchise — Apni City Me Apna Business 🤝</title>
+<meta name="description" content="Parcelwalaa ki city franchise lo — app, brand, training aur support ke saath apni city me food delivery business shuru karo.">
+<style>
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--orange:#ff6a00;--orange2:#ff8a2a;--amber:#ffb26b;--bg:#101013;--card:#1d1d21;--line:rgba(255,255,255,.09);--text:#f7f5f2;--muted:#a9a7a3;--green:#22c55e;--red:#ef4444;--r:22px;--shadow:0 14px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);--input:rgba(255,255,255,.045);--inputline:rgba(255,255,255,.13)}
+:root[data-theme=light]{color-scheme:light;--bg:#fff8f1;--card:#ffffff;--line:rgba(146,84,20,.14);--text:#221a12;--muted:#7a6a5c;--orange2:#e85d00;--amber:#c2410c;--shadow:0 12px 30px rgba(146,84,20,.13);--input:#fffaf4;--inputline:#e5d3bf}
+html{scroll-behavior:smooth}
+body{background:#070708;color:var(--text);-webkit-font-smoothing:antialiased}
+html[data-theme=light] body{background:#f7ead9}
+.wrap{max-width:900px;margin:0 auto;min-height:100vh;padding-bottom:42px;box-shadow:0 0 60px rgba(0,0,0,.9);background:radial-gradient(760px 340px at 88% -80px,rgba(255,106,0,.15),transparent 65%),radial-gradient(560px 300px at -8% 520px,rgba(255,106,0,.06),transparent 65%),var(--bg)}
+html[data-theme=light] .wrap{box-shadow:0 0 60px rgba(146,84,20,.22);background:radial-gradient(560px 320px at 85% -60px,rgba(255,138,42,.20),transparent 65%),var(--bg)}
+@media(min-width:960px){.wrap{border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)}html[data-theme=light] .wrap{border-color:#f0e2d4}}
+header{position:sticky;top:0;z-index:1000;background:rgba(16,16,19,.72);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+html[data-theme=light] header{background:rgba(255,250,244,.86)}
+.brand{display:flex;gap:11px;align-items:center;text-decoration:none;color:var(--text);min-width:0}
+.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(140deg,#ff8a2a,#ff6a00 55%,#c2410c);display:grid;place-items:center;font-size:21px;box-shadow:0 8px 20px rgba(255,106,0,.42),inset 0 1px 0 rgba(255,255,255,.35);flex:0 0 auto}
+.brand b{font-size:17.5px;display:block;line-height:1.1;letter-spacing:-.3px;font-weight:850}.brand b span{background:linear-gradient(90deg,var(--orange2),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:1.6px;white-space:nowrap}
+.headright{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+.themebtn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--text);font-size:17px;display:grid;place-items:center;cursor:pointer}
+html[data-theme=light] .themebtn{background:#fff;border-color:#e5d3bf}
+.backlink{color:var(--orange2);font-weight:900;font-size:13.5px;text-decoration:none;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,138,42,.45);background:rgba(255,106,0,.08);white-space:nowrap}
+main{padding:18px 16px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{position:relative;border-radius:24px;overflow:hidden;background:linear-gradient(135deg,#7c2d12,#431407 60%,#1c0a02);margin-bottom:16px;border:1px solid rgba(255,178,107,.3);box-shadow:0 18px 40px rgba(0,0,0,.55);padding:30px 22px 26px;animation:fadeUp .55s ease both}
+.hero::after{content:"🛵";position:absolute;right:8px;bottom:-14px;font-size:110px;opacity:.16;transform:rotate(-8deg)}
+.hero .tag{display:inline-block;color:#ffd9b3;background:rgba(255,106,0,.22);border:1px solid rgba(255,178,107,.45);padding:4px 11px;border-radius:999px;font-weight:900;font-size:10.5px;letter-spacing:1.6px}
+.hero h1{font-size:29px;line-height:1.18;margin-top:12px;letter-spacing:-.5px;font-weight:850;color:#fff;max-width:560px}
+.hero h1 span{background:linear-gradient(90deg,#ff8a2a,#ffb26b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:#f3e2d3;font-size:15px;line-height:1.65;margin-top:10px;max-width:560px}
+.hero .cta{display:inline-block;margin-top:18px;background:linear-gradient(120deg,#ff8a2a,#ff6a00 60%,#f2540a);color:#fff;text-decoration:none;padding:14px 22px;border-radius:15px;font-weight:900;font-size:15.5px;box-shadow:0 10px 24px rgba(255,106,0,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:26px 0 12px}
+.sec h2{font-size:20px;letter-spacing:-.3px}
+.card{background:linear-gradient(165deg,#232329,#1a1a1f);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:var(--shadow);animation:fadeUp .5s ease both}
+html[data-theme=light] .card{background:linear-gradient(165deg,#ffffff,#fffaf4)}
+.card h3{font-size:16.5px;letter-spacing:-.2px;margin-bottom:6px}
+.muted{color:var(--muted);font-size:13.5px;line-height:1.6}
+.grid{display:grid;grid-template-columns:1fr;gap:13px}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+.tier{position:relative;overflow:hidden}
+.tier .price{font-size:30px;font-weight:900;letter-spacing:-.5px;margin:8px 0 2px;background:linear-gradient(90deg,var(--orange2),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tier.hot{border-color:rgba(255,138,42,.55)}
+.tier .pop{position:absolute;top:14px;right:14px;background:linear-gradient(120deg,#ff8a2a,#f2540a);color:#fff;font-size:11px;font-weight:900;padding:5px 11px;border-radius:999px;letter-spacing:.6px}
+ul.ticks{list-style:none;margin-top:10px}
+ul.ticks li{padding:6px 0 6px 28px;position:relative;font-size:14.5px;line-height:1.5}
+ul.ticks li::before{content:"✓";position:absolute;left:0;top:5px;width:20px;height:20px;border-radius:50%;background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.5);display:grid;place-items:center;font-size:12px;font-weight:900}
+html[data-theme=light] ul.ticks li::before{color:#15803d;background:#dcfce7}
+.steps{display:grid;grid-template-columns:1fr;gap:13px}
+@media(min-width:640px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step .no{width:38px;height:38px;border-radius:50%;background:linear-gradient(140deg,#ff8a2a,#c2410c);color:#fff;display:grid;place-items:center;font-weight:900;font-size:16px;box-shadow:0 7px 16px rgba(255,106,0,.4);margin-bottom:10px}
+.citygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}
+.citycard{background:linear-gradient(165deg,#232329,#1a1a1f);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);text-align:center}
+html[data-theme=light] .citycard{background:linear-gradient(165deg,#ffffff,#fffaf4)}
+.citycard .pin{font-size:26px;display:block;margin-bottom:6px}
+.citycard b{font-size:16px;display:block}
+.citycard small{color:var(--muted);font-weight:700}
+.badge{display:inline-block;margin-top:9px;padding:5px 12px;border-radius:999px;font-weight:900;font-size:12px}
+.badge.live{background:rgba(34,197,94,.13);color:#86efac;border:1px solid rgba(34,197,94,.55)}
+.badge.soon{background:rgba(255,106,0,.13);color:var(--amber);border:1px solid rgba(255,138,42,.55)}
+html[data-theme=light] .badge.live{background:#dcfce7;color:#15803d}
+html[data-theme=light] .badge.soon{background:#fff1e0;color:#c2410c}
+label{display:block;color:var(--muted);font-size:12.5px;font-weight:800;letter-spacing:.4px;margin-top:14px}
+input,select,textarea{width:100%;padding:14px 15px;border:1px solid var(--inputline);border-radius:14px;margin:7px 0;font-size:16px;background:var(--input);color:var(--text);outline:0;font-family:inherit;transition:border-color .2s,box-shadow .2s}
+input::placeholder,textarea::placeholder{color:#8a8782}
+input:focus,select:focus,textarea:focus{border-color:var(--orange);box-shadow:0 0 0 4px rgba(255,106,0,.17)}
+button{cursor:pointer;font-family:inherit;transition:transform .15s ease,filter .2s ease}
+button:hover{filter:brightness(1.07)}button:active{transform:scale(.97)}
+button:disabled{opacity:.6;cursor:wait}
+.ctabtn{width:100%;background:linear-gradient(120deg,#ff8a2a,#ff6a00 60%,#f2540a);color:#fff;border:0;padding:15px;border-radius:15px;font-weight:900;font-size:16px;margin-top:16px;box-shadow:0 10px 24px rgba(255,106,0,.38),inset 0 1px 0 rgba(255,255,255,.35)}
+.err{color:#fca5a5;font-weight:700;margin-top:12px;font-size:14px}
+html[data-theme=light] .err{color:#dc2626}
+.err:not(:empty){background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);padding:11px 14px;border-radius:12px}
+.success{display:none;text-align:center;padding:26px 14px}
+.success .big{font-size:44px;display:grid;place-items:center;width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.5)}
+.success h3{font-size:20px;margin-bottom:8px}
+.note{background:linear-gradient(150deg,rgba(245,197,66,.13),rgba(245,197,66,.05));border:1px solid rgba(245,197,66,.35);color:#fde68a;padding:13px 15px;border-radius:14px;font-size:13.5px;line-height:1.65;margin-top:14px}
+html[data-theme=light] .note{background:#fff8e1;color:#8a6100;border-color:#f5d67a}
+.foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:30px;font-weight:700;line-height:1.9}
+.foot a{color:var(--orange2);text-decoration:none}
+@media(max-width:560px){.hero h1{font-size:24px}.backlink{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style></head><body>
+<div class="wrap">
+<header>
+<a class="brand" href="/"><div class="logo">🍔</div><div><b>Parcel<span>walaa</span></b><small>FRANCHISE PARTNER PROGRAM</small></div></a>
+<div class="headright"><a class="backlink" href="/">← App par wapas</a><button class="themebtn" onclick="pwToggleTheme()" aria-label="Light mode karo" title="Light mode karo">☀️</button></div>
+</header>
+<main>
+<div class="hero">
+<span class="tag">🤝 CITY FRANCHISE KHULI HAI</span>
+<h1>Apni city me <span>Parcelwalaa</span> chalao, apna business banao!</h1>
+<p>Har city ka ek franchise partner hota hai — tum apni city ke restaurants, riders aur orders sambhalte ho,
+hum dete hain taiyaar app, brand aur pura system. Khana log roz khate hain, order roz aayega! 🍽️</p>
+<a class="cta" href="#enquiry">Franchise ke liye enquiry karo →</a>
+</div>
+
+<div class="sec"><h2>💰 Investment kitna lagega?</h2></div>
+<div class="grid">
+<div class="card tier">
+<h3>🏘️ Chhoti City</h3>
+<div class="price">₹50,000 – ₹1 Lakh</div>
+<p class="muted">Dewas, Ujjain jaisi cities ke liye — kam investment, jaldi shuruaat.</p>
+<ul class="ticks">
+<li>Parcelwalaa app + brand use karne ka haq (tumhari city ke liye)</li>
+<li>City admin panel — orders, restaurants, riders sab tumhare haath me</li>
+<li>Restaurant aur rider onboarding ki training</li>
+<li>Launch support + marketing material</li>
+</ul>
+</div>
+<div class="card tier hot">
+<span class="pop">POPULAR</span>
+<h3>🏙️ Badi City</h3>
+<div class="price">₹2 – ₹5 Lakh</div>
+<p class="muted">Jaipur jaisi badi cities ke liye — zyada area, zyada restaurants, zyada orders.</p>
+<ul class="ticks">
+<li>Chhoti city wale saare fayde</li>
+<li>Bade area ke liye dedicated launch plan</li>
+<li>Priority support — seedha humari team se baat</li>
+<li>Local marketing me extra madad</li>
+</ul>
+</div>
+</div>
+<div class="card">
+<h3>📊 Royalty — sirf 3–5%</h3>
+<p class="muted">Har order par sirf <b style="color:var(--text)">3–5% royalty</b> Parcelwalaa ko jayegi — baki saari kamai
+(restaurant commission, delivery charges) tumhari city ki, matlab tumhari. Koi chhupa charge nahi,
+sab kuch agreement me saaf-saaf likha hoga. ✍️</p>
+</div>
+
+<div class="sec"><h2>🎁 Tumhe kya-kya milega?</h2></div>
+<div class="grid">
+<div class="card"><h3>📱 Taiyaar App + Panels</h3><p class="muted">Customer app, restaurant panel, rider panel aur tumhara apna
+<b style="color:var(--text)">city admin panel</b> — sab connected, pehle din se chalu. Coding ki koi tension nahi.</p></div>
+<div class="card"><h3>🏷️ Brand + Pehchan</h3><p class="muted">Parcelwalaa ka naam, logo aur design — customer ko bharosa,
+restaurant ko pehchan. Tumhe zero se brand nahi banana padega.</p></div>
+<div class="card"><h3>🎓 Training</h3><p class="muted">Restaurant jodna, rider manage karna, order sambhalna — hum step-by-step
+sikhayenge, jab tak tum khud confident na ho jao.</p></div>
+<div class="card"><h3>🛠️ Support</h3><p class="muted">App me koi dikkat, naya feature chahiye, ya business ki salah —
+humari team hamesha ek call door hai. 📞</p></div>
+</div>
+
+<div class="sec"><h2>🚀 Kaise shuru hoga?</h2></div>
+<div class="steps">
+<div class="card step"><div class="no">1</div><h3>Enquiry karo</h3><p class="muted">Neeche form bharo — naam, number aur city. Bas 1 minute lagega.</p></div>
+<div class="card step"><div class="no">2</div><h3>Hum call karenge</h3><p class="muted">Investment, royalty aur city ki poori detail baat hogi. Sawaal jitne chaaho poochho.</p></div>
+<div class="card step"><div class="no">3</div><h3>Agreement + Launch</h3><p class="muted">Agreement sign, training, restaurants onboarding — aur tumhari city LIVE! 🎉</p></div>
+</div>
+
+<div class="sec"><h2>📍 Kaunsi cities available hain?</h2></div>
+<div class="citygrid" id="cities"><div class="muted">Cities load ho rahi hain…</div></div>
+<p class="muted" style="margin-top:11px">🟢 <b>Live</b> = waha order chalu hai (franchise pehle hi ja chuki hai) ·
+🟠 <b>Jald aa raha hai</b> = franchise abhi available hai, pehle aao pehle pao!
+Tumhari city list me nahi hai? Form me city ka naam likh do, hum baat karenge. 👍</p>
+
+<div class="sec" id="enquiry"><h2>✍️ Franchise Enquiry Form</h2></div>
+<div class="card">
+<div id="formbox">
+<h3>Apni detail bharo, hum call karenge 📞</h3>
+<label>Tumhara naam *</label>
+<input id="f-name" type="text" placeholder="Jaise: Rahul Sharma" autocomplete="name">
+<label>Mobile number (10 digit) *</label>
+<input id="f-phone" type="tel" inputmode="numeric" maxlength="13" placeholder="9876543210" autocomplete="tel">
+<label>Kaunsi city ki franchise chahiye? *</label>
+<select id="f-city">
+<option value="">— City chuno —</option>
+<option value="jaipur">Jaipur (Rajasthan) — franchise available</option>
+<option value="ujjain">Ujjain (MP) — franchise available</option>
+<option value="dewas">Dewas (MP) — franchise available</option>
+<option value="indore">Indore (MP) — live hai</option>
+<option value="bhopal">Bhopal (MP) — live hai</option>
+</select>
+<label>Tumhara budget (andaaz se)</label>
+<select id="f-budget">
+<option value="">— Budget chuno —</option>
+<option>₹50,000 – ₹1 Lakh</option>
+<option>₹1 – ₹2 Lakh</option>
+<option>₹2 – ₹5 Lakh</option>
+<option>₹5 Lakh se zyada</option>
+<option>Abhi sirf jaankari chahiye</option>
+</select>
+<label>Kuch aur batana hai? (optional)</label>
+<textarea id="f-message" rows="3" placeholder="Jaise: Meri city me 200+ restaurants hain, main pehle se ek dukaan chalata hoon…"></textarea>
+<button class="ctabtn" id="f-btn" onclick="submitEnquiry()">Enquiry Bhejo →</button>
+<p id="f-err" class="err"></p>
+<div class="note">ℹ️ Ye sirf enquiry hai — abhi koi paisa nahi lagega. Franchise final hone se pehle
+<b>proper written agreement</b> hoga, jisme investment, royalty aur saari shartein saaf likhi hongi.
+Bina agreement ke kisi ko paisa mat dena.</div>
+</div>
+<div class="success" id="successbox">
+<span class="big">🎉</span>
+<h3>Enquiry mil gayi!</h3>
+<p class="muted" id="success-msg"></p>
+<p class="muted" style="margin-top:10px">Tab tak <a href="/" style="color:var(--orange2);font-weight:900;text-decoration:none">Parcelwalaa app</a> par khana order karke dekho, system samajh aa jayega 🍔</p>
+</div>
+</div>
+
+<div class="foot">Parcelwalaa · Smart Food. Fast Delivery.<br>
+<a href="/">← Customer App</a> · <a href="/city-admin">City Admin Login</a></div>
+</main></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function loadCities(){
+ try{
+  const r=await fetch('/api/cities');const j=await r.json();
+  if(!j.ok||!Array.isArray(j.cities))throw new Error('no cities');
+  $('cities').innerHTML=j.cities.map(c=>{
+   const live=c.status==='live';
+   return `<div class="citycard"><span class="pin">${live?'🟢':'📍'}</span><b>${esc(c.name)}</b><small>${esc(c.state||'')}</small><br>
+   <span class="badge ${live?'live':'soon'}">${live?'LIVE hai':(c.franchise_available?'Franchise Available':'Jald aa raha hai')}</span></div>`}).join('');
+  // Form ke city options bhi server se fresh rakho (available cities upar)
+  const sorted=[...j.cities].sort((a,b)=>(b.franchise_available?1:0)-(a.franchise_available?1:0));
+  $('f-city').innerHTML='<option value="">— City chuno —</option>'+sorted.map(c=>
+   `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.state||'')}) — ${c.status==='live'?'live hai':(c.franchise_available?'franchise available':'jald aa raha hai')}</option>`).join('');
+ }catch(e){
+  $('cities').innerHTML='<div class="muted">Cities abhi load nahi hui — Jaipur, Ujjain aur Dewas ki franchise available hai. Form se enquiry kar do 👍</div>';
+ }
+}
+async function submitEnquiry(){
+ const name=$('f-name').value.trim();
+ const phone=$('f-phone').value.replace(/\D/g,'').slice(-10);
+ const city=$('f-city').value;
+ const err=$('f-err');err.textContent='';
+ if(name.length<2){err.textContent='Apna naam daalo 🙂';$('f-name').focus();return}
+ if(phone.length!==10){err.textContent='10 digit ka sahi mobile number daalo 📱';$('f-phone').focus();return}
+ if(!city){err.textContent='Kaunsi city ki franchise chahiye, wo chuno 📍';$('f-city').focus();return}
+ const btn=$('f-btn');btn.disabled=true;btn.textContent='Bhej rahe hain… ⏳';
+ try{
+  const r=await fetch('/api/franchise-enquiry',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({name,phone,city,budget:$('f-budget').value,message:$('f-message').value.trim()})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error(j.error||'Kuch gadbad ho gayi, dobara try karo');
+  $('formbox').style.display='none';
+  $('success-msg').textContent=j.message||'Dhanyavaad! Humari team jald hi tumhe call karegi. 🙏';
+  $('successbox').style.display='block';
+  $('successbox').scrollIntoView({behavior:'smooth',block:'center'});
+ }catch(e){
+  err.textContent=e.message;
+  btn.disabled=false;btn.textContent='Enquiry Bhejo →';
+ }
+}
+loadCities();
+</script><script>
+// ---- Light / Dark mode (choice localStorage 'pw_theme' me yaad rehti hai) ----
+function pwSyncThemeBtn(){var light=document.documentElement.dataset.theme==='light';document.querySelectorAll('.themebtn').forEach(function(b){b.textContent=light?'🌙':'☀️';var label=light?'Dark mode karo':'Light mode karo';b.setAttribute('aria-label',label);b.title=label});var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=light?'#fff7ed':'#121212'}
+window.pwToggleTheme=function(){var next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem('pw_theme',next)}catch(e){}pwSyncThemeBtn()};
+pwSyncThemeBtn();
+</script></body></html>

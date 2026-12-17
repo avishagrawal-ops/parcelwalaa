@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101013">
+<script>(function(){try{var t=localStorage.getItem('pw_theme');if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=(t==='light'?'#fff7ed':'#121212')}catch(e){document.documentElement.dataset.theme='dark'}})();</script>
+<title>Parcelwalaa City Admin Panel 🏙️</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--orange:#ff6a00;--orange2:#ff8a2a;--amber:#ffb26b;--bg:#101013;--card:#1d1d21;--line:rgba(255,255,255,.09);--text:#f7f5f2;--muted:#a9a7a3;--green:#22c55e;--red:#ef4444;--r:22px;--shadow:0 14px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);--input:rgba(255,255,255,.045);--inputline:rgba(255,255,255,.13)}
+:root[data-theme=light]{color-scheme:light;--bg:#fff8f1;--card:#ffffff;--line:rgba(146,84,20,.14);--text:#221a12;--muted:#7a6a5c;--orange2:#e85d00;--amber:#c2410c;--shadow:0 12px 30px rgba(146,84,20,.13);--input:#fffaf4;--inputline:#e5d3bf}
+html{scroll-behavior:smooth}
+body{background:#070708;color:var(--text);-webkit-font-smoothing:antialiased}
+html[data-theme=light] body{background:#f7ead9}
+.wrap{max-width:900px;margin:0 auto;min-height:100vh;padding-bottom:42px;box-shadow:0 0 60px rgba(0,0,0,.9);background:radial-gradient(760px 340px at 88% -80px,rgba(255,106,0,.15),transparent 65%),radial-gradient(560px 300px at -8% 520px,rgba(255,106,0,.06),transparent 65%),var(--bg)}
+html[data-theme=light] .wrap{box-shadow:0 0 60px rgba(146,84,20,.22);background:radial-gradient(560px 320px at 85% -60px,rgba(255,138,42,.20),transparent 65%),var(--bg)}
+@media(min-width:960px){.wrap{border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)}html[data-theme=light] .wrap{border-color:#f0e2d4}}
+header{position:sticky;top:0;z-index:1000;background:rgba(16,16,19,.72);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+html[data-theme=light] header{background:rgba(255,250,244,.86)}
+.brand{display:flex;gap:11px;align-items:center;min-width:0}
+.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(140deg,#ff8a2a,#ff6a00 55%,#c2410c);display:grid;place-items:center;font-size:21px;box-shadow:0 8px 20px rgba(255,106,0,.42),inset 0 1px 0 rgba(255,255,255,.35);flex:0 0 auto}
+.brand b{font-size:17.5px;display:block;line-height:1.1;letter-spacing:-.3px;font-weight:850}.brand b span{background:linear-gradient(90deg,var(--orange2),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:1.6px;white-space:nowrap}
+.headright{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+.themebtn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--text);font-size:17px;display:grid;place-items:center;cursor:pointer}
+html[data-theme=light] .themebtn{background:#fff;border-color:#e5d3bf}
+.logout{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--text);padding:9px 16px;border-radius:999px;font-weight:800;font-size:13px;cursor:pointer;display:none}
+html[data-theme=light] .logout{background:#fff;border-color:#e5d3bf}
+main{padding:18px 16px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{position:relative;border-radius:24px;overflow:hidden;background:linear-gradient(135deg,#7c2d12,#431407 60%,#1c0a02);margin-bottom:16px;border:1px solid rgba(255,178,107,.3);box-shadow:0 18px 40px rgba(0,0,0,.55);padding:26px 22px 22px;animation:fadeUp .55s ease both}
+.hero::after{content:"🏙️";position:absolute;right:6px;bottom:-16px;font-size:104px;opacity:.15}
+.hero .tag{display:inline-block;color:#ffd9b3;background:rgba(255,106,0,.22);border:1px solid rgba(255,178,107,.45);padding:4px 11px;border-radius:999px;font-weight:900;font-size:10.5px;letter-spacing:1.6px}
+.hero h1{font-size:26px;line-height:1.18;margin-top:11px;letter-spacing:-.5px;font-weight:850;color:#fff;max-width:540px}
+.hero h1 span{background:linear-gradient(90deg,#ff8a2a,#ffb26b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:#f3e2d3;font-size:14.5px;line-height:1.6;margin-top:9px;max-width:540px}
+.card{background:linear-gradient(165deg,#232329,#1a1a1f);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:var(--shadow);animation:fadeUp .5s ease both}
+html[data-theme=light] .card{background:linear-gradient(165deg,#ffffff,#fffaf4)}
+.card h2{font-size:19px;margin-bottom:4px;letter-spacing:-.3px}
+label{display:block;color:var(--muted);font-size:12.5px;font-weight:800;letter-spacing:.4px;margin-top:14px}
+input,select{width:100%;padding:14px 15px;border:1px solid var(--inputline);border-radius:14px;margin:7px 0;font-size:16px;background:var(--input);color:var(--text);outline:0;font-family:inherit;transition:border-color .2s,box-shadow .2s}
+input::placeholder{color:#8a8782}
+input:focus,select:focus{border-color:var(--orange);box-shadow:0 0 0 4px rgba(255,106,0,.17)}
+button{cursor:pointer;font-family:inherit;transition:transform .15s ease,filter .2s ease}
+button:hover{filter:brightness(1.07)}button:active{transform:scale(.97)}
+.cta{width:100%;background:linear-gradient(120deg,#ff8a2a,#ff6a00 60%,#f2540a);color:#fff;border:0;padding:15px;border-radius:15px;font-weight:900;font-size:16px;margin-top:14px;box-shadow:0 10px 24px rgba(255,106,0,.38),inset 0 1px 0 rgba(255,255,255,.35)}
+.demo{background:linear-gradient(150deg,rgba(245,197,66,.13),rgba(245,197,66,.05));border:1px solid rgba(245,197,66,.35);color:#fde68a;padding:12px 14px;border-radius:14px;font-size:13px;margin:12px 0;line-height:1.7}
+html[data-theme=light] .demo{background:#fff8e1;color:#8a6100;border-color:#f5d67a}
+.err{color:#fca5a5;font-weight:700;margin-top:10px;font-size:14px}
+html[data-theme=light] .err{color:#dc2626}
+.err:not(:empty){background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);padding:10px 13px;border-radius:12px}
+.muted{color:var(--muted);font-size:13.5px;line-height:1.55}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px}
+.sec h2{font-size:20px;letter-spacing:-.3px}
+.refresh{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);color:var(--orange2);padding:8px 15px;border-radius:999px;font-weight:900;font-size:13px}
+html[data-theme=light] .refresh{background:#fff;color:#c2410c;border-color:#e5d3bf}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:11px}
+.stat{position:relative;overflow:hidden;background:linear-gradient(165deg,#24242b,#1a1a1f);border:1px solid var(--line);border-radius:20px;padding:18px 12px;text-align:center;box-shadow:var(--shadow)}
+html[data-theme=light] .stat{background:linear-gradient(165deg,#ffffff,#fffaf4)}
+.stat::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 6px 6px;background:linear-gradient(90deg,transparent,var(--orange),transparent)}
+.stat .ico{font-size:25px;display:block;margin-bottom:6px}
+.stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.stat span{color:var(--muted);font-size:12px;font-weight:800}
+.stat.hot{background:linear-gradient(130deg,#9a3412,#ff6a00 65%,#ff8a2a);border-color:rgba(255,178,107,.6);box-shadow:0 16px 34px rgba(255,106,0,.34)}
+.stat.hot b{color:#fff}.stat.hot span{color:#ffe4cc}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.badge{display:inline-block;padding:6px 13px;border-radius:999px;font-weight:900;font-size:12.5px;white-space:nowrap}
+.st-placed{background:rgba(255,106,0,.14);color:var(--amber);border:1px solid rgba(255,138,42,.5)}
+.st-accepted{background:rgba(14,116,233,.14);color:#7dd3fc;border:1px solid rgba(56,150,248,.45)}
+.st-preparing{background:rgba(139,92,246,.15);color:#c4b5fd;border:1px solid rgba(139,92,246,.5)}
+.st-ready{background:rgba(34,197,94,.13);color:#86efac;border:1px solid rgba(34,197,94,.5)}
+.st-picked_up{background:rgba(6,182,212,.13);color:#67e8f9;border:1px solid rgba(6,182,212,.5)}
+.st-delivered{background:rgba(34,197,94,.2);color:#bbf7d0;border:1px solid rgba(34,197,94,.65)}
+.st-rejected,.st-cancelled{background:rgba(239,68,68,.12);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+html[data-theme=light] .st-placed{background:#fff1e0;color:#c2410c}
+html[data-theme=light] .st-accepted{background:#e0f2fe;color:#0369a1}
+html[data-theme=light] .st-preparing{background:#ede9fe;color:#6d28d9}
+html[data-theme=light] .st-ready{background:#dcfce7;color:#15803d}
+html[data-theme=light] .st-picked_up{background:#cffafe;color:#0e7490}
+html[data-theme=light] .st-delivered{background:#bbf7d0;color:#166534}
+html[data-theme=light] .st-rejected,html[data-theme=light] .st-cancelled{background:#fee2e2;color:#b91c1c}
+.ordercard{background:linear-gradient(165deg,#232329,#1a1a1f);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:13px;box-shadow:var(--shadow)}
+html[data-theme=light] .ordercard{background:linear-gradient(165deg,#ffffff,#fffaf4)}
+.ordercard h3{font-size:16px;letter-spacing:-.2px}
+.items{font-size:14.5px;font-weight:700;margin:9px 0 5px;line-height:1.55}
+.total{font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:1fr;gap:0}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr;gap:0 13px}}
+.minicard{background:linear-gradient(165deg,#232329,#1a1a1f);border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:12px;box-shadow:var(--shadow)}
+html[data-theme=light] .minicard{background:linear-gradient(165deg,#ffffff,#fffaf4)}
+.minicard h3{font-size:15.5px;letter-spacing:-.2px}
+.avatar{width:47px;height:47px;border-radius:50%;background:linear-gradient(140deg,#ff8a2a,#c2410c);display:grid;place-items:center;font-size:23px;flex:0 0 auto;box-shadow:0 8px 20px rgba(255,106,0,.38);border:2px solid rgba(255,255,255,.18)}
+.rating{background:linear-gradient(120deg,#22c55e,#15803d);color:#fff;padding:2px 8px;border-radius:8px;font-weight:800;font-size:12px}
+.onbadge{display:inline-block;margin-top:6px;padding:4px 11px;border-radius:999px;font-weight:900;font-size:12px}
+.onbadge.on{background:rgba(34,197,94,.13);color:#86efac;border:1px solid rgba(34,197,94,.55)}
+.onbadge.off{background:rgba(239,68,68,.12);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+html[data-theme=light] .onbadge.on{background:#dcfce7;color:#15803d}
+html[data-theme=light] .onbadge.off{background:#fee2e2;color:#b91c1c}
+.earn{font-weight:900;font-size:17px;text-align:right;font-variant-numeric:tabular-nums;color:var(--orange2)}
+.empty{text-align:center;color:var(--muted);padding:38px 18px;border:1px dashed rgba(255,138,42,.4);border-radius:var(--r);line-height:1.65;font-size:14.5px;background:radial-gradient(320px 160px at 50% 0%,rgba(255,106,0,.09),transparent)}
+.empty .big{font-size:34px;display:grid;place-items:center;width:72px;height:72px;margin:0 auto 12px;border-radius:50%;background:rgba(255,106,0,.1);border:1px solid rgba(255,138,42,.3)}
+.foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:28px;font-weight:700;line-height:1.9}
+.foot a{color:var(--orange2);text-decoration:none}
+@media(max-width:560px){.hero h1{font-size:22px}.stats{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}main{padding:16px 13px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style></head><body>
+<div class="wrap">
+<header>
+<div class="brand"><div class="logo">🏙️</div><div><b>Parcel<span>walaa</span></b><small>CITY ADMIN · FRANCHISE PANEL</small></div></div>
+<div class="headright"><button class="logout" id="logoutbtn" onclick="logout()">Logout</button><button class="themebtn" onclick="pwToggleTheme()" aria-label="Light mode karo" title="Light mode karo">☀️</button></div>
+</header>
+<main>
+<div id="loginbox">
+<div class="hero"><span class="tag">FRANCHISE PARTNER PANEL</span>
+<h1>Namaste Partner! Tumhari city, <span>tumhara dashboard.</span></h1>
+<p>Yaha sirf tumhari city ke orders, restaurants aur riders dikhenge — doosri city ka data
+tumhe kabhi nahi dikhega, aur tumhara data kisi aur city ko nahi. 🔒</p></div>
+<div class="card"><h2>City Admin Login</h2>
+<div class="demo">🔐 <b>Demo PINs</b> (try karne ke liye): Indore <b>1234</b> · Bhopal <b>2222</b> · Jaipur <b>3333</b> ·
+Ujjain <b>4444</b> · Dewas <b>5555</b><br>⚠️ Real franchise shuru karne se pehle apni city ka PIN zaroor badalna hai!</div>
+<label>Tumhari city</label>
+<select id="city">
+<option value="indore">Indore (MP) — Live</option>
+<option value="bhopal">Bhopal (MP) — Live</option>
+<option value="jaipur">Jaipur (Rajasthan) — Jald aa raha hai</option>
+<option value="ujjain">Ujjain (MP) — Jald aa raha hai</option>
+<option value="dewas">Dewas (MP) — Jald aa raha hai</option>
+</select>
+<label>City PIN</label>
+<input id="pin" type="password" inputmode="numeric" placeholder="••••" onkeydown="if(event.key==='Enter')login()">
+<button class="cta" onclick="login()">Panel Kholo →</button>
+<p id="out" class="err"></p>
+<p class="muted" style="margin-top:14px">Franchise lena chahte ho? <a href="/franchise" style="color:var(--orange2);font-weight:900;text-decoration:none">Franchise page dekho →</a></p>
+</div></div>
+
+<div id="dash" style="display:none">
+<div class="sec" style="margin-top:2px"><h2 id="dashtitle">📊 Dashboard</h2><button class="refresh" onclick="loadDash()">↻ Refresh</button></div>
+<div class="stats" id="stats"></div>
+<div class="card" style="margin-top:13px"><b>Status ke hisaab se orders</b><div class="chips" id="byStatus"></div></div>
+
+<div class="sec"><h2>🧾 Meri City Ke Orders</h2><button class="refresh" onclick="loadDash()">↻ Refresh</button></div>
+<div id="orders"></div>
+
+<div class="sec"><h2>🍽️ Meri City Ke Restaurants</h2></div>
+<div class="grid" id="rests"></div>
+
+<div class="sec"><h2>🛵 Meri City Ke Riders</h2></div>
+<div class="grid" id="riders"></div>
+</div>
+
+<div class="foot">Parcelwalaa · Smart Food. Fast Delivery.<br>
+<a href="/">← Customer App</a> · <a href="/franchise">Franchise Page</a></div>
+</main></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LABEL={placed:'🆕 Placed',accepted:'✅ Accepted',preparing:'🍳 Preparing',ready:'📦 Ready',picked_up:'🛵 Picked up',delivered:'🎉 Delivered',rejected:'❌ Rejected',cancelled:'🚫 Cancelled'};
+const fmtRs=v=>v==null?'—':'₹'+Math.round(+v||0).toLocaleString('en-IN');
+let token=sessionStorage.getItem('pw_city_admin_token')||'';
+async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json','x-city-admin-token':token},...o});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error');return j}
+async function loadCities(){
+ try{const r=await fetch('/api/cities');const j=await r.json();
+  if(j.ok&&Array.isArray(j.cities)&&j.cities.length)
+   $('city').innerHTML=j.cities.map(c=>`<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.state||'')}) — ${c.status==='live'?'Live':'Jald aa raha hai'}</option>`).join('');
+ }catch(e){/* static options pehle se hain */}
+}
+async function login(){
+ $('out').textContent='';
+ try{
+  const r=await fetch('/api/city-admin/login',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({city:$('city').value,pin:$('pin').value.trim()})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error(j.error||'Login nahi hua');
+  token=j.token;sessionStorage.setItem('pw_city_admin_token',token);
+  await loadDash();
+ }catch(e){$('out').textContent=e.message}
+}
+function logout(){token='';sessionStorage.removeItem('pw_city_admin_token');
+ $('dash').style.display='none';$('loginbox').style.display='block';$('logoutbtn').style.display='none';$('pin').value=''}
+async function loadDash(){
+ if(!token)return;
+ try{
+  const d=await api('/api/city-admin/dashboard');
+  $('out').textContent='';$('loginbox').style.display='none';$('dash').style.display='block';$('logoutbtn').style.display='inline-block';
+  $('dashtitle').textContent='📊 '+(d.city?d.city.name:'')+' Dashboard';
+  const s=d.stats||{};
+  $('stats').innerHTML=[['🧾','Total Orders',s.orders!=null?s.orders:'—',''],['💰','Revenue (delivered)',fmtRs(s.revenue),'hot'],
+   ['🎉','Delivered Orders',s.delivered_orders!=null?s.delivered_orders:'—',''],['🆕','Aaj ke orders',s.orders_today!=null?s.orders_today:'—',''],
+   ['🍽️','Restaurants',s.restaurants!=null?s.restaurants:'—',''],['🛵','Riders',s.riders!=null?s.riders:'—','']]
+   .map(([i,l,v,c])=>`<div class="stat ${c}"><span class="ico">${i}</span><b>${v}</b><span>${l}</span></div>`).join('');
+  const bs=Object.entries(d.by_status||{});
+  $('byStatus').innerHTML=bs.length?bs.map(([k,v])=>`<span class="badge st-${esc(k)}">${LABEL[k]||esc(k)}: ${v}</span>`).join(''):'<span class="muted">Abhi koi order nahi</span>';
+  const orders=Array.isArray(d.orders)?d.orders:[];
+  $('orders').innerHTML=orders.length?orders.map(x=>`<div class="ordercard"><div class="row"><h3>Order #${x.id}</h3><span class="badge st-${esc(x.status)}">${LABEL[x.status]||esc(x.status)}</span></div>
+   <div class="muted" style="margin-top:5px">🍽️ ${esc(x.restaurant_name||('Restaurant '+x.restaurant_id))}${x.rider_name?' · 🛵 '+esc(x.rider_name):''}</div>
+   <div class="items">${Array.isArray(x.items)?x.items.map(i=>esc(i.name)+' × '+i.quantity).join(', '):''}</div>
+   <div class="muted">👤 ${esc(x.phone)} · 💳 ${esc(x.payment)} · 📍 ${esc(x.address||'—')}<br>🕐 ${new Date(x.created_at).toLocaleString('en-IN')}</div>
+   <div class="row" style="margin-top:11px"><span class="total">₹${x.total}</span></div></div>`).join('')
+   :'<div class="empty"><span class="big">🧾</span>Abhi tumhari city me koi order nahi hai.<br>Customer order karega to yaha dikhega.</div>';
+  const rests=Array.isArray(d.restaurants)?d.restaurants:[];
+  $('rests').innerHTML=rests.length?rests.map(x=>`<div class="minicard"><div class="row" style="flex-wrap:nowrap"><div class="avatar">${esc(x.emoji||'🍽️')}</div>
+   <div><h3>${esc(x.name)}</h3><div class="muted">${esc(x.cuisines||'')}<br>📍 ${esc(x.area||'')} · <span class="rating">★ ${x.rating}</span><br>
+   <span class="onbadge ${x.is_open?'on':'off'}">${x.is_open?'🟢 Open':'🔴 Band'}</span>${x.is_busy?' <span class="onbadge off">🟠 Busy</span>':''}</div></div></div></div>`).join('')
+   :'<div class="empty"><span class="big">🍽️</span>Abhi is city me koi restaurant nahi juda hai.<br>Franchise launch par restaurants yaha dikhenge.</div>';
+  const riders=Array.isArray(d.riders)?d.riders:[];
+  $('riders').innerHTML=riders.length?riders.map(x=>`<div class="minicard"><div class="row"><div class="row" style="flex-wrap:nowrap"><div class="avatar">🛵</div>
+   <div><h3>${esc(x.name)}</h3><div class="muted">${esc(x.vehicle||'')}<br>${esc(x.phone||'')}<br>
+   <span class="onbadge ${x.is_online?'on':'off'}">${x.is_online?'🟢 Online':'🔴 Offline'}</span></div></div></div>
+   <div class="earn">₹${x.earnings||0}<div class="muted" style="font-weight:700">${x.delivered_count||0} deliveries</div></div></div></div>`).join('')
+   :'<div class="empty"><span class="big">🛵</span>Abhi is city me koi rider nahi juda hai.</div>';
+ }catch(e){
+  if(/login/i.test(e.message)){logout();$('out').textContent='Session khatm ho gaya, dobara login karo 🔐'}
+  else $('out').textContent=e.message;
+ }
+}
+loadCities();
+if(token)loadDash();
+setInterval(()=>{if(token&&$('dash').style.display!=='none')loadDash()},10000);
+</script><script>
+// ---- Light / Dark mode (choice localStorage 'pw_theme' me yaad rehti hai) ----
+function pwSyncThemeBtn(){var light=document.documentElement.dataset.theme==='light';document.querySelectorAll('.themebtn').forEach(function(b){b.textContent=light?'🌙':'☀️';var label=light?'Dark mode karo':'Light mode karo';b.setAttribute('aria-label',label);b.title=label});var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=light?'#fff7ed':'#121212'}
+window.pwToggleTheme=function(){var next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem('pw_theme',next)}catch(e){}pwSyncThemeBtn()};
+pwSyncThemeBtn();
+</script></body></html>

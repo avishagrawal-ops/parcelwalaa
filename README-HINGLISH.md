@@ -3,15 +3,17 @@
 
 Ye ek hi app hai: website (frontend) + API (backend) ek saath. Render / Railway jaise third-party par
 free me live ho jayega. Database setup ki zaroorat nahi — bina DATABASE_URL ke app seeded data par
-pura chalta hai (10 restaurants, 36 dishes, coupons, OTP login demo, cart, order, tracking, Parcel AI).
+pura chalta hai (13 restaurants — 10 Indore + 3 Bhopal demo, 48 dishes, coupons, OTP login demo, cart, order, tracking, Parcel AI).
 
-## Char panels — sab connected (Swiggy/Zomato style) 🧩
+## Panels — sab connected (Swiggy/Zomato style) 🧩
 | Panel | URL | Kaun use karega |
 |---|---|---|
-| Customer app | `/` | Khana order karne wala |
+| Customer app | `/` | Khana order karne wala (city chun kar — Indore/Bhopal live) |
 | Restaurant panel | `/restaurant` | Restaurant owner — order accept/reject, khana ready, menu, open/close |
-| Rider panel | `/rider` | Delivery rider — ready order uthana, pickup, delivered, kamai |
-| Admin panel | `/admin` | Owner (Avish) — dashboard, saare orders, restaurants, riders |
+| Rider panel | `/rider` | Delivery rider — apni city ke ready order uthana, pickup, delivered, kamai |
+| City admin panel | `/city-admin` | Franchise partner — sirf apni city ke orders/restaurants/riders |
+| Franchise page | `/franchise` | Naya franchise partner — model, investment, enquiry form |
+| Admin panel | `/admin` | Owner (Avish) — dashboard, saari cities, saare orders, franchise enquiries |
 
 **Order flow:**
 ```
@@ -24,11 +26,60 @@ Har status customer ki live tracking me apne aap dikhta hai, rider assign hote h
 
 **Demo logins (real launch par badalne hain!):**
 - Restaurant: ID 1–10, sabka PIN `1234`
-- Rider: ID 1 Ramesh Kumar PIN `1111` · ID 2 Suresh Yadav PIN `2222` · ID 3 Amit Singh PIN `3333`
-  (Rider ko har delivered order par ₹30 kamai dikhti hai.)
+- Rider: ID 1 Ramesh Kumar (Indore) PIN `1111` · ID 2 Suresh Yadav (Indore) PIN `2222` ·
+  ID 3 Amit Singh (Indore) PIN `3333` · ID 4 Vikram Patel (Bhopal demo) PIN `4444`
+  (Rider ko har delivered order par ₹30 kamai dikhti hai. Rider ko sirf apni city ki deliveries dikhti hain.)
+- City admin (`/city-admin`): Indore PIN `1234` · Bhopal PIN `2222` · Jaipur PIN `3333` ·
+  Ujjain PIN `4444` · Dewas PIN `5555` — **ye demo PIN hain, franchise dene se pehle badalne hain**
+  (env var se badlo: `CITY_ADMIN_PIN_INDORE`, `CITY_ADMIN_PIN_BHOPAL`, aise hi har city).
 - Admin: `ADMIN_KEY` environment variable. Agar set nahi kiya to default `parcel-admin-change-me` hai —
   **deploy par apna strong ADMIN_KEY zaroor set karna.**
 - Customer OTP abhi demo mode me screen par dikhta hai.
+
+---
+
+## 🤝 City-wise Franchise (har city ka apna partner)
+Parcelwalaa ab city-wise franchise model par hai — har city ka ek franchise partner hota hai jo
+apni city ke restaurants, riders aur orders sambhalta hai.
+
+**Cities (`GET /api/cities`):**
+| City | Status | Franchise |
+|---|---|---|
+| Indore (MP) | 🟢 Live | — (10 restaurants) |
+| Bhopal (MP) | 🟢 Live (demo) | — (3 demo restaurants: MP Nagar, Arera Colony, Kolar Road) |
+| Jaipur (Rajasthan) | 🟠 Jald aa raha hai | ✅ Available |
+| Ujjain (MP) | 🟠 Jald aa raha hai | ✅ Available |
+| Dewas (MP) | 🟠 Jald aa raha hai | ✅ Available |
+
+**Model (franchise page `/franchise` par public pitch hai):**
+- Chhoti city investment **₹50,000 – ₹1 Lakh**, badi city **₹2 – ₹5 Lakh**
+- Royalty **3–5%** per order — baki kamai city partner ki
+- Partner ko milta hai: taiyaar app + saare panels, brand, training aur support
+- Customer city chunta hai; restaurants/orders/riders sab apni city se jude hain
+  (`/api/restaurants?city=bhopal` sirf Bhopal ke dega, bina city ke saare — purana flow bhi chalta hai)
+
+**Franchise enquiry flow:**
+1. Partner `/franchise` par form bharta hai → `POST /api/franchise-enquiry`
+   (naam + 10 digit phone + city zaroori hai)
+2. Enquiry save hoti hai (memory me, aur `DATABASE_URL` hai to Postgres table
+   `pw_franchise_enquiries` me — table khud ban jati hai) aur
+   **ORDER_NOTIFY_EMAIL par mail bhi jata hai** 📧
+3. Owner saari enquiries `/admin` panel me "🤝 Franchise Enquiries" section me dekhta hai
+   (call button ke saath), city-wise orders/revenue bhi wahi dikhta hai
+
+**City admin panel (`/city-admin`):**
+- Partner apni city + PIN se login karta hai, dashboard me **sirf apni city** ke
+  orders, revenue, restaurants aur riders dikhte hain — doosri city ka data server par hi
+  roka jata hai (token city se bandha hota hai, query se badal nahi sakte) 🔒
+- Demo PINs upar "Demo logins" me diye hain
+
+> ⚠️ **Franchise bechne se pehle zaroor karo:**
+> 1. **Saare demo PIN badlo** — city admin PIN (env var `CITY_ADMIN_PIN_<CITY>`),
+>    restaurant/rider PIN aur `ADMIN_KEY`. Demo PIN sabko pata hain!
+> 2. **Proper written franchise agreement** banao (investment, royalty %, area, samay,
+>    dono taraf ki zimmedari — sab likhit me). Bina agreement ke paisa mat lo/do.
+> 3. Bhopal ke demo restaurants/rider asli partners se badlo, aur nayi city live karne se
+>    pehle waha ke asli restaurants + riders jodo.
 
 ---
 
@@ -126,7 +177,7 @@ uske baad chhota paid plan lagta hai — lambe free ke liye Render better hai.
    Real launch se pehle ye zaroor badalna hai, warna koi bhi kisi ke number se login kar sakta hai.
 2. **Payment gateway** (Razorpay) — abhi UPI/Card app ke andar hi "paid" ho jata hai.
 3. **Custom domain** (jaise parcelwalaa.in) + HTTPS — Render par domain jod sakte ho.
-4. **Panels ke real passwords** — restaurant/rider demo PIN aur default ADMIN_KEY badalna hai,
+4. **Panels ke real passwords** — restaurant/rider/city-admin demo PIN aur default ADMIN_KEY badalna hai,
    har restaurant/rider ka alag account banana hai. (Panels ban gaye hain: /restaurant, /rider, /admin.)
 5. Real restaurants, menu, photos, prices aur delivery area ki setting.
 6. Paid plan (Render Starter ~$7/month) taaki app soye nahi aur fast rahe.
