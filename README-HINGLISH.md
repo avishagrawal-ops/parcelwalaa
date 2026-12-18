@@ -326,3 +326,14 @@ Swiggy/Zomato/Blinkit ke public feature patterns se compare karke (design/text c
 
 ## User-friendly app
 Bade tap button (48px), sticky search/filter, home par Top Rated + Jaldi Delivery sections, menu me sticky category nav + Sirf Veg, ek-screen checkout numbered steps ke saath, sahi size 360-430px phone aur desktop column par.
+
+## Compact interface + attractive banners (2026-12-18)
+Avish ko interface bada-bada lag raha tha, isliye customer app ko badi food
+apps jaisi compact density par kiya (branding/design copy nahi): base font
+14px, heading 16-18px, header 52px, search 44px, chips 32px, category 56px,
+restaurant photo 148px, dish thumb 96px, ADD/stepper 38px, bottom nav 56px,
+padding 12-16px (360/390/430px par check). Bada hero hata kar chhoti greeting
+strip + search ke neeche 4 attractive banner carousel: PARCEL50 (50% OFF),
+FREEDEL (Free Delivery), WELCOME60 (60% OFF), Referral ₹50 wallet bonus —
+yellow-black gradient + food photo, auto-slide, swipe/drag, dots; banner tap
+karne par coupon cart me lagta hai, referral banner profile kholta hai.
