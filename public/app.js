@@ -559,32 +559,34 @@ function restMini(r){return `<article class="minicard" role="button" tabindex="0
  <b>${escHtml(r.name)}</b><small><span class="rating">★ ${r.rating}</span> · ₹${r.cost_for_two} for two</small><small>${escHtml(r.cuisines||'')}</small></article>`;}
 function homeSection(title,list){return list&&list.length?`<h2 class="sec">${title}</h2><div class="minirow">${list.map(restMini).join('')}</div>`:'';}
 function homeTop() {
-  return `<section class="hero">🍛${imgTag(IMG.hero, 'Indian thali')}<div class="shade"></div>
-    <div class="htext"><div class="namaste">Namaste</div>
-    <h1>Aaj kya khaoge? <span class="org">Parcelwalaa</span> laayega.</h1>
-</div></section>
+  return `<div class="greet"><b>Namaste 👋 Aaj kya khaoge?</b><span>Best coupon cart me automatic lagega 🎟️</span></div>
   <div class="searchwrap"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" enterkeyhint="search" autocomplete="off" aria-label="Restaurant ya dish search karo" placeholder='Kya khana hai? "momos", "pizza"…' value="${searchQ.replace(/"/g, '&quot;')}">${searchQ?'<button class="searchclear" aria-label="Search saaf karo" onclick="clearSearch()">✕</button>':''}</label></div>
+  ${offerCarousel()}
   <div class="trendrow"><span>🔥 Trending:</span>${['Biryani','Pizza','Momos','Dosa','Burger','Thali'].map(q=>`<button onclick="trendSearch('${q}')">${q}</button>`).join('')}</div>
   <div id="locBanner">${locBannerHtml()}</div>
-  <h2 class="sec">🎁 Aaj ke Offers</h2><p class="secsub">Best coupon cart me automatic lag jayega</p>${offerCarousel()}
-  <h2 class="sec">🍽️ Kya khane ka mann hai?</h2><p class="secsub">Category chuno, usi type ke restaurant dikhenge</p>
+  <h2 class="sec">🍽️ Kya khane ka mann hai?</h2>
   <nav class="cats">${CATS.map(([c, e]) => `<button class="cat ${activeCat === c ? 'active' : ''}" onclick="pickCat('${c}')">
     <span class="cimg">${e}${imgTag(CAT_IMG[c], c)}</span><span>${c}</span></button>`).join('')}</nav>`;
 }
-const OFFER_IMGS = () => [IMG.offer, IMG.pizza, IMG.burger, IMG.desserts];
 function offerSlides() {
-  const list = coupons.length ? coupons : [{ code: 'PARCEL50', description: '50% OFF up to ₹120', min: 149 }];
-  return list.map((c, i) => ({ ...c, img: OFFER_IMGS()[i % OFFER_IMGS().length] }));
+  const live = code => coupons.find(c => c.code === code) || {};
+  return [
+    { code:'PARCEL50', tag:'🎟️ SABSE BADI BACHAT', title:'50% OFF', sub:live('PARCEL50').description || '50% OFF up to ₹120', min:live('PARCEL50').min || 149, img:IMG.offer, cls:'b1', cta:'Lagao →', act:"useOffer('PARCEL50')" },
+    { code:'FREEDEL', tag:'🛵 DELIVERY FREE', title:'Free Delivery', sub:live('FREEDEL').description || 'Delivery charge bilkul free', min:live('FREEDEL').min || 199, img:IMG.burger, cls:'b2', cta:'Lagao →', act:"useOffer('FREEDEL')" },
+    { code:'WELCOME60', tag:'🎉 NAYE DOST KE LIYE', title:'60% OFF', sub:live('WELCOME60').description || '60% OFF up to ₹150', min:live('WELCOME60').min || 199, img:IMG.pizza, cls:'b3', cta:'Lagao →', act:"useOffer('WELCOME60')" },
+    { code:'REFER ₹50', tag:'👛 DOST KO BHEJO', title:'₹50 Wallet Bonus', sub:'Dost order kare, dono ko ₹50 milega', min:0, img:IMG.desserts, cls:'b4', cta:'₹50 Pao →', act:'showProfile()' },
+  ];
 }
 function offerCarousel() {
   const slides = offerSlides();
   if (offerIdx >= slides.length) offerIdx = 0;
   return `<div class="offer-wrap"><div class="offer-viewport" id="offerVp"><div class="offer-track" id="offerTrack" style="transform:translateX(-${offerIdx * 100}%)">
-    ${slides.map(c => `<div class="offer-card" onclick="showOffers()">${imgTag(c.img, c.description)}<div class="shade"></div>
-      <div class="otext"><div class="tag">🎟️ PARCELWALAA OFFER</div><h3>${c.description}</h3>
-      <p>Min order ₹${c.min}</p><span class="code">${c.code}</span></div></div>`).join('')}
+    ${slides.map(c => `<div class="offer-card ${c.cls}" role="button" tabindex="0" aria-label="${c.title} — ${c.code}" onclick="${c.act}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${c.act}}">${imgTag(c.img, c.title)}<div class="shade"></div>
+      <div class="otext"><div class="tag">${c.tag}</div><h3>${c.title}</h3>
+      <p>${escHtml(c.sub)}${c.min ? ' · Min ₹' + c.min : ''}</p>
+      <span class="code">${c.code}</span><span class="bcta">${c.cta}</span></div></div>`).join('')}
     </div></div>
-    ${slides.length > 1 ? `<div class="dots" id="offerDots">${slides.map((_, i) => `<button aria-label="Offer ${i + 1}" class="${i === offerIdx ? 'on' : ''}" onclick="goOffer(${i})"></button>`).join('')}</div>` : ''}
+    <div class="dots" id="offerDots">${slides.map((_, i) => `<button aria-label="Banner ${i + 1}" class="${i === offerIdx ? 'on' : ''}" onclick="goOffer(${i})"></button>`).join('')}</div>
   </div>`;
 }
 window.goOffer = i => { offerIdx = i; paintOffer(); restartOfferTimer(); };
@@ -615,6 +617,16 @@ function bindOfferCarousel() {
   }, { passive: true });
   vp.addEventListener('mouseenter', () => clearInterval(offerTimer));
   vp.addEventListener('mouseleave', restartOfferTimer);
+  let dragX = null, dragged = false;
+  vp.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; dragX = e.clientX; dragged = false; clearInterval(offerTimer); });
+  vp.addEventListener('pointerup', e => {
+    if (dragX == null) return;
+    const dx = e.clientX - dragX; dragX = null;
+    const n = offerSlides().length;
+    if (Math.abs(dx) > 42) { dragged = true; offerIdx = (offerIdx + (dx < 0 ? 1 : -1) + n) % n; paintOffer(); }
+    restartOfferTimer();
+  });
+  vp.addEventListener('click', e => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
 }
 function bindSearch() {
   const inp = $('#search'); if (!inp) return;
