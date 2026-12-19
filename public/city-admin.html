@@ -114,8 +114,7 @@ html[data-theme=light] .onbadge.off{background:#fee2e2;color:#b91c1c}
 <p>Yaha sirf tumhari city ke orders, restaurants aur riders dikhenge — doosri city ka data
 tumhe kabhi nahi dikhega, aur tumhara data kisi aur city ko nahi. 🔒</p></div>
 <div class="card"><img class="loginlogo" src="/logo.png" alt="Parcelwalaa logo"><h2>City Admin Login</h2>
-<div class="demo">🔐 <b>Demo PINs</b> (try karne ke liye): Indore <b>1234</b> · Bhopal <b>2222</b> · Gwalior <b>3333</b> ·
-Ujjain <b>4444</b> · Dewas <b>5555</b> · Jabalpur <b>6666</b><br>⚠️ Real franchise shuru karne se pehle apni city ka PIN zaroor badalna hai!</div>
+<div class="demo">🔐 Apni city chuno aur apna PIN daalo. PIN Parcelwalaa team degi — kisi ke saath share mat karo.</div>
 <label>Tumhari city</label>
 <select id="city">
 <option value="indore">Indore (MP) — Live</option>
@@ -193,7 +192,8 @@ async function loadDash(){
   const orders=Array.isArray(d.orders)?d.orders:[];
   $('orders').innerHTML=orders.length?orders.map(x=>`<div class="ordercard"><div class="row"><h3>Order #${x.id}</h3><span class="badge st-${esc(x.status)}">${LABEL[x.status]||esc(x.status)}</span></div>
    <div class="muted" style="margin-top:5px">🍽️ ${esc(x.restaurant_name||('Restaurant '+x.restaurant_id))}${x.rider_name?' · 🛵 '+esc(x.rider_name):''}</div>
-   <div class="items">${Array.isArray(x.items)?x.items.map(i=>esc(i.name)+' × '+i.quantity).join(', '):''}</div>
+   <div class="items">${Array.isArray(x.items)?x.items.map(i=>esc(i.name)+' × '+i.quantity+((i.addons&&i.addons.length)?' ('+i.addons.map(a=>esc(a.name)).join(', ')+')':'')).join(', '):''}</div>
+   ${x.instructions?'<div class="muted">👨‍🍳 Note: '+esc(x.instructions)+'</div>':''}${x.no_contact?'<div class="muted">🚪 No-contact delivery</div>':''}
    <div class="muted">👤 ${esc(x.phone)} · 💳 ${esc(x.payment)} · 📍 ${esc(x.address||'—')}<br>🕐 ${new Date(x.created_at).toLocaleString('en-IN')}</div>
    <div class="row" style="margin-top:11px"><span class="total">₹${x.total}</span></div></div>`).join('')
    :'<div class="empty"><span class="big">🧾</span>Abhi tumhari city me koi order nahi hai.<br>Customer order karega to yaha dikhega.</div>';

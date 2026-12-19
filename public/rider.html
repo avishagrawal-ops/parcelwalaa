@@ -208,8 +208,8 @@ html[data-theme=light] .offlinenote{background:#fef2f2;color:#b91c1c;border-colo
 <div class="hero"><img src="https://images.unsplash.com/photo-1526367790999-0150786686a2?w=800&q=80&auto=format&fit=crop" onerror="this.remove()" alt="">
 <div class="shade"></div><div class="htext"><div class="tag">DELIVERY PARTNER</div><h1>Chalo bhai, delivery <span>shuru karein!</span></h1></div></div>
 <div class="card"><img class="loginlogo" src="/logo.png" alt="Parcelwalaa logo"><h2>Rider Login</h2>
-<div class="demo"><b>Demo riders:</b><br>🛵 ID 1 Ramesh Kumar · PIN 1111<br>🛵 ID 2 Suresh Yadav · PIN 2222<br>🛵 ID 3 Amit Singh · PIN 3333</div>
-<label>Rider ID</label><input id="rid" type="number" min="1" max="3" value="1">
+<div class="demo">Apni Rider ID aur PIN daalo. PIN Parcelwalaa team degi — kisi ke saath share mat karo. 🔐</div>
+<label>Rider ID</label><input id="rid" type="number" min="1" placeholder="Jaise 1">
 <label>PIN</label><input id="pin" type="password" inputmode="numeric" placeholder="••••">
 <button class="cta" onclick="login()">Login Karo →</button><p id="err" class="err"></p></div></div>
 
@@ -232,7 +232,7 @@ html[data-theme=light] .offlinenote{background:#fef2f2;color:#b91c1c;border-colo
 <div><b id="delivToday">0</b><span>🎉 Aaj deliveries</span></div>
 <div><b id="earn7">₹0</b><span>📆 7 din kamai</span></div>
 <div><b id="deliv7">0</b><span>🎉 7 din deliveries</span></div>
-</div></div>
+</div><div class="muted" id="earnBreakdown" style="margin-top:10px;text-align:center"></div></div>
 
 <div class="alertbar">
 <button id="soundBtn" class="smallbtn" onclick="toggleSound()">🔊 Sound ON hai</button>
@@ -319,7 +319,8 @@ async function toggleOnline(){unlockAudio();const target=!isOnline;
 const fmtRs=v=>'₹'+Math.round(+v||0).toLocaleString('en-IN');
 function renderRiderEarnings(d){const t=(d&&d.today)||{},w=(d&&d.last7)||{};
  $('earnToday').textContent=fmtRs(t.earnings);$('delivToday').textContent=+t.deliveries||0;
- $('earn7').textContent=fmtRs(w.earnings);$('deliv7').textContent=+w.deliveries||0}
+ $('earn7').textContent=fmtRs(w.earnings);$('deliv7').textContent=+w.deliveries||0;
+ const b=$('earnBreakdown'); if(b&&t.base_earnings!=null)b.innerHTML='Aaj: Delivery kamai '+fmtRs(t.base_earnings)+' + Tip '+fmtRs(t.tip_earnings)+' = <b>'+fmtRs(t.earnings)+'</b> · 7 din tip '+fmtRs(w.tip_earnings)}
 let lastEarnFetch=0;
 async function loadRiderEarnings(mine,force){if(!force&&Date.now()-lastEarnFetch<15000)return;
  lastEarnFetch=Date.now();
@@ -394,10 +395,12 @@ function initMaps(list){
 }
 function orderCard(o,btn,hot){return `<div class="ordercard${hot?' hot':''}"><div class="row"><h3>Order #${o.id}</h3><span class="badge st-${o.status}">${LABEL[o.status]||o.status}</span></div>
 <div class="pickup">🍽️ ${o.restaurant_name} <span class="muted">se pickup</span></div>
-<div class="items">${o.items.map(i=>i.name+' × '+i.quantity).join(', ')}</div>
+<div class="items">${o.items.map(i=>i.name+' × '+i.quantity+((i.addons&&i.addons.length)?' ('+i.addons.map(a=>a.name).join(', ')+')':'')).join(', ')}</div>
 <div class="muted">👤 ${o.phone}<br>📍 ${o.address||'Address nahi'}</div>
-<span class="cod${o.payment==='cod'?'':' paid'}">${o.payment==='cod'?'💵 COD — ₹'+o.total+' customer se lene hain':'✓ Paid online'}</span>
-<div class="row" style="margin-top:11px"><span class="total">₹${o.total}</span><span class="muted">Kamai ₹30</span></div>
+${o.no_contact?'<div class="demo" style="margin:8px 0">🚪 <b>No-contact delivery</b> — darwaze par rakho, customer se OTP poochh kar delivered karo</div>':''}
+${o.instructions?'<div class="muted" style="margin-top:6px">📝 Note: '+o.instructions+'</div>':''}
+<span class="cod${o.payment==='cod'?'':' paid'}">${o.payment==='cod'?(o.status==='delivered'||o.cod_collected?'✅ COD ₹'+o.total+' mil gaya (collected)':'💵 COD — ₹'+o.total+' customer se lene hain'):'✓ Paid online'}</span>
+<div class="row" style="margin-top:11px"><span class="total">₹${o.total}</span><span class="muted">Kamai ₹30${o.tip?' + tip ₹'+o.tip+' = ₹'+(30+Number(o.tip)):''}</span></div>
 ${mapBlock(o)}${btn?`<div class="actions">${btn}</div>`:''}</div>`}
 async function show(r){if(r&&r.id!==currentRiderId){currentRiderId=r.id;seenReadyIds=new Set();firstAvailLoad=true;dismissAlert()}
  currentRider=r;isOnline=!r||r.is_online==null?true:!!r.is_online;
@@ -410,6 +413,7 @@ async function loadAll(force){try{
  const m=await api('/api/rider/orders');
  if(a.online!=null&&!!a.online!==isOnline){isOnline=!!a.online;renderOnline()}
  checkNewReady(a.orders);loadRiderEarnings(m,force);
+ [...a.orders,...m.orders].forEach(o=>lastOrdersById[o.id]=o);
  const sig=JSON.stringify([isOnline,a.orders.map(o=>o.id+o.status),m.orders.map(o=>o.id+o.status),m.earnings]);
  if(!force&&sig===lastSig){updateRiderMarkers();return} // kuch badla nahi — map dobara mat banao
  lastSig=sig;
@@ -426,7 +430,16 @@ async function loadAll(force){try{
   :'<div class="empty"><span class="big">🛵</span>Abhi koi delivery nahi li.<br>Upar se ready order accept karo.</div>';
  initMaps([...(isOnline?a.orders:[]),...m.orders])}catch(e){}}
 async function accept(id){try{await api('/api/rider/orders/'+id+'/accept',{method:'POST'});loadAll(true)}catch(e){alert(e.message);loadAll(true)}}
-async function setStatus(id,s){try{await api('/api/rider/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadAll(true)}catch(e){alert(e.message)}}
+let lastOrdersById={};
+async function setStatus(id,s){const body={status:s};
+ if(s==='delivered'){const o=lastOrdersById[id]||{};
+  const otp=prompt('Customer ke tracking page wala 4-digit Delivery OTP daalo:');
+  if(otp===null)return; body.deliveryOtp=String(otp).trim();
+  if(String(o.payment||'cod').toLowerCase()==='cod'){
+    if(!confirm('COD ₹'+(o.total||'')+' customer se mil gaya? OK dabane par collected mark hoga.'))return;
+    body.codCollected=true;
+  }}
+ try{await api('/api/rider/orders/'+id+'/status',{method:'POST',body:JSON.stringify(body)});loadAll(true)}catch(e){alert(e.message)}}
 if(token)api('/api/rider/me').then(j=>show(j.rider)).catch(()=>{token=''});
 setInterval(()=>{if(token&&$('panel').style.display!=='none')loadAll()},5000);
 </script><script>

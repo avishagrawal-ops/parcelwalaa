@@ -6,6 +6,9 @@ let autoCoupon = localStorage.getItem('pw_auto_coupon') !== '0'; // default ON: 
 let account = null, useWallet = false;
 let vegOnly = localStorage.getItem('pw_veg_only')==='1', sortMode='near', rating4=false, offersOnly=false, fastOnly=false;
 let riderTip=0, recentOrders=[];
+let checkoutDraft=null; // address/note/no-contact/coupon — payment/tip/coupon badalne par reset nahi hoga
+function captureCheckoutDraft(){const a=$('#addr'),i=$('#instr'),n=$('#nocontact'),c=$('#couponIn');if(a||i||n||c)checkoutDraft={address:a?a.value:'',instructions:i?i.value:'',noContact:!!(n&&n.checked),couponInput:c?c.value:''};return checkoutDraft}
+const addrCityOf=a=>(a&&a.city)||null;
 const savedAddresses=()=>{try{return JSON.parse(localStorage.getItem('pw_addresses')||'[]')}catch{return[]}}; // wallet balance/referral + checkout wallet toggle
 let pendingCheckout = null, placingOrder = false; // login ke baad wahi order auto-place karne ke liye
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -108,7 +111,7 @@ window.selectCity = async (id, opts = {}) => {
   }
   const changed = id !== selectedCityId || !!viewingCityId;
   viewingCityId = null;
-  const cleared = clearCartForCity(c);
+  const cleared = clearCartForCity(c); if(cleared){riderTip=0;checkoutDraft=null;}
   selectedCityId = id;
   try { localStorage.setItem('pw_city', id); } catch {}
   activeCat = 'All'; searchQ = ''; currentRest = null;
@@ -518,8 +521,9 @@ window.addDish = (id, delta, addonIds) => {
   if (dish.available === false) return toast(dish.name + ' abhi available nahi hai');
   const dishCity = dish.city || dish.restaurant_city ||
     (currentRest ? (restaurants.find(r => r.id === currentRest) || {}).city : null) || selectedCityId;
+  if (delta > 0 && !cartCount()) { riderTip = 0; checkoutDraft = null; } // naya cart = purana tip saaf
   if (delta > 0 && cartCount() && cartCityId && dishCity !== cartCityId) {
-    cart.clear(); pendingCheckout = null;
+    cart.clear(); pendingCheckout = null; riderTip = 0; checkoutDraft = null;
     toast('Cart clear kar diya 🛒 Doosre city ka khana ek saath order nahi hota — fresh add karo');
   }
   if (delta > 0) cartCityId = dishCity;
@@ -529,16 +533,22 @@ window.addDish = (id, delta, addonIds) => {
   if(delta<0 && !cart.has(key)){ const alt=[...cart.entries()].find(([k,x])=>x.dish.id===id); if(alt) key=alt[0]; }
   const curEntry=cart.get(key); const cur=curEntry?.qty||0, next=cur+delta;
   if(next<=0) cart.delete(key); else cart.set(key,{dish,qty:next,addons:curEntry?curEntry.addons:addons});
-  if (!cartCount()) cartCityId = null;
+  if (!cartCount()) { cartCityId = null; riderTip = 0; checkoutDraft = null; }
   renderCartBar();
   if (currentRest) showRestaurant(currentRest, true);
 };
-window.changeCartLine=(key,delta)=>{const e=cart.get(key); if(!e)return; const n=e.qty+delta; if(n<=0)cart.delete(key);else e.qty=n; if(!cartCount())cartCityId=null; renderCartBar(); if(cartCount())showCart(); else {closeSheet();showHome();}};
+window.changeCartLine=(key,delta)=>{captureCheckoutDraft();const e=cart.get(key); if(!e)return; const n=e.qty+delta; if(n<=0)cart.delete(key);else e.qty=n; if(!cartCount()){cartCityId=null;riderTip=0;checkoutDraft=null;} renderCartBar(); if(cartCount())showCart(); else {closeSheet();showHome();}};
 window.customizeDish=id=>{const d=window._dishes[id]; if(!d)return;
  sheet(`<h2>${escHtml(d.name)} customize karo</h2><p class="meta">Base ₹${d.price} · ${d.is_veg?'🟢 Veg':'🔴 Non-veg'}</p>
- ${(d.addons||[]).map(a=>`<label class="walletrow"><input type="checkbox" class="addonchk" value="${a.id}"><span><b>${escHtml(a.name)}</b><small>${a.price?'+₹'+a.price:'FREE'}</small></span></label>`).join('')||'<p class="meta">Is dish me add-on nahi hai</p>'}
+ ${(d.addons||[]).map(a=>`<label class="walletrow"><input type="checkbox" class="addonchk" value="${a.id}" onchange="addonExclusive(this)"><span><b>${escHtml(a.name)}</b><small>${a.price?'+₹'+a.price:'FREE'}</small></span></label>`).join('')||'<p class="meta">Is dish me add-on nahi hai</p>'}
+ <p class="meta">Jain ke saath Extra Pyaaz nahi, aur Kam/Zyada Teekha me se ek hi chuna jayega.</p>
  <button class="cta" onclick="addCustomized(${id})">Cart me Add Karo</button>`);};
-window.addCustomized=id=>{const ids=[...document.querySelectorAll('.addonchk:checked')].map(x=>x.value); closeSheet(); addDish(id,1,ids); toast('Customized dish cart me add ho gayi ✅');};
+window.addonExclusive=el=>{const pairs={jain:'extra_onion',extra_onion:'jain',less_spicy:'more_spicy',more_spicy:'less_spicy'};
+ const other=pairs[el.value]; if(el.checked&&other){const o=document.querySelector('.addonchk[value="'+other+'"]'); if(o&&o.checked){o.checked=false; toast('Dono ek saath nahi ho sakte — pehle wala hata diya');}}};
+window.addCustomized=id=>{const ids=[...document.querySelectorAll('.addonchk:checked')].map(x=>x.value);
+ if(ids.includes('jain')&&ids.includes('extra_onion'))return toast('Jain ke saath Extra Pyaaz nahi ho sakta');
+ if(ids.includes('less_spicy')&&ids.includes('more_spicy'))return toast('Kam aur Zyada Teekha dono nahi ho sakte');
+ closeSheet(); addDish(id,1,ids); toast('Customized dish cart me add ho gayi ✅');};
 
 function restCard(r) {
   return `<article class="card" role="button" tabindex="0" aria-label="${escHtml(r.name)}, rating ${r.rating}, ${r.delivery_mins+(r.is_busy?10:0)} minute, ₹${r.cost_for_two} do logo ke liye" onclick="showRestaurant(${r.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showRestaurant(${r.id})}">
@@ -687,7 +697,18 @@ function orderAgainStrip(){
  if(!list.length)return '';
  return `<h2 class="sec">🔁 Order Again</h2><div class="againrow">${list.map(o=>`<div class="againcard"><b>${escHtml(o.restaurant_name)}</b><small>${escHtml((o.items||[]).map(i=>i.name).join(', '))}</small><button onclick="reorder(${o.id})">Dobara Order Karo</button></div>`).join('')}</div>`;
 }
-window.reorder=async id=>{if(!token)return showLogin();try{const j=await api('/api/orders/'+id+'/reorder',{method:'POST'}); if(!j.items.length)return toast('Purani dishes abhi available nahi hain'); cart.clear(); j.items.forEach(x=>{window._dishes[x.dish.id]=x.dish; const addons=(x.dish.addons||[]).filter(a=>x.addons.includes(a.id)); cart.set(x.dish.id+'|'+x.addons.sort().join(','),{dish:x.dish,qty:x.quantity,addons});}); cartCityId=j.items[0].dish.city||selectedCityId; renderCartBar(); toast('Purana order cart me aa gaya 🔁'+(j.unavailable.length?' Kuch items available nahi the':'')); showCart();}catch(e){toast(e.message)}};
+window.reorder=async id=>{if(!token)return showLogin();try{const j=await api('/api/orders/'+id+'/reorder',{method:'POST',body:JSON.stringify({city:viewingCityId||selectedCityId})});
+ if(!j.items.length)return toast('Purani dishes abhi available nahi hain');
+ const orderCityId=j.city||j.items[0].dish.city||selectedCityId;
+ if(j.can_order===false)return toast((j.city_name||orderCityId)+' me abhi order live nahi hai');
+ if(viewingCityId||orderCityId!==selectedCityId){
+   const ok=confirm('Ye purana order '+(j.city_name||orderCityId)+' ka hai. '+(j.city_name||orderCityId)+' city par switch karke order karein?');
+   if(!ok)return toast('Order nahi khola — pehle sahi city chuno 🏙️');
+   await selectCity(orderCityId,{silent:true});
+ }
+ cart.clear(); riderTip=0; checkoutDraft=null;
+ j.items.forEach(x=>{window._dishes[x.dish.id]=x.dish; const addons=(x.dish.addons||[]).filter(a=>x.addons.includes(a.id)); cart.set(x.dish.id+'|'+x.addons.sort().join(','),{dish:x.dish,qty:x.quantity,addons});});
+ cartCityId=orderCityId; renderCartBar(); toast('Purana order cart me aa gaya 🔁'+(j.unavailable.length?' Kuch items available nahi the':'')); showCart();}catch(e){toast(e.message)}};
 function showHome(list) {
   currentRest = null;
   const vc = viewingCity();
@@ -764,16 +785,23 @@ window.pickCat = async c => {
   scrollTo(0, 420);
 };
 
-window.toggleWallet = v => { useWallet = !!v; showCart(); };
+window.toggleWallet = v => { captureCheckoutDraft(); useWallet = !!v; showCart(); };
 async function showCart() {
+  captureCheckoutDraft();
   if (!cartCount()) { toast('Cart khali hai — pehle kuch tasty add karo 😋'); return showHome(); }
+  if (viewingCityId) { toast(displayCity().name + ' me abhi checkout band hai — pehle live city chuno 🏙️'); return openCityPicker(); }
+  if (cartCityId && cartCityId !== selectedCityId) {
+    const ok = confirm('Cart ' + ((cityById(cartCityId)||{}).name || cartCityId) + ' ka hai, tum ' + selectedCity().name + ' me ho. ' + ((cityById(cartCityId)||{}).name || cartCityId) + ' par switch karein?');
+    if (!ok) return toast('Checkout nahi khula — sahi city chuno 🏙️');
+    await selectCity(cartCityId, { silent: true });
+  }
   const items = cartItemsPayload();
   if (token) { try { const a = await api('/api/account'); account = a.user || a; } catch {} }
   const walletBal = account ? Number(account.wallet || 0) : 0;
   if (!token || walletBal <= 0) useWallet = useWallet && !!token && walletBal > 0;
   let bill;
-  try { bill = (await api('/api/coupons/apply', { method: 'POST', body: JSON.stringify({ items, couponCode: coupon || undefined, autoCoupon: autoCoupon && !coupon, useWallet, tip:riderTip }) })).bill; }
-  catch (e) { coupon = ''; bill = (await api('/api/coupons/apply', { method: 'POST', body: JSON.stringify({ items, autoCoupon, useWallet, tip:riderTip }) })).bill; toast(e.message); }
+  try { bill = (await api('/api/coupons/apply', { method: 'POST', body: JSON.stringify({ items, couponCode: coupon || undefined, autoCoupon: autoCoupon && !coupon, useWallet, tip:riderTip, city:selectedCityId }) })).bill; }
+  catch (e) { coupon = ''; bill = (await api('/api/coupons/apply', { method: 'POST', body: JSON.stringify({ items, autoCoupon, useWallet, tip:riderTip, city:selectedCityId }) })).bill; toast(e.message); }
   const payable = bill.payable_total !== undefined ? bill.payable_total : bill.total;
   const cartKeys=[...cart.keys()];
   sheet(`<h2>🛒 Cart aur Checkout</h2><p class="secsub">Ek hi screen par sab — address, payment, phir Order Karo dabao.</p><h3 class="stephead"><span>1</span> Tumhara khana</h3>
@@ -784,7 +812,7 @@ async function showCart() {
       <span>🎟️ <b>Best coupon automatic lagao</b><small>${autoCoupon ? 'Sabse zyada bachat wala coupon khud lag jayega' : 'Band hai — coupon khud lagana padega'}</small></span></label>
     ${bill.coupon ? `<div class="demo" style="color:#22c55e">🎟️ <b>${bill.coupon}</b> lag gaya${bill.coupon_auto ? ' (automatic)' : ''} — ₹${bill.coupon_saving || bill.discount} ki bachat 🎉 <button class="ghost" style="margin-left:8px" onclick="removeCoupon(${bill.coupon_auto ? 'true' : 'false'})">Hatao</button></div>` : (autoCoupon ? '<div class="demo">🎟️ Is cart par koi automatic coupon nahi lag raha — thoda aur add karo, min order pura hote hi best coupon khud lagega.</div>' : '')}
     ${bill.best_coupon && bill.coupon && bill.best_coupon.code !== bill.coupon && bill.best_coupon.saving > (bill.coupon_saving || 0) ? `<div class="demo">💡 <b>${bill.best_coupon.code}</b> se ₹${bill.best_coupon.saving} bachat hogi — tumhare coupon se ₹${bill.best_coupon.saving - (bill.coupon_saving || 0)} zyada. <button class="ghost" style="margin-left:8px" onclick="useBestCoupon('${bill.best_coupon.code}')">Wahi lagao</button></div>` : ''}
-    <input id="couponIn" placeholder="Apna coupon code likho (chaaho to)" value="${coupon}">
+    <input id="couponIn" placeholder="Apna coupon code likho (chaaho to)" value="${escHtml((checkoutDraft&&checkoutDraft.couponInput)||coupon)}">
     <button class="ghost" onclick="applyCoupon()">Coupon Lagao</button>
     <div class="billcard"><div class="row"><span>Subtotal</span><span>₹${bill.subtotal}</span></div>
     <div class="row"><span>Delivery</span><span>${bill.delivery_fee ? '₹' + bill.delivery_fee : 'FREE 🎉'}</span></div>
@@ -799,11 +827,12 @@ async function showCart() {
       : '<div class="demo">👛 Login karne par wallet balance bill me use kar sakte ho + referral se ₹50 bonus milega.</div>'}
     <h3 class="stephead"><span>2</span> Rider ko tip <small>(optional)</small></h3>
     <div class="pay">${[0,20,30,50].map(v=>`<button class="${riderTip===v?'active':''}" onclick="setTip(${v})">${v?'₹'+v:'No tip'}</button>`).join('')}</div>
-    <input id="instr" placeholder="Restaurant ke liye note — kam teekha, extra chutney…">
-    <label class="walletrow"><input type="checkbox" id="nocontact"><span><b>No-contact delivery</b><small>Rider darwaze par rakh dega</small></span></label>
+    <input id="instr" placeholder="Restaurant ke liye note — kam teekha, extra chutney…" value="${escHtml(checkoutDraft?checkoutDraft.instructions:'')}">
+    <label class="walletrow"><input type="checkbox" id="nocontact" ${checkoutDraft&&checkoutDraft.noContact?'checked':''}><span><b>No-contact delivery</b><small>Rider darwaze par rakh dega</small></span></label>
     <h3 class="stephead"><span>3</span> Delivery address</h3>
-    ${savedAddresses().length?`<div class="trendrow">${savedAddresses().map((a,i)=>`<button onclick="useSavedAddress(${i})">🏠 ${escHtml(a.label)}</button>`).join('')}</div>`:''}
-    <textarea id="addr" rows="2" placeholder="Ghar ka address, ${escHtml(effectiveLoc() ? effectiveLoc().label : selectedCity().name)}">${userLoc && userLoc.label ? escHtml(userLoc.label) : (selectedCityId === 'indore' ? 'Rau, Indore' : '')}</textarea>
+    ${(()=>{const mine=savedAddresses().map((a,i)=>({a,i})).filter(({a})=>!addrCityOf(a)||addrCityOf(a)===selectedCityId);
+      return mine.length?`<div class="trendrow">${mine.map(({a,i})=>`<button onclick="useSavedAddress(${i})">🏠 ${escHtml(a.label)}${a.city?' · '+escHtml((cityById(a.city)||{}).name||a.city):''}</button>`).join('')}</div>`:''})()}
+    <textarea id="addr" rows="2" placeholder="Ghar ka address, ${escHtml(effectiveLoc() ? effectiveLoc().label : selectedCity().name)}">${escHtml(checkoutDraft&&checkoutDraft.address?checkoutDraft.address:(userLoc && userLoc.label ? userLoc.label : (selectedCityId === 'indore' ? 'Rau, Indore' : '')))}</textarea>
     ${locState === 'loading' ? '<div class="demo">📍 Tumhari location dhoondh rahe hain… milte hi order ke saath apne aap jud jayegi.</div>' : userLoc ? '<div class="demo">📍 Tumhari GPS location (' + escHtml(userLoc.label || 'Meri Location') + ') order ke saath jayegi — rider ko ghar dhoondhne me asani hogi.</div>' : (selectedCityId === 'indore' ? '<div class="demo">📍 Default location Rau, Indore rakhi hai — upar apna poora address likh do.</div>' : '') + '<button class="ghost" onclick="detectLocation()">📍 Location on karo (rider ke liye asaan)</button>'}
     <h3 class="stephead"><span>4</span> Payment kaise karoge?</h3>
     <div class="pay">${[['cod','💵 Cash (COD)'],['upi','📱 UPI'],['card','💳 Card']].map(([v, l]) =>
@@ -812,21 +841,22 @@ async function showCart() {
     <div class="stickycta"><div><small>Total dena hai</small><b>₹${payable}</b></div><button class="cta" id="placeBtn" onclick="placeOrder()">✅ Order Karo</button></div>`);
 }
 window.showCart = showCart;
-window.setPay = v => { payment = v; showCart(); };
-window.setTip=v=>{riderTip=v;showCart();};
-window.useSavedAddress=i=>{const a=savedAddresses()[i]; if(a&&$('#addr'))$('#addr').value=a.address;};
-window.applyCoupon = () => { coupon = $('#couponIn').value.trim().toUpperCase(); showCart(); };
-window.toggleAutoCoupon = v => { autoCoupon = !!v; try { localStorage.setItem('pw_auto_coupon', autoCoupon ? '1' : '0'); } catch {}
+window.setPay = v => { captureCheckoutDraft(); payment = v; showCart(); };
+window.setTip=v=>{captureCheckoutDraft();riderTip=v;showCart();};
+window.useSavedAddress=i=>{const a=savedAddresses()[i]; if(!a)return; if(a.city&&a.city!==selectedCityId)return toast('Ye address '+((cityById(a.city)||{}).name||a.city)+' ka hai — '+selectedCity().name+' me nahi chalega'); if($('#addr'))$('#addr').value=a.address; captureCheckoutDraft();};
+window.applyCoupon = () => { captureCheckoutDraft(); coupon = $('#couponIn').value.trim().toUpperCase(); showCart(); };
+window.toggleAutoCoupon = v => { captureCheckoutDraft(); autoCoupon = !!v; try { localStorage.setItem('pw_auto_coupon', autoCoupon ? '1' : '0'); } catch {}
   if (autoCoupon) { coupon = ''; toast('🎟️ Best coupon automatic lagega'); } else toast('Automatic coupon band — khud lagana padega'); showCart(); };
-window.removeCoupon = wasAuto => { coupon = ''; if (wasAuto) { autoCoupon = false; try { localStorage.setItem('pw_auto_coupon', '0'); } catch {} toast('Coupon hataya, automatic bhi band kar diya'); } else toast('Coupon hataya' + (autoCoupon ? ' — best automatic lag jayega' : '')); showCart(); };
-window.useBestCoupon = code => { coupon = ''; autoCoupon = true; try { localStorage.setItem('pw_auto_coupon', '1'); } catch {} toast('🎟️ ' + code + ' automatic lag jayega'); showCart(); };
+window.removeCoupon = wasAuto => { captureCheckoutDraft(); coupon = ''; if(checkoutDraft)checkoutDraft.couponInput=''; if (wasAuto) { autoCoupon = false; try { localStorage.setItem('pw_auto_coupon', '0'); } catch {} toast('Coupon hataya, automatic bhi band kar diya'); } else toast('Coupon hataya' + (autoCoupon ? ' — best automatic lag jayega' : '')); showCart(); };
+window.useBestCoupon = code => { captureCheckoutDraft(); coupon = ''; autoCoupon = true; try { localStorage.setItem('pw_auto_coupon', '1'); } catch {} toast('🎟️ ' + code + ' automatic lag jayega'); showCart(); };
 window.useOffer = code => { coupon = code; toast(code + ' cart me lag jayega' + (autoCoupon ? ' — best se kam bachat ho to cart me bata dunga 💡' : '')); if (cartCount()) showCart(); };
 window.placeOrder = async (fromPending) => {
   if (placingOrder) return; // double tap / double submit rokne ke liye
   const addrEl = $('#addr');
   // Login ke baad auto-place: wahi purana intent (useWallet samet) jaisa tha waisa bhejo
   const intent = (fromPending && pendingCheckout) ? { ...pendingCheckout } : {
-    items: cartItemsPayload(), tip:riderTip, instructions:($('#instr')?$('#instr').value:'')+( $('#nocontact')&&$('#nocontact').checked?' [No-contact delivery]':''),
+    items: cartItemsPayload(), tip:riderTip, instructions:($('#instr')?$('#instr').value:''),
+    noContact: !!($('#nocontact')&&$('#nocontact').checked), city:selectedCityId, addressCity:cartCityId||selectedCityId,
     couponCode: coupon || undefined, autoCoupon: autoCoupon && !coupon, paymentMethod: payment, useWallet,
     address: addrEl ? addrEl.value : (pendingCheckout ? pendingCheckout.address : ''),
     customerLat: userLoc ? userLoc.lat : undefined, customerLng: userLoc ? userLoc.lng : undefined
@@ -844,8 +874,8 @@ window.placeOrder = async (fromPending) => {
   try {
     const { order } = await api('/api/orders', { method: 'POST', body: JSON.stringify(intent) });
     pendingCheckout = null;
-    cart.clear(); cartCityId = null; coupon = ''; useWallet = false; riderTip=0; renderCartBar(); loadAccount();
-    try{if(intent.address){const arr=savedAddresses(); if(!arr.some(a=>a.address===intent.address)){arr.unshift({label:'Ghar',address:intent.address}); localStorage.setItem('pw_addresses',JSON.stringify(arr.slice(0,5)));}}}catch{}
+    cart.clear(); cartCityId = null; coupon = ''; useWallet = false; riderTip=0; checkoutDraft=null; renderCartBar(); loadAccount();
+    try{if(intent.address){const arr=savedAddresses(); if(!arr.some(a=>a.address===intent.address)){arr.unshift({label:'Ghar',address:intent.address,city:intent.city||selectedCityId}); localStorage.setItem('pw_addresses',JSON.stringify(arr.slice(0,5)));}}}catch{}
     toast(order.wallet_used ? `Order place ho gaya 🎉 Wallet se ₹${order.wallet_used} kat gaya 👛` : 'Order place ho gaya 🎉');
     showTracking(order);
   } catch (e) {
@@ -920,7 +950,10 @@ function showTracking(o) {
   const draw = cur => {
     const head = document.querySelector('#trkHead'); if (!head) return;
     const stage = STAGE[cur.status] ?? -1;
-    head.innerHTML = `<b>Order #${cur.id}</b> · ${cur.restaurant_name} · ₹${cur.total} · ${cur.payment.toUpperCase()}`;
+    head.innerHTML = `<b>Order #${cur.id}</b> · ${cur.restaurant_name} · ₹${cur.total} · ${cur.payment.toUpperCase()}`
+      + (cur.delivery_otp && ['ready','picked_up'].includes(cur.status)
+        ? `<div class="demo" style="margin-top:10px">🔐 <b>Delivery OTP: <span style="font-size:22px;letter-spacing:3px">${cur.delivery_otp}</span></b><br>Khana milne par rider ko ye OTP batao — bina OTP delivery complete nahi hogi.${String(cur.payment).toLowerCase()==='cod' ? ' COD ₹' + cur.total + ' bhi rider ko dena hai.' : ''}</div>` : '')
+      + (cur.no_contact ? '<div class="demo" style="margin-top:8px">🚪 No-contact delivery — rider darwaze par rakhega, OTP wahi se bata dena.</div>' : '');
     const etaEl=document.querySelector('#trkEta');
     if(etaEl) etaEl.innerHTML=['delivered'].includes(cur.status)?'🎉 Delivered':['cancelled','rejected'].includes(cur.status)?'':`⏱️ <b>${cur.eta_remaining_mins??cur.eta_mins??30} min</b> me pahunchne ka andaza${cur.eta_at?' · '+new Date(cur.eta_at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})+' tak':''}`;
     document.querySelector('#trkStatus').innerHTML =
@@ -1021,8 +1054,8 @@ window.applyReferral = async () => {
 };
 window.showNotifications=async()=>{let notes=[]; if(token){try{notes=(await api('/api/notifications')).notifications||[]}catch{}} if(!notes.length){try{notes=((await api('/api/coupons')).coupons||[]).map(c=>({title:'🎟️ '+c.code,body:c.description+' · Min ₹'+c.min}))}catch{}}
  $('#view').innerHTML='<h2 class="sec">🔔 Notifications & Offers</h2>'+(notes.length?notes.map(n=>`<div class="coupon"><h3>${escHtml(n.title)}</h3><p>${escHtml(n.body)}</p>${n.order_id?`<button class="addbtn" onclick="trackOrder(${n.order_id})">Track Karo</button>`:''}</div>`).join(''):'<div class="empty">Abhi koi notification nahi</div>');scrollTo(0,0);animateView();};
-window.showAddresses=()=>{const arr=savedAddresses();$('#view').innerHTML='<h2 class="sec">🏠 Saved Addresses</h2>'+(arr.length?arr.map((a,i)=>`<div class="coupon"><h3>${escHtml(a.label)}</h3><p>${escHtml(a.address)}</p><button class="ghost" onclick="deleteAddress(${i})">Hatao</button></div>`).join(''):'<div class="empty">Order karte hi address yaha save ho jayega</div>')+`<input id="newAddrLabel" placeholder="Naam — Ghar / Office"><textarea id="newAddr" rows="2" placeholder="Poora address"></textarea><button class="cta" onclick="addAddress()">Address Save Karo</button>`;scrollTo(0,0);animateView();};
-window.addAddress=()=>{const label=$('#newAddrLabel').value.trim()||'Ghar',address=$('#newAddr').value.trim();if(!address)return toast('Address likho');const arr=savedAddresses();arr.unshift({label,address});try{localStorage.setItem('pw_addresses',JSON.stringify(arr.slice(0,5)))}catch{}toast('Address save ho gaya 🏠');showAddresses();};
+window.showAddresses=()=>{const arr=savedAddresses();$('#view').innerHTML='<h2 class="sec">🏠 Saved Addresses</h2>'+(arr.length?arr.map((a,i)=>`<div class="coupon"><h3>${escHtml(a.label)}${a.city?' · '+escHtml((cityById(a.city)||{}).name||a.city):''}</h3><p>${escHtml(a.address)}</p><button class="ghost" onclick="deleteAddress(${i})">Hatao</button></div>`).join(''):'<div class="empty">Order karte hi address yaha save ho jayega</div>')+`<p class="meta">Naya address ${escHtml(selectedCity().name)} city ke naam par save hoga.</p><input id="newAddrLabel" placeholder="Naam — Ghar / Office"><textarea id="newAddr" rows="2" placeholder="Poora address, ${escHtml(selectedCity().name)}"></textarea><button class="cta" onclick="addAddress()">Address Save Karo</button>`;scrollTo(0,0);animateView();};
+window.addAddress=()=>{const label=$('#newAddrLabel').value.trim()||'Ghar',address=$('#newAddr').value.trim();if(!address)return toast('Address likho');const arr=savedAddresses();arr.unshift({label,address,city:selectedCityId});try{localStorage.setItem('pw_addresses',JSON.stringify(arr.slice(0,5)))}catch{}toast('Address save ho gaya 🏠');showAddresses();};
 window.deleteAddress=i=>{const arr=savedAddresses();arr.splice(i,1);try{localStorage.setItem('pw_addresses',JSON.stringify(arr))}catch{}showAddresses();};
 window.showProfile = async () => {
   if (!token) return showLogin();
@@ -1053,7 +1086,11 @@ window.showProfile = async () => {
     <button class="menurow" onclick="openCityPicker()"><span>🏙️ City badlo — ${escHtml(selectedCity().name)}</span><span>›</span></button>
     <a class="menurow" href="/franchise"><span>🏙️ Apni MP city me Parcelwalaa franchise lo</span><span>›</span></a>
     <a class="menurow" href="/website"><span>🌐 Parcelwalaa Website</span><span>›</span></a>
-    <button class="menurow" onclick="logout()"><span>🚪 Logout</span><span>›</span></button>`;
+    <a class="menurow" href="/privacy"><span>🔒 Privacy Policy</span><span>›</span></a>
+    <a class="menurow" href="/terms"><span>📜 Terms</span><span>›</span></a>
+    <a class="menurow" href="/refund"><span>↩️ Refund Policy</span><span>›</span></a>
+    <button class="menurow" onclick="logout()"><span>🚪 Logout</span><span>›</span></button>
+    <button class="menurow" onclick="deleteAccount()"><span>🗑️ Account Delete Karo</span><span>›</span></button>`;
   scrollTo(0, 0); animateView();
 };
 
@@ -1089,6 +1126,12 @@ window.verifyOtp = async () => {
 };
 function updateLoginBtn() { $('#loginBtn').innerHTML = token ? '👤 ' + phone.slice(-4) : '👤 Login'; }
 $('#loginBtn').onclick = () => token ? showProfile() : showLogin();
+window.deleteAccount = async () => {
+  if (!confirm('Pakka account delete karna hai? Wallet, referral aur saved jaankari hat jayegi, login band ho jayega.')) return;
+  if (!confirm('Aakhri baar confirm karo — account delete ho jayega aur wapas nahi aayega.')) return;
+  try { const j = await api('/api/account/delete', { method: 'POST' }); toast(j.message || 'Account delete ho gaya'); logout(); }
+  catch (e) { toast(e.message); }
+};
 window.logout = () => { token = ''; phone = ''; account = null; useWallet = false; viewingCityId = null; const _pwTheme = localStorage.getItem('pw_theme'), _pwCity = localStorage.getItem('pw_city'), _pwLoc = localStorage.getItem('pw_loc'), _pwVeg=localStorage.getItem('pw_veg_only'); localStorage.clear(); if (_pwTheme) localStorage.setItem('pw_theme', _pwTheme); if (_pwCity) localStorage.setItem('pw_city', _pwCity); if (_pwLoc) localStorage.setItem('pw_loc', _pwLoc); if(_pwVeg)localStorage.setItem('pw_veg_only',_pwVeg); recentOrders=[]; favourites.clear(); updateLoginBtn(); updateLocHeader(); closeSheet(); showHome(); };
 async function loadAccount() { if (!token) return; try { const a = await api('/api/account'); favourites = new Set(a.favourites || []); account = a.user || a; } catch { token = ''; account = null; updateLoginBtn(); } }
 

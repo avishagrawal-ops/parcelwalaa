@@ -213,8 +213,8 @@ html[data-theme=light] .copybox{background:#fffaf4}
 <div class="hero"><img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=80&auto=format&fit=crop" onerror="this.remove()" alt="">
 <div class="shade"></div><div class="htext"><div class="tag">RESTAURANT PARTNER</div><h1>Namaste! Orders yaha <span>aayenge.</span></h1></div></div>
 <div class="card"><img class="loginlogo" src="/logo.png" alt="Parcelwalaa logo"><h2>Restaurant Login</h2>
-<div class="demo"><b>Demo mode:</b> Restaurant ID 1–10, sabka demo PIN <b>1234</b> hai. Real launch par har restaurant ka alag password hoga.</div>
-<label>Restaurant ID</label><input id="rid" type="number" min="1" max="10" value="1">
+<div class="demo">Apni Restaurant ID aur PIN daalo. PIN Parcelwalaa team degi — kisi ke saath share mat karo. 🔐</div>
+<label>Restaurant ID</label><input id="rid" type="number" min="1" placeholder="Jaise 1">
 <label>PIN</label><input id="pin" type="password" inputmode="numeric" placeholder="••••">
 <button class="cta" onclick="login()">Login Karo →</button><p id="err" class="err"></p></div></div>
 
@@ -243,7 +243,7 @@ html[data-theme=light] .copybox{background:#fffaf4}
 <div class="sub"><b id="earnTodayOrders">0</b> orders<br>Avg order <b id="earnTodayAvg">₹0</b></div></div>
 <div class="earnbox"><span class="when">📆 PICHLE 7 DIN</span><span class="rev" id="earn7Rev">₹0</span>
 <div class="sub"><b id="earn7Orders">0</b> orders<br>Avg order <b id="earn7Avg">₹0</b></div></div>
-</div></div>
+</div><div class="muted" id="earnBreakdown" style="margin-top:10px;line-height:1.7"></div></div>
 
 <div class="sec"><h2>🧾 Orders<span id="placedBadge" class="countbadge">0</span></h2><button class="refresh" onclick="loadOrders(true)">↻ Refresh</button></div>
 <div id="orders"><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div><div class="skel" aria-hidden="true"><i style="width:42%"></i><i style="width:82%"></i><i></i></div></div>
@@ -335,7 +335,10 @@ function renderEarnings(d){const t=(d&&d.today)||{},w=(d&&d.last7)||{};
  $('earnTodayRev').textContent=fmtRs(t.revenue);$('earnTodayOrders').textContent=+t.orders||0;
  $('earnTodayAvg').textContent=fmtRs(t.avg_order!=null?t.avg_order:((+t.orders)?(+t.revenue||0)/(+t.orders):0));
  $('earn7Rev').textContent=fmtRs(w.revenue);$('earn7Orders').textContent=+w.orders||0;
- $('earn7Avg').textContent=fmtRs(w.avg_order!=null?w.avg_order:((+w.orders)?(+w.revenue||0)/(+w.orders):0))}
+ $('earn7Avg').textContent=fmtRs(w.avg_order!=null?w.avg_order:((+w.orders)?(+w.revenue||0)/(+w.orders):0));
+ const b=$('earnBreakdown');
+ if(b&&t.food_subtotal!=null)b.innerHTML='📅 <b>Aaj ka hisaab:</b> Khana '+fmtRs(t.food_subtotal)+' · Discount −'+fmtRs(t.discount)+' · Delivery '+fmtRs(t.delivery_fee)+' · Tax '+fmtRs(t.taxes)+' · Tip '+fmtRs(t.tip)+'<br>Commission andaza ('+Math.round((t.commission_rate||0.1)*100)+'%): −'+fmtRs(t.commission_est)+' · <b>Restaurant ko andaza milega: '+fmtRs(t.net_payable_est)+'</b><br><small>'+esc(t.note||'Final settlement hisaab ke baad pakka hoga.')+'</small>';
+ else if(b)b.textContent=''}
 function earningsFromOrders(orders){const now=new Date(),dayMs=86400000;
  const ok=(orders||[]).filter(o=>o.status!=='rejected'&&o.status!=='cancelled');
  const when=o=>{const v=o.created_at||o.createdAt||o.date;const d=v?new Date(v):null;
@@ -364,7 +367,9 @@ async function loadOrders(forceEarn){try{const{orders}=await api('/api/restauran
  $('stPrep').textContent=orders.filter(o=>o.status==='accepted'||o.status==='preparing').length;
  $('stReady').textContent=orders.filter(o=>o.status==='ready').length;
  $('orders').innerHTML=orders.length?orders.map(o=>`<div class="ordercard${o.status==='placed'?' new':''}"><div class="row"><h3>Order #${o.id}</h3><span class="badge st-${o.status}">${LABEL[o.status]||o.status}</span></div>
- <div class="items">${o.items.map(i=>i.name+' × '+i.quantity).join(', ')}</div>
+ <div class="items">${o.items.map(i=>esc(i.name)+' × '+i.quantity+(i.addons&&i.addons.length?'<br><small style="color:#ffc400">➕ '+i.addons.map(a=>esc(a.name)+(a.price?' (+₹'+a.price+')':'')).join(', ')+'</small>':'')).join('<br>')}</div>
+ ${o.instructions?'<div class="demo" style="margin:8px 0">👨‍🍳 <b>Customer note:</b> '+esc(o.instructions)+'</div>':''}
+ ${o.no_contact?'<div class="demo" style="margin:8px 0">🚪 <b>No-contact delivery</b> — rider ko bata dena</div>':''}
  <div class="muted">👤 ${o.phone} · 📍 ${esc(o.address||'Address nahi')}<br>💳 ${o.payment.toUpperCase()}${o.rider_name?' · 🛵 Rider: '+esc(o.rider_name):''}${o.external_courier?'<br><span class="courierbadge">🛵 '+esc(o.external_courier)+(o.courier_ref?' · '+esc(o.courier_ref):'')+(o.courier_fee!=null?' · Fee ₹'+o.courier_fee:'')+'</span>':''}</div>
  <div class="row" style="margin-top:10px"><span class="total">Total ₹${o.total}</span></div>
  ${o.status==='placed'?`<div class="actions"><button class="btn green" onclick="setStatus(${o.id},'accepted')">✓ Accept Karo</button><button class="btn red" onclick="setStatus(${o.id},'rejected')">✕ Reject</button></div>`:''}
@@ -380,7 +385,7 @@ function courierBuild(o){
  const city=o.restaurant_city_name||o.city||'Indore';
  const pickupMap=(o.restaurant_lat&&o.restaurant_lng)?'https://www.google.com/maps?q='+o.restaurant_lat+','+o.restaurant_lng:'';
  const dropMap=(o.customer_lat&&o.customer_lng)?'https://www.google.com/maps?q='+o.customer_lat+','+o.customer_lng:'';
- const items=Array.isArray(o.items)?o.items.map(i=>i.name+' x'+i.quantity).join(', '):'';
+ const items=Array.isArray(o.items)?o.items.map(i=>i.name+' x'+i.quantity+((i.addons&&i.addons.length)?' ('+i.addons.map(a=>a.name).join(', ')+')':'')).join(', '):'';
  const cod=String(o.payment||'cod').toLowerCase()==='cod';
  const collect=cod?('COD — customer se ₹'+o.total+' lene hain 💵'):('Payment ho gaya hai ('+String(o.payment||'').toUpperCase()+') — customer se paise NAHI lene hain ✅');
  const pickup=(o.restaurant_name||(currentRestaurant&&currentRestaurant.name)||'Restaurant')+'\n'+[o.restaurant_area||(currentRestaurant&&currentRestaurant.area),city].filter(Boolean).join(', ')+(pickupMap?'\nMap: '+pickupMap:'');
@@ -440,7 +445,11 @@ async function saveCourier(id){
   toast(j.message||'External courier mark ho gaya 🛵');closeCourier();loadOrders(true);
  }catch(e){toast(e.message,true)}
 }
-async function setStatus(id,s){try{await api('/api/restaurant/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadOrders()}catch(e){alert(e.message)}}
+async function setStatus(id,s){const body={status:s};
+ if(s==='delivered'){const o=(lastOrdersCache||[]).find(x=>x.id===id)||{};
+  const otp=prompt('Customer ke tracking page wala 4-digit Delivery OTP daalo:'); if(otp===null)return; body.deliveryOtp=String(otp).trim();
+  if(String(o.payment||'cod').toLowerCase()==='cod'){if(!confirm('COD ₹'+(o.total||'')+' mil gaya?'))return; body.codCollected=true;}}
+ try{await api('/api/restaurant/orders/'+id+'/status',{method:'POST',body:JSON.stringify(body)});loadOrders()}catch(e){alert(e.message)}}
 async function loadMenu(){const{dishes}=await api('/api/restaurant/menu');
  $('menu').innerHTML=dishes.map(d=>`<div class="dishcard${d.available?'':' off'}"><div class="row"><div><h3><span class="${d.is_veg?'veg':'nonveg'}">${d.is_veg?'🟢 VEG':'🔴 NON-VEG'}</span><br>${d.name}</h3><div class="muted">${d.category} · ${d.description||''}</div></div><span class="price">₹${d.price}</span></div>
  <div class="dishactions"><button class="btn ${d.available?'red':'green'}" onclick="toggleDish(${d.id},${!d.available})">${d.available?'Unavailable Karo':'✓ Available Karo'}</button>

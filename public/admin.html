@@ -693,14 +693,14 @@ function renderOrders(){const q=($('oSearch').value||'').toLowerCase();
  $('orders').innerHTML=list.length?list.map(orderCard).join('')
   :'<div class="empty"><span class="big">🧾</span>Is filter me koi order nahi hai.</div>'}
 const NEXT_LABEL={accepted:'✅ Accept karo',preparing:'🍳 Banana shuru',ready:'📦 Ready hai',picked_up:'🛵 Nikal gaya',delivered:'🎉 Delivered',rejected:'❌ Reject'};
-function orderCard(x,live){const items=Array.isArray(x.items)?x.items.map(i=>esc(i.name)+' × '+i.quantity).join(', '):'';
+function orderCard(x,live){const items=Array.isArray(x.items)?x.items.map(i=>esc(i.name)+' × '+i.quantity+((i.addons&&i.addons.length)?' ('+i.addons.map(a=>esc(a.name)).join(', ')+')':'')).join(', '):'';
  const next=(NEXT[x.status]||[]).filter(n=>n!=='cancelled');
  const mins=Math.round((Date.now()-new Date(x.created_at).getTime())/60000);
  return '<div class="ordercard'+(live?' livecard'+(x.status==='placed'&&mins>=5?' urgent':''):'')+'"><div class="row"><h3>'+(live?'🔴 ':'')+'Order #'+x.id+'</h3><span class="badge st-'+x.status+'">'+(LABEL[x.status]||x.status)+'</span></div>'+
  '<div class="muted" style="margin-top:5px">🍽️ '+esc(x.restaurant_name||('Restaurant '+x.restaurant_id))+' <span class="citychip">📍 '+esc(cityLabel(x.city))+'</span>'+(x.rider_name?' · 🛵 '+esc(x.rider_name):'')+(x.external_courier?' <span class="courierbadge">🛵 '+esc(x.external_courier)+(x.courier_ref?' · '+esc(x.courier_ref):'')+'</span>':'')+'</div>'+
  '<div class="items">'+items+'</div>'+
  '<div class="muted">👤 '+esc(x.customer_name||'Customer')+' · 📱 '+esc(x.phone)+' · 💳 '+esc(x.payment)+' · 📍 '+esc(x.address||'—')+'<br>🕐 '+new Date(x.created_at).toLocaleString('en-IN')+' · <span class="timeago">'+timeAgo(x.created_at)+'</span>'+(x.rating?' · ⭐ '+x.rating:'')+'</div>'+
- '<div class="row" style="margin-top:11px"><span class="total">₹'+x.total+'</span>'+(String(x.payment||'').toLowerCase()==='cod'?'<span class="citychip">💵 COD — paise lene hain</span>':'')+'</div>'+
+ '<div class="row" style="margin-top:11px"><span class="total">₹'+x.total+'</span>'+(String(x.payment||'').toLowerCase()==='cod'? '<span class="citychip">'+(x.status==='delivered'||x.cod_collected?'✅ COD mil gaya':'💵 COD — paise lene hain')+'</span>':'')+'</div>'+
  '<div class="btnrow"><button class="smallbtn yellow" onclick="orderDetail('+x.id+')">👁️ Detail</button>'+
  (['ready','picked_up'].includes(x.status)&&!['delivered','cancelled','rejected'].includes(x.status)?'<button class="smallbtn green" onclick="openCourier('+x.id+')">🛵 Rapido se bhejo</button>':'')+
  next.map(n=>'<button class="smallbtn '+(n==='rejected'?'red':'green')+'" onclick="setOrderStatus('+x.id+',\''+n+'\')">'+(NEXT_LABEL[n]||LABEL[n])+'</button>').join('')+
@@ -712,7 +712,8 @@ async function orderDetail(id){try{const j=await api('/api/admin/orders/'+id);co
  '<div style="margin-top:12px">'+
  kv('Restaurant',esc(o.restaurant_name||'')+' · '+esc(cityLabel(o.city)))+
  kv('Customer',esc(o.phone))+kv('Address',esc(o.address||'—'))+kv('Payment',esc(o.payment))+
- kv('Items',Array.isArray(o.items)?o.items.map(i=>esc(i.name)+' × '+i.quantity+' = ₹'+(i.price*i.quantity)).join('<br>'):'—')+
+ kv('Items',Array.isArray(o.items)?o.items.map(i=>esc(i.name)+' × '+i.quantity+((i.addons&&i.addons.length)?' ('+i.addons.map(a=>esc(a.name)+(a.price?' +₹'+a.price:'')).join(', ')+')':'')+' = ₹'+(i.price*i.quantity)).join('<br>'):'—')+
+ (o.instructions?kv('Customer note',esc(o.instructions)):'')+(o.no_contact?kv('Delivery','🚪 No-contact'):'')+
  kv('Subtotal',fmtRs(o.subtotal))+kv('Delivery fee',fmtRs(o.delivery_fee))+kv('Taxes',fmtRs(o.taxes))+
  kv('Discount','-'+fmtRs(o.discount)+(o.coupon?' ('+esc(o.coupon)+')':''))+
  (Number(o.wallet_used)>0?kv('Wallet used','-'+fmtRs(o.wallet_used)):'')+
