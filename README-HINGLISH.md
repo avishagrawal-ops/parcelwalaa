@@ -337,3 +337,18 @@ strip + search ke neeche 4 attractive banner carousel: PARCEL50 (50% OFF),
 FREEDEL (Free Delivery), WELCOME60 (60% OFF), Referral ₹50 wallet bonus —
 yellow-black gradient + food photo, auto-slide, swipe/drag, dots; banner tap
 karne par coupon cart me lagta hai, referral banner profile kholta hai.
+
+## Pre-launch audit fixes (2026-12-19)
+Boss ke audit ke code-fixable defects fix kiye:
+- Cross-city order backend par reject (selected city / address city / restaurant city match zaroori); reorder par city switch prompt; coming-soon city checkout har entry par band.
+- Checkout draft (address, note, no-contact, coupon) payment/tip/coupon/wallet badalne par reset nahi hota.
+- Galat Indian mobile (6-9 se shuru na ho / saare digit ek jaise) OTP nahi milega.
+- Kitchen order me modifiers + add-on price + customer note + no-contact dikhta hai; Jain vs Extra Pyaaz aur Kam vs Zyada Teekha ek saath nahi (client + server).
+- WELCOME60 / FIRSTORDER sirf ek baar per customer (server-enforced, auto coupon me bhi nahi aayega; cancel/reject par coupon wapas mil sakta hai).
+- Delivery OTP: customer ko tracking me 4-digit OTP, rider (ya external courier par restaurant) bina sahi OTP delivered nahi kar sakta; COD par collected confirmation zaroori. OTP rider/restaurant ko API me nahi dikhta.
+- Account deletion Profile me + /delete-account page; /privacy, /terms, /refund pages website footer + profile se linked.
+- Restaurant/rider/city-admin login pages par demo PINs ab nahi dikhte (PINs waise hi chalte hain — real launch se pehle badlo).
+- Rider tip earnings me judta hai (base + tip breakdown); no-contact rider ko dikhta hai; tip naye/khali cart par saaf; saved addresses city-tagged aur checkout me sirf usi city ke; delivered COD "mil gaya" dikhta hai.
+- Restaurant earnings breakdown: khana, discount, delivery, tax, tip, 10% commission andaza, net payable andaza.
+- Parcel AI: refund/support sawaal par khana recommend nahi karta, login ke baad apne order ka sachha status deta hai; budget hard limit (order number ko budget nahi samajhta).
+- Pending (provider chahiye): real SMS OTP aur real UPI/Card payment (Razorpay) — dono abhi demo labeled hain.
