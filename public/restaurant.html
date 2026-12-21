@@ -204,6 +204,27 @@ html[data-theme=light] .copybox{background:#fffaf4}
 #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);z-index:3000;background:#17130a;color:#ffe9a8;border:1px solid rgba(255,210,63,.55);padding:13px 18px;border-radius:14px;font-weight:800;font-size:14px;max-width:92vw;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.55);transition:transform .3s ease;pointer-events:none}
 #toast.show{transform:translate(-50%,0)}
 #toast.bad{background:#2a0d0d;color:#fecaca;border-color:rgba(239,68,68,.6)}
+
+/* ---------- Delivery OTP / COD modal (native prompt ki jagah) ---------- */
+@keyframes pwShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+.pw-deliv-wrap{position:fixed;inset:0;z-index:2600;background:rgba(0,0,0,.66);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center}
+.pw-deliv-wrap.show{display:flex}
+.pw-deliv-box{background:var(--bg);color:var(--text);width:100%;max-width:430px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:22px 18px calc(20px + env(safe-area-inset-bottom));border:1px solid var(--line);animation:fadeUp .3s ease both}
+.pw-deliv-box.shake{animation:pwShake .45s ease}
+.pw-deliv-box h2{font-size:20px;letter-spacing:-.3px;margin-bottom:6px}
+.pw-deliv-otp{font-size:30px!important;font-weight:900;letter-spacing:14px;text-align:center;padding:16px 10px 16px 24px!important;font-variant-numeric:tabular-nums}
+.pw-deliv-cod{display:flex;gap:12px;align-items:flex-start;background:rgba(245,197,66,.1);border:1px solid rgba(245,197,66,.45);border-radius:14px;padding:14px;margin-top:14px;cursor:pointer}
+.pw-deliv-cod input{width:24px;height:24px;flex:0 0 auto;margin:1px 0 0;accent-color:#ffc400;cursor:pointer}
+.pw-deliv-cod b{font-size:15px;display:block}
+.pw-deliv-cod span{color:var(--muted);font-size:13px;line-height:1.5}
+.pw-deliv-err{display:none;color:#fca5a5;font-weight:800;font-size:14px;margin-top:12px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.4);padding:11px 13px;border-radius:12px;line-height:1.5}
+.pw-deliv-err.show{display:block}
+html[data-theme=light] .pw-deliv-err{color:#dc2626}
+.pw-deliv-actions{display:flex;gap:9px;margin-top:16px}
+.pw-deliv-actions .pw-deliv-cancel{flex:1;background:rgba(255,255,255,.05);color:var(--text);border:1px solid var(--line);padding:15px;border-radius:15px;font-weight:900;font-size:15px}
+html[data-theme=light] .pw-deliv-actions .pw-deliv-cancel{background:#fff;border-color:#e5d3bf}
+.pw-deliv-actions .pw-deliv-confirm{flex:2;background:linear-gradient(120deg,#22c55e,#16a34a);color:#fff;border:0;padding:15px;border-radius:15px;font-weight:900;font-size:15.5px;box-shadow:0 10px 24px rgba(34,197,94,.35)}
+.pw-deliv-actions button:disabled{opacity:.55;cursor:wait}
 </style></head><body>
 <div class="phone">
 <header><div class="brand"><img class="logo" src="/logo.png" alt="Parcelwalaa logo"><div><b>Parcel<span>walaa</span></b><small>RESTAURANT PANEL</small></div></div>
@@ -263,6 +284,19 @@ html[data-theme=light] .copybox{background:#fffaf4}
 </main></div>
 <div class="modalwrap" id="modalWrap" onclick="if(event.target===this)closeCourier()"><div class="modal" id="modalBox"></div></div>
 <div id="toast"></div>
+<div class="pw-deliv-wrap" id="pwDelivWrap" role="dialog" aria-modal="true" aria-labelledby="pwDelivTitle" onclick="if(event.target===this)closeDeliveryModal()">
+<div class="pw-deliv-box" id="pwDelivBox">
+<h2 id="pwDelivTitle">🎉 Delivery confirm karo</h2>
+<p class="muted" id="pwDelivSub"></p>
+<label for="pwDelivOtp">Customer ke tracking page wala 4-digit Delivery OTP</label>
+<input class="pw-deliv-otp" id="pwDelivOtp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="••••" aria-label="4-digit Delivery OTP">
+<label class="pw-deliv-cod" id="pwDelivCodRow" style="display:none"><input type="checkbox" id="pwDelivCod"><span><b id="pwDelivCodTitle">💵 COD mil gaya</b><span>Customer se poora cash mil gaya hai — tick karke collected mark karo.</span></span></label>
+<p class="pw-deliv-err" id="pwDelivErr" role="alert"></p>
+<div class="pw-deliv-actions">
+<button type="button" class="pw-deliv-cancel" id="pwDelivCancel" onclick="closeDeliveryModal()">Cancel</button>
+<button type="button" class="pw-deliv-confirm" id="pwDelivConfirm" onclick="submitDeliveryModal()">✅ Delivered confirm karo</button>
+</div>
+</div></div>
 <script>
 let token=localStorage.getItem('pw_rest_token')||'';
 const $=id=>document.getElementById(id);
@@ -445,11 +479,59 @@ async function saveCourier(id){
   toast(j.message||'External courier mark ho gaya 🛵');closeCourier();loadOrders(true);
  }catch(e){toast(e.message,true)}
 }
-async function setStatus(id,s){const body={status:s};
- if(s==='delivered'){const o=(lastOrdersCache||[]).find(x=>x.id===id)||{};
-  const otp=prompt('Customer ke tracking page wala 4-digit Delivery OTP daalo:'); if(otp===null)return; body.deliveryOtp=String(otp).trim();
-  if(String(o.payment||'cod').toLowerCase()==='cod'){if(!confirm('COD ₹'+(o.total||'')+' mil gaya?'))return; body.codCollected=true;}}
- try{await api('/api/restaurant/orders/'+id+'/status',{method:'POST',body:JSON.stringify(body)});loadOrders()}catch(e){alert(e.message)}}
+/* ---------- Delivery OTP / COD modal (native prompt/confirm ki jagah) ---------- */
+let pwDelivSubmit=null,pwDelivBusy=false;
+function pwDelivError(msg){const e=$('pwDelivErr');e.textContent=msg;e.classList.add('show');
+ const b=$('pwDelivBox');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');
+ setTimeout(()=>b.classList.remove('shake'),500)}
+function closeDeliveryModal(){if(pwDelivBusy)return;$('pwDelivWrap').classList.remove('show');pwDelivSubmit=null}
+function openDeliveryModal(order,onSubmit){
+ pwDelivSubmit=onSubmit;pwDelivBusy=false;
+ const cod=String(order.payment||'cod').toLowerCase()==='cod';
+ $('pwDelivSub').textContent='Order #'+order.id+(order.total!=null?' · ₹'+order.total:'')+(cod?' · 💵 COD':' · ✓ Paid online')+' — customer se OTP poochh kar yaha daalo.';
+ $('pwDelivCodRow').style.display=cod?'flex':'none';
+ $('pwDelivCodTitle').textContent='💵 COD ₹'+(order.total||'')+' customer se mil gaya';
+ $('pwDelivCod').checked=false;
+ const otp=$('pwDelivOtp');otp.value='';
+ const e=$('pwDelivErr');e.textContent='';e.classList.remove('show');
+ $('pwDelivConfirm').disabled=false;$('pwDelivCancel').disabled=false;
+ $('pwDelivConfirm').textContent='✅ Delivered confirm karo';
+ $('pwDelivWrap').classList.add('show');
+ setTimeout(()=>otp.focus(),80);
+}
+async function submitDeliveryModal(){
+ if(pwDelivBusy||!pwDelivSubmit)return;
+ const otp=$('pwDelivOtp').value.trim();
+ if(!/^\d{4}$/.test(otp)){pwDelivError('4-digit Delivery OTP daalo — customer ke tracking page par dikh raha hoga.');$('pwDelivOtp').focus();return}
+ const codRow=$('pwDelivCodRow').style.display!=='none';
+ if(codRow&&!$('pwDelivCod').checked){pwDelivError('COD cash mil gaya ho to upar wala tick lagao, tabhi delivered hoga.');return}
+ pwDelivBusy=true;
+ $('pwDelivConfirm').disabled=true;$('pwDelivCancel').disabled=true;
+ $('pwDelivConfirm').textContent='⏳ Confirm ho raha hai…';
+ try{await pwDelivSubmit({deliveryOtp:otp,codCollected:codRow?true:undefined});
+  pwDelivBusy=false;closeDeliveryModal();
+ }catch(err){pwDelivBusy=false;
+  $('pwDelivConfirm').disabled=false;$('pwDelivCancel').disabled=false;
+  $('pwDelivConfirm').textContent='✅ Delivered confirm karo';
+  pwDelivError(err.message||'Delivered nahi hua — OTP check karke dobara try karo.');
+  $('pwDelivOtp').select();
+ }
+}
+document.addEventListener('keydown',e=>{
+ if(!$('pwDelivWrap').classList.contains('show'))return;
+ if(e.key==='Escape')closeDeliveryModal();
+ if(e.key==='Enter'&&document.activeElement===$('pwDelivOtp')){e.preventDefault();submitDeliveryModal()}
+});
+$('pwDelivOtp').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)});
+async function setStatus(id,s){
+ if(s==='delivered'){const o=(lastOrdersCache||[]).find(x=>x.id===id)||{id};
+  openDeliveryModal(o,async({deliveryOtp,codCollected})=>{
+   const body={status:s,deliveryOtp};
+   if(codCollected)body.codCollected=true;
+   await api('/api/restaurant/orders/'+id+'/status',{method:'POST',body:JSON.stringify(body)});
+   loadOrders()});
+  return}
+ try{await api('/api/restaurant/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:s})});loadOrders()}catch(e){alert(e.message)}}
 async function loadMenu(){const{dishes}=await api('/api/restaurant/menu');
  $('menu').innerHTML=dishes.map(d=>`<div class="dishcard${d.available?'':' off'}"><div class="row"><div><h3><span class="${d.is_veg?'veg':'nonveg'}">${d.is_veg?'🟢 VEG':'🔴 NON-VEG'}</span><br>${d.name}</h3><div class="muted">${d.category} · ${d.description||''}</div></div><span class="price">₹${d.price}</span></div>
  <div class="dishactions"><button class="btn ${d.available?'red':'green'}" onclick="toggleDish(${d.id},${!d.available})">${d.available?'Unavailable Karo':'✓ Available Karo'}</button>
